@@ -15,6 +15,11 @@ export function isOpenInvite(status: InviteStatusLabel) {
   return openInviteStatuses.includes(status);
 }
 
+/** The invited buyer's property page. Only open invites have one; the page re-checks access. */
+export function buyerInvitePropertyHref(invite: { id: string; status: string }) {
+  return openInviteStatuses.includes(invite.status as InviteStatusLabel) ? `/buyer/invites/${encodeURIComponent(invite.id)}` : null;
+}
+
 export function inviteStatusTone(status: InviteStatusLabel): "active" | "pending" | "declined" | "closed" {
   if (status === "Accepted") return "active";
   if (status === "Sent" || status === "Viewed") return "pending";

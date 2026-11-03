@@ -39,33 +39,47 @@
 
 .buyer-invite-media {
   background: var(--surface-input);
+  display: block;
   min-height: 232px;
   overflow: hidden;
   position: relative;
 }
 
-.buyer-invite-placeholder {
+a.buyer-invite-media {
+  cursor: pointer;
+}
+
+/* Bottom-left, clear of the sample-photo tag on the right. */
+.buyer-invite-view-tag {
   align-items: center;
-  color: var(--ink-faint);
-  display: flex;
-  inset: 0;
-  justify-content: center;
+  background: var(--surface);
+  border-radius: var(--r-pill);
+  bottom: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  color: var(--ink-strong);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 4px;
+  left: 8px;
+  line-height: 16px;
+  padding: 4px 8px;
   position: absolute;
+  z-index: 2;
 }
 
-/* Signed private images replace the placeholder once they load. */
-.buyer-invite-media .grid {
-  display: block;
-  inset: 0;
-  position: absolute;
-}
-
-.buyer-invite-media .grid img {
-  border-radius: 0 !important;
-  display: block;
-  height: 100%;
-  object-fit: cover;
-  width: 100%;
+.buyer-invite-details-link {
+  align-items: center;
+  color: var(--ink-strong);
+  display: inline-flex;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 2px;
+  justify-self: start;
+  line-height: 22px;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .buyer-invite-card.is-closed .buyer-invite-media img {
@@ -430,6 +444,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  a.buyer-invite-media:hover .property-type-artwork-image {
+    transform: scale(1.03);
+  }
+
+  .buyer-invite-details-link:hover {
+    color: var(--sage-deep);
+  }
+
   .buyer-invite-text-button:not(:disabled):hover {
     color: var(--ink-strong);
   }

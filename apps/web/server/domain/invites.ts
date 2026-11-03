@@ -4,12 +4,41 @@ import { prisma, type Prisma } from "@liber/db";
 import { respondToInviteSchema } from "@liber/validators";
 import { z } from "zod";
 import type { ActionFeedbackState } from "../../lib/action-feedback";
+import type { BuyerInvitePropertyDTO } from "../../lib/marketplace-dtos";
 import { MessagingError } from "../messaging/errors";
 import { lockAndAssertInvitePairAvailable } from "../messaging/service";
 import { normalizeInput } from "../normalize-input";
 import { checkRateLimit } from "../rate-limit";
 import { requireSessionRole } from "../session";
 import { inviteFromDb, inviteModerationMessages, labelSyntheticInvites } from "./invite-projection";
+
+const buyerInviteInclude = {
+  buyerProfile: { select: { displayName: true, userId: true, user: { select: { name: true } } } },
+  conversation: {
+    select: {
+      id: true,
+      messages: inviteModerationMessages,
+    },
+  },
+  property: {
+    select: {
+      addressLine1: true,
+      city: true,
+      identityVersion: true,
+      ownershipVerificationStatus: true,
+      propertyType: true,
+      condition: true,
+      features: true,
+      price: true,
+      bedrooms: true,
+      bathrooms: true,
+      squareFeet: true,
+      description: true,
+      // The seller's photo order, so the cover is the photo they chose first.
+      images: { select: { id: true, propertyIdentityVersion: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+    },
+  },
+} satisfies Prisma.InviteInclude;
 
 export async function listBuyerInvites() {
   const user = await requireSessionRole("BUYER");
@@ -23,35 +52,54 @@ export async function listBuyerInvites() {
   `;
   const invites = await prisma.invite.findMany({
     where: { id: { in: validInviteIds.map((invite) => invite.id) } },
-    include: {
-      buyerProfile: { select: { displayName: true, userId: true, user: { select: { name: true } } } },
-      conversation: {
-        select: {
-          id: true,
-          messages: inviteModerationMessages,
-        },
-      },
-      property: {
-        select: {
-          addressLine1: true,
-          city: true,
-          identityVersion: true,
-          ownershipVerificationStatus: true,
-          propertyType: true,
-          condition: true,
-          features: true,
-          price: true,
-          bedrooms: true,
-          bathrooms: true,
-          squareFeet: true,
-          description: true,
-          images: { select: { id: true, propertyIdentityVersion: true } },
-        },
-      },
-    },
+    include: buyerInviteInclude,
     orderBy: { sentAt: "desc" },
   });
   return { ok: true, data: await labelSyntheticInvites(invites.map(inviteFromDb), invites) };
+}
+
+/**
+ * One received invite's full property view. It uses the invite list's access rule, so the
+ * page disappears with the invite (declined, expired, withdrawn, identity change, block).
+ */
+export async function getBuyerInviteProperty(inviteId: string): Promise<BuyerInvitePropertyDTO | null> {
+  const user = await requireSessionRole("BUYER");
+  if (!inviteId || inviteId.length > 200) return null;
+  const [access] = await prisma.$queryRaw<Array<{ allowed: boolean }>>`
+    SELECT app_private.is_invite_property_access_valid(${inviteId}, ${user.id}::uuid) AS allowed
+  `;
+  if (!access?.allowed) return null;
+  const invite = await prisma.invite.findFirst({
+    where: { id: inviteId, buyerProfile: { userId: user.id } },
+    include: {
+      ...buyerInviteInclude,
+      property: {
+        select: {
+          ...buyerInviteInclude.property.select,
+          addressLine2: true,
+          state: true,
+          zip: true,
+          lotSize: true,
+          images: { ...buyerInviteInclude.property.select.images, select: { id: true, propertyIdentityVersion: true, altText: true } },
+        },
+      },
+    },
+  });
+  if (!invite) return null;
+  const [view] = await labelSyntheticInvites([inviteFromDb(invite)], [invite]);
+  const { property } = invite;
+  const address = [property.addressLine1, property.addressLine2].map((part) => part?.trim()).filter(Boolean).join(", ");
+  const location = [property.city?.trim(), [property.state, property.zip].map((part) => part?.trim()).filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const photoIds = new Set(view.imageIds ?? []);
+  return {
+    ...view,
+    propertyAddress: address || view.property,
+    ...(location ? { propertyLocation: location } : {}),
+    ...(property.lotSize ? { propertyLotSize: property.lotSize } : {}),
+    photos: property.images
+      .filter((image) => photoIds.has(image.id))
+      .map((image) => ({ id: image.id, ...(image.altText?.trim() ? { alt: image.altText.trim() } : {}) })),
+  };
 }
 
 export async function respondToInvite(input: unknown) {

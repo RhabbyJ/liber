@@ -183,6 +183,11 @@ A buyer can:
 - upload verification evidence,
 - receive admin-reviewed badges,
 - view seller invites,
+- open an invited property's page (2026-11-03): every current-identity photo in
+  a full-screen viewer, price, size, address, facts and features, the seller's
+  description and message, and the same replies as the invite card. It exists
+  only while the invite grants property access (sent, viewed, or accepted, with
+  the property still eligible); afterwards it is not found,
 - accept or decline interest in an invite,
 - exchange guided or plain-text messages inside an eligible invite conversation,
 - block the other participant and report a specific message,

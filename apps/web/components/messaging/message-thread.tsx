@@ -17,10 +17,10 @@ import {
 import { GeneratedAvatar } from "../generated-avatar";
 import { Icon } from "../icon";
 import { PropertyCoverPhoto } from "../property-cover-photo";
+import { PropertyPhotoGallery } from "../property-photo-gallery";
 import { ChatLoiAction } from "./chat-loi-action";
 import { restoreComposerFocus } from "./composer-focus";
 import { TourScheduler } from "./tour-scheduler";
-import { PrivatePropertyImages } from "../private-property-images";
 import {
   applySentMessageResponse,
   mergeCanonicalConversationState,
@@ -34,6 +34,7 @@ import { getMessagingBrowserClient, logMessagingRealtimeJoinStatus } from "./rea
 import { createRefreshCoordinator } from "./refresh-coordinator";
 import { createRecoveryPolling, MESSAGING_CONNECTED_POLL_MS, MESSAGING_FALLBACK_POLL_MS } from "./recovery-polling";
 import { announceConversationRead } from "./unread-conversations";
+import { buyerInvitePropertyHref } from "../../lib/invite-status";
 import {
   normalizeMessagingLoiSummary,
   type MessagingLoiSummary,
@@ -647,6 +648,9 @@ export function MessageThread({
 
   const coverImageId = thread.propertySnapshot.imageIds[0];
   const listingLocation = locationDetail(thread.propertySnapshot);
+  const propertyHref = thread.viewerRole === "BUYER" && thread.inviteId && thread.propertySnapshot.identityCurrent
+    ? buyerInvitePropertyHref({ id: thread.inviteId, status: thread.inviteStatus })
+    : null;
 
   return (
     <div className={`chat-thread${contextOpen ? " details-open" : ""}`}>
@@ -887,9 +891,20 @@ export function MessageThread({
           </button>
         </div>
         <section className="chat-details-section">
-          <PrivatePropertyImages imageIds={thread.propertySnapshot.imageIds} />
+          <PropertyPhotoGallery
+            layout="grid"
+            photos={thread.propertySnapshot.imageIds.map((id) => ({ id }))}
+            propertyType="HOME"
+            seed={thread.id}
+            title={thread.propertySnapshot.title}
+          />
           <h3>{thread.propertySnapshot.title}</h3>
           {thread.propertySnapshot.location ? <p className="chat-details-meta">{thread.propertySnapshot.location}</p> : null}
+          {propertyHref ? (
+            <Link className="chat-details-property-link" href={propertyHref}>
+              View property details<Icon name="chevron-right" size={16} />
+            </Link>
+          ) : null}
           <dl className="chat-details-list">
             <div><dt>Property</dt><dd>{thread.viewerRole === "BUYER" ? "Seller’s property" : "Your property"}</dd></div>
             <div><dt>Conversation</dt><dd><span className={`status-tag ${conversationStatusClassName(thread.status)}`}>{conversationStatusLabel(thread.status)}</span></dd></div>

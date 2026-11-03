@@ -47,3 +47,11 @@ export type InviteDTO = {
   conversationAvailable?: boolean;
   conversationId?: string;
 };
+
+/** The invited buyer's property page: the invite plus every current-identity fact and photo. */
+export type BuyerInvitePropertyDTO = InviteDTO & {
+  propertyAddress: string;
+  propertyLocation?: string;
+  propertyLotSize?: number;
+  photos: Array<{ id: string; alt?: string }>;
+};

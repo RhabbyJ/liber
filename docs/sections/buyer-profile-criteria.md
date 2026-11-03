@@ -9,6 +9,8 @@ Owns buyer profile setup, searchable buyer demand, buyer criteria, buyer-side in
 - `apps/web/app/buyer/profile/page.tsx`
 - `apps/web/app/buyer/criteria/page.tsx` (redirects to profile form)
 - `apps/web/app/buyer/invites/page.tsx`
+- `apps/web/app/buyer/invites/[inviteId]/page.tsx` and `property-view.tsx` — invited property page (`getBuyerInviteProperty` in `server/domain/invites.ts`)
+- `apps/web/components/buyer-invite-responses.tsx` — invite replies shared by the card and the property page
 - `apps/web/app/buyer/notifications/page.tsx`
 - `apps/web/app/buyers/[buyerProfileId]/page.tsx`
 - `apps/web/components/buyer-profile-wizard.tsx`
@@ -36,6 +38,13 @@ Owns buyer profile setup, searchable buyer demand, buyer criteria, buyer-side in
   Start LOI while status is Sent or Viewed, plus a 48-hour response note.
   After a response, the primary action is Open conversation; repeating the
   same response is a no-op instead of a hard error page.
+- Open invite cards link to `/buyer/invites/[inviteId]` from the photo and a
+  "View property details" link; buyers also reach it from conversation details.
+  The page reuses the invite list's `app_private.is_invite_property_access_valid`
+  check for the signed-in buyer, so it 404s once the invite closes, the property
+  identity changes, or either party is blocked or ineligible. Photos are the
+  current identity's images in the seller's order, read through the authorized
+  image route.
 - Full buyer profiles are not public pages.
 - Public pre-signup buyer previews must be limited, privacy-safe teaser cards only (`apps/web/server/buyer-preview.ts`).
 - Buyer documents are never shown to sellers.

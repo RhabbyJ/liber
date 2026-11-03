@@ -13,8 +13,17 @@ describe("invite-list moderation projection", () => {
     ]);
     const mapper = between(projection, "export function inviteFromDb", "export async function labelSyntheticInvites");
     const selector = between(projection, "export const inviteModerationMessages", "\n};");
+    // Both buyer reads (the list and one invite's property page) share one include.
+    const buyerInclude = between(invites, "const buyerInviteInclude", "satisfies Prisma.InviteInclude");
+    const buyerList = between(invites, "export async function listBuyerInvites", "export async function getBuyerInviteProperty");
+    const buyerProperty = between(invites, "export async function getBuyerInviteProperty", "export async function respondToInvite");
+    expect(buyerInclude).toContain("messages: inviteModerationMessages");
+    expect(buyerList).toContain("include: buyerInviteInclude");
+    expect(buyerList).toContain("invites.map(inviteFromDb)");
+    expect(buyerProperty).toContain("...buyerInviteInclude");
+    expect(buyerProperty).not.toContain("conversation:");
+    expect(buyerProperty).toContain("inviteFromDb(invite)");
     const listQueries = [
-      between(invites, "export async function listBuyerInvites", "export async function respondToInvite"),
       between(invites, "export async function listSellerInvites"),
       between(moderation, "export async function listAdminInvites"),
     ];

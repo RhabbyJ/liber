@@ -44,6 +44,7 @@ export type ConversationThread = {
   viewerRole: "BUYER" | "SELLER";
   counterpartLabel: string;
   propertySnapshot: MessagingPropertySnapshot;
+  inviteId?: string;
   inviteStatus: string;
   canSend: boolean;
   muted: boolean;

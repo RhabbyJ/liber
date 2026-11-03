@@ -164,6 +164,7 @@ try {
   await expectNotFound("/onboarding/role");
   await expectProtectedRedirect("/buyer/profile");
   await expectProtectedRedirect("/buyer/badges");
+  await expectProtectedRedirect("/buyer/invites/synthetic-invite");
   await expectProtectedRedirect("/seller/search");
   await expectProtectedRedirect("/seller/properties");
   await expectProtectedRedirect("/seller/properties/new");

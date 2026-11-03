@@ -104,6 +104,7 @@ export function normalizeConversationThread(value: unknown): ConversationThread 
     viewerRole,
     counterpartLabel,
     propertySnapshot,
+    inviteId: optionalText(recordValue(source.invite)?.id),
     inviteStatus: textValue(recordValue(source.invite)?.status) || "Invite",
     canSend: booleanValue(source.canSend),
     muted: booleanValue(source.muted),

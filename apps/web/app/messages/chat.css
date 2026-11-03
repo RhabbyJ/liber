@@ -1202,6 +1202,26 @@ body:has(.chat-shell) .site-footer {
   font-size: 14px;
 }
 
+.chat-details-property-link {
+  align-items: center;
+  color: var(--ink-strong);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 2px;
+  justify-self: start;
+  line-height: 20px;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chat-details-property-link:hover {
+    color: var(--sage-deep);
+  }
+}
+
 .chat-details-list {
   display: grid;
   margin-top: 4px;

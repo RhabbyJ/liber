@@ -203,6 +203,7 @@ describe("messaging DTO normalization", () => {
     expect(thread).toMatchObject({
       canSend: true,
       counterpartLabel: "Buyer Pine",
+      inviteId: "invite-1",
       inviteStatus: "Accepted",
       propertySnapshot: { identityCurrent: false, imageIds: [] },
       safetyNotice: "Safety notice",
