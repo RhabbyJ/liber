@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run db:generate && npm run build",
   "outputDirectory": "apps/web/.next",
+  "regions": ["cle1"],
   "crons": [
     {
       "path": "/api/maintenance/run",

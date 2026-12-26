@@ -81,6 +81,9 @@ Worth knowing:
 
 ## Production
 
+The database is in Ohio (`us-east-2`), and `regions` in `vercel.json` keeps the server code beside it, in Cleveland (`cle1`): a page
+asks the database several times, so a longer way between the two costs more than one to the visitor. Whoever moves one moves both.
+
 One database, Supabase `qfjcrhkjlczvzakxives`, for the live site and every preview. A deploy never applies migrations. The
 head of a migration says whether the old code can run on the new schema. If it can, apply it and deploy whenever you like.
 
