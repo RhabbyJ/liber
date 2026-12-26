@@ -1,0 +1,28 @@
+.group {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.group > h3 {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+}
+
+.group + .group {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 24px;
+}
+
+.numbers {
+  align-items: start;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+/* Three long words and "Any" beside each other on a phone. */
+.group :global(.segments) > label {
+  min-width: 0;
+  padding: 0 10px;
+}

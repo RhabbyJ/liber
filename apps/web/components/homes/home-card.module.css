@@ -1,0 +1,158 @@
+.find {
+  max-width: 400px;
+}
+
+/* As many beside each other as on Zillow: three on a wide screen, two on a tablet, one on a phone. */
+.list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template: "photo" auto "text" 1fr "end" auto / minmax(0, 1fr);
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow var(--dur) var(--ease);
+}
+
+.photo {
+  aspect-ratio: 3 / 2;
+  grid-area: photo;
+}
+
+.text {
+  align-content: start;
+  display: grid;
+  gap: 12px;
+  grid-area: text;
+  padding: 16px 20px 20px;
+}
+
+.facts {
+  display: grid;
+  gap: 2px;
+}
+
+.price {
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  letter-spacing: var(--figures);
+  line-height: 2rem;
+  padding-right: 40px;
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.standing {
+  align-content: start;
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+}
+
+.status {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.status :global(.status) {
+  font-size: var(--text-md);
+  line-height: 1.5rem;
+  white-space: normal;
+}
+
+/* All of it stands beside the papers on the home's page. */
+.reason {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+/* Above the link that covers the card. */
+.card :is(.standing a, .end button, .end a) {
+  position: relative;
+  z-index: 1;
+}
+
+.end {
+  display: contents;
+}
+
+/* The menu at the end of the line with the price, the next step at the same height on all the cards of a line. */
+.menu {
+  align-self: start;
+  grid-area: text;
+  justify-self: end;
+  margin: 12px 10px 0 0;
+  position: relative;
+  z-index: 2;
+}
+
+.end .step,
+.archived {
+  grid-area: end;
+  margin: 0 20px 20px;
+}
+
+.archived {
+  display: flex;
+  gap: 8px;
+}
+
+.archived > form {
+  flex: 1;
+}
+
+.archived > form > button {
+  width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    box-shadow: var(--shadow-raised);
+  }
+}
+
+@media (max-width: 767px) {
+  .text {
+    padding: 14px 16px 16px;
+  }
+
+  .menu {
+    margin: 10px 6px 0 0;
+  }
+
+  .end .step,
+  .archived {
+    margin: 0 16px 16px;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+  }
+}

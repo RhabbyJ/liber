@@ -1,0 +1,39 @@
+/* The whole picture as large as the frame allows. */
+.frame {
+  container-type: size;
+  display: grid;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  touch-action: pan-x;
+  user-select: none;
+  width: 100%;
+}
+
+.frame[data-large] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.frame[data-large]:active {
+  cursor: grabbing;
+}
+
+.picture {
+  height: 100%;
+  width: 100%;
+}
+
+/* Its place shows while the photo is on its way. */
+.picture[data-ratio] {
+  aspect-ratio: var(--ratio);
+  background: rgb(255 255 255 / 0.08);
+  height: auto;
+  width: min(100cqw, 100cqh * var(--ratio));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picture[data-smooth="true"] {
+    transition: transform var(--dur) var(--ease-out);
+  }
+}

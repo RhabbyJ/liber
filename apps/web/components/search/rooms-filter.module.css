@@ -1,0 +1,5 @@
+/* All eight fit beside each other on a phone. */
+.steps :global(.segments) > label {
+  min-width: 0;
+  padding: 0 6px;
+}

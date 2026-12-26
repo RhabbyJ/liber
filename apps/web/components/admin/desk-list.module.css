@@ -1,0 +1,74 @@
+/* On a phone the kinds do not fit beside each other: they scroll in a strip of their own. */
+.filter {
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 2px var(--gutter);
+}
+
+.count {
+  color: var(--ink-meta);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+/* A home without photos has none here: a sample would say something about it that is not so. */
+.photo {
+  background: var(--surface-muted);
+  border-radius: var(--r-md);
+  color: var(--ink-meta);
+  display: grid;
+  flex: none;
+  height: 56px;
+  overflow: hidden;
+  place-items: center;
+  width: 56px;
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end {
+  align-self: start;
+  display: grid;
+  flex: none;
+  gap: 4px;
+  justify-items: end;
+  padding-top: 2px;
+}
+
+/* The words get the whole width there, and how long it waits stands below them. */
+@media (max-width: 479px) {
+  .case {
+    display: grid;
+    gap: 4px 12px;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .case > :first-child {
+    grid-row: span 2;
+  }
+
+  .end {
+    align-items: center;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 12px;
+    justify-content: flex-end;
+    padding-top: 0;
+  }
+
+  .line {
+    white-space: normal;
+  }
+
+  /* What somebody wrote can be long. */
+  :global(.meta).line {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

@@ -1,0 +1,23 @@
+.line {
+  align-items: center;
+  color: var(--ink-meta);
+  display: inline-flex;
+  /* A long message takes the room that is left, and the way back beside it stays in one line. */
+  flex: 1 1 0;
+  font-size: var(--text-sm);
+  gap: 4px;
+  justify-content: flex-end;
+  line-height: 1.25rem;
+  text-align: right;
+}
+
+.line[data-kind="offline"],
+.line[data-kind="refused"] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* What nobody can read yet is not saved, and the field says so. */
+:global(body:has([data-unread])) .line[data-kind="saved"] {
+  visibility: hidden;
+}

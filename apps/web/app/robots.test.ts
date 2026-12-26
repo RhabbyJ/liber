@@ -1,71 +1,34 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "./robots";
-import sitemap from "./sitemap";
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("robots.txt", () => {
-  it("keeps private workspaces, Auth routes, and APIs out of crawlers", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SITE_URL", "https://liber.example");
-
-    const result = robots();
-    const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
-
-    expect(rules.userAgent).toBe("*");
-    expect(rules.allow).toEqual(["/", "/login", "/signup"]);
-    expect(rules.disallow).toEqual(expect.arrayContaining([
-      "/admin",
-      "/buyer",
-      "/seller",
-      "/buyers",
-      "/messages",
-      "/negotiations",
-      "/profile",
-      "/notifications",
-      "/preview-tools",
-      "/api",
-      "/auth",
-    ]));
-    expect(result.sitemap).toBe("https://liber.example/sitemap.xml");
-  });
-
-  it("blocks every crawler while production testing mode grants every account ADMIN", () => {
+  const live = () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("SITE_URL", "https://liber.example");
-    vi.stubEnv("LIBER_CEO_PREVIEW_TARGET", "ceo-preview");
-    vi.stubEnv("LIBER_PRODUCTION_TESTING_MODE", "enabled-until-launch");
+  };
 
+  it("keeps crawlers out of everything about people and homes", () => {
+    live();
+    const { rules, sitemap } = robots();
+    const { allow, disallow } = [rules].flat()[0]!;
+    expect(allow).toEqual(["/", "/how-it-works", "/login", "/signup"]);
+    for (const address of ["/account", "/admin", "/api", "/auth", "/buyer", "/buyers", "/messages", "/negotiations", "/notifications", "/saved", "/seller", "/tours"]) expect(disallow).toContain(address);
+    expect(sitemap).toBe("https://liber.example/sitemap.xml");
+  });
+
+  it("keeps them out of all of it while the team tests", () => {
+    live();
+    vi.stubEnv("LIBER_PRODUCTION_TESTING_MODE", "enabled-until-launch");
     expect(robots()).toEqual({ rules: { disallow: "/", userAgent: "*" } });
   });
 
-  it("omits the sitemap line when production has no canonical origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
+  it("never guesses the address of the sitemap", () => {
+    live();
     vi.stubEnv("SITE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public-fallback.example");
-
     expect(robots().sitemap).toBeUndefined();
-  });
-});
-
-describe("sitemap.xml", () => {
-  it("lists only the public pages on the configured origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SITE_URL", "https://liber.example");
-
-    expect(sitemap().map((entry) => entry.url)).toEqual([
-      "https://liber.example/",
-      "https://liber.example/login",
-      "https://liber.example/signup",
-    ]);
-  });
-
-  it("is empty rather than pointing at a guessed origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public-fallback.example");
-
-    expect(sitemap()).toEqual([]);
   });
 });

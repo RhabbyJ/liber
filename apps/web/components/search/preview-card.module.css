@@ -1,0 +1,12 @@
+/* A buyer in one line, for the panel of a pin. */
+.line {
+  align-items: start;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.line > div {
+  display: grid;
+  line-height: 1.25rem;
+}

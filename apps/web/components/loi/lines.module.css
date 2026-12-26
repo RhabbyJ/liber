@@ -1,0 +1,53 @@
+/* A line that is open takes the whole width, on a ground of its own. */
+.open {
+  background: var(--surface-subtle);
+  border-radius: var(--r-lg);
+  display: grid;
+  gap: 12px;
+  margin: 8px -16px;
+  padding: 16px;
+  scroll-margin: calc(var(--above) + 16px) 0 128px;
+}
+
+.open > dt {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-weight: 700;
+  gap: 0 12px;
+  line-height: 1.5rem;
+}
+
+.open > dt > span {
+  font-weight: 400;
+}
+
+.open > dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.editor {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.foot {
+  display: flex;
+  gap: 8px;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0 -15px;
+}
+
+/* Most of these are never needed, so they do not call out. */
+.more :global(.button) {
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+}

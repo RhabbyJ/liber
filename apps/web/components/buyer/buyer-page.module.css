@@ -1,0 +1,71 @@
+/* In the order somebody reads it on a phone: the buyer, the invite, how it fits, their own note, the rest. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rail {
+  display: contents;
+}
+
+.columns > section ~ section,
+.rail > * {
+  margin-top: 12px;
+}
+
+.rail > *,
+.rail + section {
+  order: 1;
+}
+
+.rail > .note {
+  order: 2;
+}
+
+.rail + section ~ section {
+  order: 3;
+}
+
+/* With room the invite and the note stand at the right and stay in view. */
+@media (min-width: 1008px) {
+  .columns {
+    align-items: start;
+    column-gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 368px;
+  }
+
+  .columns > * {
+    grid-column: 1;
+  }
+
+  .columns > section ~ section {
+    margin-top: 16px;
+  }
+
+  .columns > .rail {
+    display: grid;
+    gap: 16px;
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    grid-template-columns: minmax(0, 1fr);
+    position: sticky;
+    top: calc(var(--above) + 24px);
+  }
+
+  .rail > * {
+    margin-top: 0;
+  }
+}
+
+/* What the skeleton stands in for. */
+.lines {
+  display: grid;
+  gap: 8px;
+}
+
+.who {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}

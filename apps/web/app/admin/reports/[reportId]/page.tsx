@@ -1,90 +1,108 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Icon } from "../../../../components/icon";
-import { AdminReportResolutionForm } from "../../../../components/messaging/admin-report-resolution-form";
-import { normalizeAdminMessageReports } from "../../../../components/messaging/normalize";
-import { adminReportStatusTone, formatMessagingDateTime } from "../../../../components/messaging/types";
-import { PageTitle } from "../../../../components/page-title";
-import { MessagingError } from "../../../../server/messaging/errors";
-import { getAdminMessageReport } from "../../../../server/messaging/service";
+import { cache } from "react";
+import { BeforeList } from "../../../../components/admin/before-list";
+import { CaseBar } from "../../../../components/admin/case-bar";
+import { CaseHead } from "../../../../components/admin/case-head";
+import { DecidingProvider } from "../../../../components/admin/deciding";
+import { ToDecision } from "../../../../components/admin/decision-bar";
+import { Excerpt } from "../../../../components/admin/excerpt";
+import { KeepFresh } from "../../../../components/admin/keep-fresh";
+import { PersonLine } from "../../../../components/admin/person-line";
+import { ProfileWords } from "../../../../components/admin/profile-words";
+import { Status } from "../../../../components/ui/feedback";
+import { Page } from "../../../../components/ui/page";
+import { Ago } from "../../../../components/ui/time";
+import { date } from "../../../../lib/format";
+import { firstName } from "../../../../lib/person";
+import { reportCase } from "../../../../server/admin/report-case";
+import { openedFrom, waitingTotal } from "../../../../server/admin/waiting";
+import { requireSessionRole } from "../../../../server/session";
+import { ReportDecision } from "./decision";
+import styles from "./report.module.css";
 
-export const metadata: Metadata = { title: "Message report · Admin" };
+type Route = PageProps<"/admin/reports/[reportId]">;
+const hrefOf = (reportId: string) => `/admin/reports/${encodeURIComponent(reportId)}`;
+/** Read once for the title and the page. */
+const read = cache(async (reportId: string) => {
+  const me = await requireSessionRole("ADMIN", hrefOf(reportId));
+  const found = await reportCase(reportId, me.id);
+  if (!found) notFound();
+  return { found, me };
+});
 
-export default async function AdminMessageReportPage({
-  params,
-}: {
-  params: Promise<{ reportId: string }>;
-}) {
+export async function generateMetadata({ params }: Route): Promise<Metadata> {
+  const { found } = await read((await params).reportId);
+  return { title: `Report about ${found.reported.name}` };
+}
+
+/** What was said in a chat or on a buyer's page, who reported it, and what happened before with the same person. */
+export default async function ReportPage({ params, searchParams }: Route) {
   const { reportId } = await params;
-  let detail: Awaited<ReturnType<typeof getAdminMessageReport>>;
-  try {
-    detail = await getAdminMessageReport(reportId);
-  } catch (error) {
-    if (error instanceof MessagingError && (error.code === "NOT_FOUND" || error.code === "UNAVAILABLE")) notFound();
-    throw error;
-  }
-  const [report] = normalizeAdminMessageReports([detail.data]);
-  if (!report) notFound();
+  const { found, me } = await read(reportId);
+  const href = hrefOf(reportId);
+  const [frame, waiting] = await Promise.all([openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id)]);
+  const { category, chat, details, earlier, hidden, page, reported, reporter, seen, since } = found;
+  const [name, other] = [firstName(reported), firstName(reporter)];
 
   return (
-    <div className="page stack loose">
-      <PageTitle
-        actions={
-          <Link className="button secondary" href="/admin/reports">
-            <Icon name="arrow-left" size={16} />
-            Report queue
-          </Link>
-        }
-        title="Message report"
-      >
-        Shown because a participant reported a specific message.
-      </PageTitle>
-
-      <article className="card stack message-admin-report">
-        <div className="section-head compact">
+    <Page width="wide">
+      <DecidingProvider key={href}>
+        <CaseBar back={{ href: reported.href, label: reported.name }} frame={frame} here={{ href, label: "Report" }} />
+        <KeepFresh waiting={waiting} />
+        <CaseHead title={category}>
+          <p className="soft">
+            {chat ? <>In the chat about <Link className="link" href={chat.home.href}>{chat.home.name}</Link></> : <>On <Link className="link" href={reported.href}>{name}&apos;s buyer page</Link></>}
+            , reported <Ago at={since} sentence />
+          </p>
+        </CaseHead>
+        <ToDecision />
+        <div className="split">
           <div>
-            <h2>{report.propertyTitle}</h2>
-            <p className="meta-line sentence">{report.category.replaceAll("_", " ").toLowerCase()}</p>
+            {details ? <section className="section"><h2>What {other} says</h2><p className={styles.details}>{details}</p></section> : null}
+            {chat ? (
+              <section className="section">
+                <div className="spread"><h2>What was said</h2>{hidden ? <Status>The message is hidden from both</Status> : null}</div>
+                <div><Excerpt earlier={chat.earlierMessages} lines={chat.lines} reported={reported.name} reporter={reporter.name} /></div>
+                <p className="meta">Kept when it was reported. Admins see nothing else of a chat.</p>
+              </section>
+            ) : null}
+            {page ? (
+              <section className="section">
+                <div className="spread"><h2>What the page said</h2>{hidden ? <Status>The profile is hidden</Status> : null}</div>
+                <ProfileWords {...page} />
+                <p className="meta">Kept when it was reported.{page.changes.length ? "" : " The page still says the same."}</p>
+              </section>
+            ) : null}
           </div>
-          <span className={`status-dot ${adminReportStatusTone(report.status)}`}>
-            {report.status.replaceAll("_", " ")}
-          </span>
+          <aside className="rail">
+            <section className="section">
+              <h2>About</h2>
+              <PersonLine known={{ open: 0, reports: 0, suspendedBefore: reported.suspendedBefore }} person={reported}>{reported.side}, joined {date(reported.since)}</PersonLine>
+              {reported.suspended ? <Status tone="bad">Suspended</Status> : null}
+            </section>
+            <section className="section">
+              <h2>Reported by</h2>
+              <PersonLine person={reporter}>{reporter.side}</PersonLine>
+            </section>
+            <section className="section">
+              <h2>Other reports about {name}</h2>
+              {earlier.list.length ? (
+                <BeforeList
+                  list={earlier.list.map(({ at, by, category: about, decided, href: to, id, status }) => ({
+                    id,
+                    note: decided ? <>{status === "DISMISSED" ? "Dismissed" : "Decided"} by {decided.by}, <Ago at={decided.at} sentence />{decided.words ? `: ${decided.words}` : ""}</> : "Not decided",
+                    what: <><Link className="link" href={to}>{about}</Link>, reported by {by}, <Ago at={at} sentence /></>,
+                  }))}
+                  more={earlier.more}
+                />
+              ) : <p className="soft">None</p>}
+            </section>
+          </aside>
         </div>
-        <dl className="message-report-facts">
-          <div><dt>Reported by</dt><dd>{report.reporterLabel}</dd></div>
-          <div><dt>Reported participant</dt><dd>{report.reportedLabel}</dd></div>
-          {report.inviteStatus ? <div><dt>Invite</dt><dd>{report.inviteStatus}</dd></div> : null}
-          {report.severity ? <div><dt>Severity</dt><dd>{report.severity}</dd></div> : null}
-          {report.priorReportCount !== undefined ? <div><dt>Prior reports</dt><dd>{report.priorReportCount}</dd></div> : null}
-          {report.priorBlockCount !== undefined ? <div><dt>Prior blocks</dt><dd>{report.priorBlockCount}</dd></div> : null}
-        </dl>
-        <div className="message-report-evidence">
-          <span className="muted small">Reported message · {formatMessagingDateTime(report.message.createdAt)}</span>
-          <p>{report.message.body}</p>
-        </div>
-        {report.details ? <div className="auth-alert info"><strong>Reporter context:</strong> {report.details}</div> : null}
-        {report.resolution ? (
-          <div className="auth-alert info"><strong>Current resolution:</strong> {report.resolution}</div>
-        ) : null}
-        {report.surroundingMessages.length > 0 ? (
-          <section className="stack tight" aria-labelledby="report-context-heading">
-            <h3 id="report-context-heading">Restricted surrounding context</h3>
-            <ol className="message-report-context-list">
-              {report.surroundingMessages.map((message) => (
-                <li key={message.id}>
-                  <strong>{message.senderLabel}:</strong> {message.body}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
-        <AdminReportResolutionForm
-          initialResolution={report.resolution ?? ""}
-          initialStatus={report.status}
-          reportId={report.id}
-        />
-      </article>
-    </div>
+        <ReportDecision fields={{ reportId, seen, ...frame ? { show: frame.list } : {} }} found={found} />
+      </DecidingProvider>
+    </Page>
   );
 }

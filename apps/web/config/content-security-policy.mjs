@@ -1,6 +1,7 @@
 import { supabaseOrigins } from "./csp-origins.mjs";
 
-export function contentSecurityPolicy({ nonce, production, supabaseUrl }) {
+/** `secure`: the page itself came over https. The built site at a local address does not, and Chrome and Safari would then ask it for https too. */
+export function contentSecurityPolicy({ nonce, production, secure, supabaseUrl }) {
   const { supabaseHttpOrigin, supabaseRealtimeOrigin } = supabaseOrigins(supabaseUrl);
   return [
     "default-src 'self'",
@@ -19,7 +20,7 @@ export function contentSecurityPolicy({ nonce, production, supabaseUrl }) {
       : "script-src 'none'",
     // Mapbox and React use inline style attributes; script execution remains nonce-bound.
     "style-src 'self' 'unsafe-inline' https://api.mapbox.com",
-    ...(production ? ["upgrade-insecure-requests"] : []),
+    ...(secure ? ["upgrade-insecure-requests"] : []),
     "worker-src 'self' blob:",
   ].join("; ");
 }

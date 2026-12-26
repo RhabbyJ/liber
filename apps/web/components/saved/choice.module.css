@@ -1,0 +1,30 @@
+.choice {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.choice > span {
+  color: var(--ink-soft);
+  flex: none;
+}
+
+/* As wide as what is chosen, not as the longest one to choose from. */
+.choice > select {
+  field-sizing: content;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  width: auto;
+}
+
+@media (max-width: 767.98px) {
+  .choice > span {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+}

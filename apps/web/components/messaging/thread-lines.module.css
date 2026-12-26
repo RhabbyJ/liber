@@ -1,0 +1,400 @@
+.frame {
+  min-height: 0;
+  position: relative;
+}
+
+/* From the bottom up, see useChatScroll. */
+.box {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100%;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.box:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.content {
+  isolation: isolate;
+  padding: 16px var(--side) 20px;
+
+  --side: 16px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.day,
+.event {
+  align-self: center;
+  color: var(--ink-meta);
+  font-size: var(--text-xs);
+  line-height: 1rem;
+  max-width: 440px;
+  text-align: center;
+}
+
+.day {
+  font-weight: 600;
+  margin: 20px 0 12px;
+}
+
+.day:first-child {
+  margin-top: 0;
+}
+
+.event {
+  margin: 12px 0;
+  text-wrap: balance;
+}
+
+.event:has(+ .event) {
+  margin-bottom: 0;
+}
+
+.event + .event {
+  margin-top: 6px;
+}
+
+.new {
+  align-items: center;
+  display: flex;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  gap: 12px;
+  line-height: 1rem;
+  margin: 16px 0;
+}
+
+.new::before,
+.new::after {
+  background: var(--green);
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+
+/* One message: the words, and beside the last one of a minute when that was. */
+.line {
+  align-items: end;
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 2px;
+  max-width: 100%;
+  position: relative;
+}
+
+.line[data-by="me"] {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.line[data-begins] {
+  margin-top: 14px;
+}
+
+.line[data-follows] {
+  margin-top: 8px;
+}
+
+:is(.day, .new, .event) + .line {
+  margin-top: 0;
+}
+
+/* The one a search has led to: a band as wide as the chat, behind it. */
+.line::before {
+  background: var(--green-tint-strong);
+  bottom: -7px;
+  content: "";
+  left: calc(-1 * var(--side));
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: -7px;
+  transition: opacity var(--dur-slow) var(--ease);
+  width: 100cqi;
+  z-index: -1;
+}
+
+.line[data-by="me"]::before {
+  left: auto;
+  right: calc(-1 * var(--side));
+}
+
+.line[data-found]::before {
+  opacity: 1;
+}
+
+.words {
+  background: var(--surface-muted);
+  border-radius: 18px;
+  line-height: 1.375rem;
+  /* Of the whole chat (cqi), with room for the time beside it. */
+  max-width: min(76cqi, 100cqi - 2 * var(--side) - 84px, 560px);
+  overflow-wrap: anywhere;
+  padding: 7px 14px;
+  white-space: pre-wrap;
+}
+
+.line[data-by="me"] .words {
+  background: var(--green-tint-strong);
+}
+
+/* Messages that belong together are one shape. */
+.line:not([data-begins]) .words {
+  border-top-left-radius: 6px;
+}
+
+.line:not([data-ends]) .words {
+  border-bottom-left-radius: 6px;
+}
+
+.line[data-by="me"]:not([data-begins]) .words {
+  border-top-left-radius: 18px;
+  border-top-right-radius: 6px;
+}
+
+.line[data-by="me"]:not([data-ends]) .words {
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 6px;
+}
+
+/* A heart says more without a box around it. */
+.line[data-emoji] .words {
+  background: none;
+  font-size: 40px;
+  line-height: 3rem;
+  padding: 0;
+}
+
+.words[data-removed] {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+}
+
+.time {
+  align-items: center;
+  color: var(--ink-meta);
+  display: inline-flex;
+  font-size: var(--text-xs);
+  gap: 3px;
+  line-height: 1rem;
+  padding-bottom: 4px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.line[data-failed] .words {
+  opacity: 0.6;
+}
+
+.failed {
+  align-items: center;
+  align-self: flex-end;
+  color: var(--bad);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  gap: 0 16px;
+  justify-content: flex-end;
+  line-height: 1.25rem;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.failed :global(.link) {
+  min-height: 32px;
+}
+
+/* The menu of a message shows with the pointer on it, a tap, or the keyboard. It takes no room of its own. */
+.tools {
+  bottom: 2px;
+  left: 100%;
+  margin-inline: 4px;
+  opacity: 0;
+  position: absolute;
+}
+
+.line[data-by="me"] .tools {
+  left: auto;
+  right: 100%;
+}
+
+.tools :global(.icon-button) {
+  background: var(--surface);
+  border-radius: 50%;
+  color: var(--ink-meta);
+  height: 32px;
+  width: 32px;
+}
+
+.tools:has(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+
+.tour {
+  margin: 14px 0;
+  max-width: 100%;
+}
+
+.tour[data-by="me"] {
+  align-self: flex-end;
+}
+
+/* How the chat began: the home, then the seller's words. */
+.invite {
+  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.invite[data-by="me"] {
+  align-items: end;
+  align-self: flex-end;
+}
+
+.home {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  display: grid;
+  overflow: hidden;
+  width: min(300px, 100%);
+}
+
+.home:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.photo {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.facts {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px 12px;
+}
+
+.facts strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+.edge {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.edge :global(.spinner) {
+  height: 20px;
+  width: 20px;
+}
+
+/* At the side, so that it does not lie on what one reads. */
+.latest {
+  animation: pop-in var(--dur) var(--ease-out);
+  background: var(--surface);
+  border-radius: 50%;
+  bottom: 12px;
+  box-shadow: var(--shadow-raised);
+  position: absolute;
+  right: 12px;
+}
+
+.latest > :global(.count) {
+  left: 50%;
+  position: absolute;
+  top: -9px;
+  transform: translateX(-50%);
+}
+
+/* A finger marks the message whose menu it wants. There is no room beside a long one: the button lies on its corner. */
+@media (hover: none) {
+  .tools {
+    bottom: calc(100% - 20px);
+    left: auto;
+    margin: 0;
+    right: -8px;
+  }
+
+  .line:not([data-picked]) .tools:not(:has([aria-expanded="true"])) {
+    pointer-events: none;
+  }
+
+  .line[data-by="me"] .tools {
+    left: -8px;
+    right: auto;
+  }
+
+  .tools :global(.icon-button) {
+    box-shadow: var(--shadow-card);
+  }
+
+  .line[data-picked] .tools {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .line:hover .tools {
+    opacity: 1;
+  }
+
+  .home:hover {
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@media (min-width: 1008px) {
+  .content {
+    --side: 24px;
+  }
+
+  .latest {
+    right: 24px;
+  }
+}
+
+@media print {
+  .box {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .content {
+    padding-inline: 0;
+  }
+
+  .lines > li {
+    break-inside: avoid;
+  }
+
+  .new {
+    display: none;
+  }
+
+  /* The whole date in place of "Yesterday". */
+  .day > span {
+    font-size: 0;
+  }
+
+  .day > span::before {
+    content: attr(data-date);
+    font-size: var(--text-xs);
+  }
+}

@@ -1,0 +1,31 @@
+.homes {
+  max-height: min(480px, 70dvh);
+  overflow-y: auto;
+  width: min(360px, 100vw - 2 * var(--gutter));
+}
+
+.homes > p {
+  padding: 8px 16px 4px;
+}
+
+.homes > label {
+  cursor: pointer;
+}
+
+.homes > label > div {
+  min-width: 0;
+}
+
+.homes > label:has(:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* No wider with one or two homes: the facts are what people compare. */
+.photo {
+  aspect-ratio: 3 / 2;
+  border-radius: var(--r-md);
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+}

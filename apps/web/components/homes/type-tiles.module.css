@@ -1,0 +1,68 @@
+.frame {
+  container-type: inline-size;
+}
+
+/* On a phone the longest word, "Manufactured", needs the small letters to stay clear of the edges. */
+.tiles {
+  display: grid;
+  font-size: var(--text-xs);
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Never four and one. */
+@container (min-width: 540px) {
+  .tiles {
+    font-size: var(--text-sm);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: grid;
+  font-weight: 600;
+  gap: 4px;
+  justify-items: center;
+  min-height: 76px;
+  padding: 10px 2px;
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.tile input {
+  border: 0 !important;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.tile:has(:checked) {
+  background: var(--green-tint-strong);
+  border-color: var(--ink);
+}
+
+.tile:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:not(:has(:checked)):hover {
+    border-color: var(--ink);
+  }
+}
+
+@media (forced-colors: active) {
+  .tile:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

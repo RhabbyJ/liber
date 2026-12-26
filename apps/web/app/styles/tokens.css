@@ -1,0 +1,124 @@
+/* Design tokens. Use these instead of literals; docs/DESIGN.md says what each is for. */
+@layer tokens {
+  :root {
+    /* Brand green, the lighter one of the owner's first pictures of the site, with white in it as there. It has no darker shade.
+       White on it holds 2.1:1, so what is written there is bold, never small, and never the only place that says it. On white it
+       fills and --ink draws: a thin green line would be as faint. */
+    --green: #78c457; /* main buttons, pins, counts, bars, the line under where you are */
+    --green-hover: #84cb65; /* … under the mouse and pressed */
+    --on-green: #fff; /* words, numbers, icons and ticks in it */
+    --green-line: #bde3af; /* bars beside the green ones */
+    --green-tint: #f0f8eb;
+    --green-tint-strong: #e0f4d9; /* behind what is chosen, with a thin line of --ink around it */
+
+    /* Ink and lines */
+    --ink: #111116;
+    --ink-soft: #4f4f59;
+    --ink-meta: #696974;
+    --line: #dfdfe5;
+    --line-soft: #ebebef;
+    --line-control: #858591; /* input, checkbox and secondary button borders: 3.6:1 */
+
+    /* Surfaces: white cards and bars on a very light ground */
+    --ground: #f6f6f8;
+    --surface: #fff;
+    --surface-subtle: #f9f9fb;
+    --surface-muted: #f0f0f4;
+    --surface-band: #e6e6ec; /* behind photos and maps while they load */
+    --backdrop: rgb(17 17 22 / 55%); /* over the page while a dialog is open … */
+    --backdrop-page: #777779; /* … and what that makes of the ground */
+    --viewer: #0c0c0f; /* behind photos in full size */
+
+    /* Status. The text shades hold 4.5:1 on white and on their own tint. What is good is said in ink, beside a green dot, bar or shield. */
+    --wait: #9a5b00;
+    --wait-dot: #e08600;
+    --wait-tint: #fff6e5;
+    --bad: #b42318;
+    --bad-hover: #8f1b13;
+    --bad-tint: #fff0ee;
+    --info: #0d5aa7;
+    --info-tint: #eef6ff;
+
+    /* Type: rem, so a larger browser default size carries through */
+    --font-sans: var(--font-inter), Inter, system-ui, sans-serif;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 2rem;
+    --figures: -0.01em; /* letter spacing of large sums */
+
+    /* Radii: small parts, controls, cards, dialogs and sheets */
+    --r-sm: 6px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 20px;
+    --r-pill: 999px;
+
+    /* Elevation: resting card (its edge is part of it), raised card or floating button, menus and popovers, dialogs */
+    --shadow-card: 0 0 0 1px rgb(17 17 22 / 7%), 0 1px 3px rgb(17 17 22 / 6%);
+    --shadow-raised: 0 0 0 1px rgb(17 17 22 / 6%), 0 4px 16px rgb(17 17 22 / 12%);
+    --shadow-pop: 0 0 0 1px rgb(17 17 22 / 6%), 0 12px 36px rgb(17 17 22 / 18%);
+    --shadow-modal: 0 24px 72px rgb(17 17 22 / 32%);
+    --shadow-pin: 0 1px 4px rgb(17 17 22 / 38%);
+
+    /* Focus: a white gap, then an ink ring. The inset twin is for rows inside scroll areas. */
+    --focus-ring: 0 0 0 2px #fff, 0 0 0 4px var(--ink);
+    --focus-ring-inset: inset 0 0 0 2px var(--ink);
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); /* in a checkbox */
+    --tick-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111116' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); /* on the white knob of a switch; %23111116 is --ink */
+
+    /* Motion */
+    --ease: ease;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --dur-fast: 0.12s;
+    --dur: 0.2s;
+    --dur-slow: 0.3s;
+
+    /* Layers. Dialogs use the browser's top layer and need none. */
+    --z-sticky: 10;
+    --z-bar: 100;
+    --z-pop: 200;
+    --z-toast: 300;
+
+    /* Control heights */
+    --h-sm: 36px;
+    --h-md: 44px;
+    --h-lg: 52px;
+
+    /* Layout. --bar-h and --tabbar-h are what is really covered at this width: 0 when a bar is not there. */
+    --page-wide: 1240px;
+    --page: 1040px;
+    --page-narrow: 848px;
+    --gutter: 32px;
+    --bar-h: 64px;
+    --tabbar-h: 0px;
+
+    /* Initials avatars: white text holds 4.5:1 on each. Order is stored per account; never reorder. */
+    --avatar-color-0: #5f6b7c;
+    --avatar-color-1: #007ba3;
+    --avatar-color-2: #2563eb;
+    --avatar-color-3: #6d4fe0;
+    --avatar-color-4: #b83a9b;
+    --avatar-color-5: #d6336c;
+    --avatar-color-6: #c8500a;
+    --avatar-color-7: #9a45c0;
+  }
+
+  /* Whoever asks their system for more contrast reads ink on the green. */
+  @media (prefers-contrast: more) {
+    :root {
+      --on-green: var(--ink);
+      --tick: var(--tick-ink);
+    }
+  }
+
+  /* Breakpoints used everywhere: 480, 640, 768, 1008 (links in the top bar instead of tabs at the bottom), 1280, 1600. */
+  @media (max-width: 767px) {
+    :root {
+      --gutter: 16px;
+    }
+  }
+}

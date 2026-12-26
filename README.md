@@ -1,48 +1,32 @@
 # Liber
 
-Liber is a private real-estate buyer directory. Buyers publish verified demand profiles. Sellers search qualified buyer demand and send manual property invites.
+A private directory of real-estate buyers in Los Angeles County. Sellers search what
+buyers want, check the fit, and invite them to a private property.
 
-## Agent entrypoint
+Live: https://liber-one.vercel.app. A push to `main` deploys it.
 
-Start here:
+## Run it
 
-1. `AGENTS.md` — repo-wide agent rules.
-2. `docs/README.md` — docs source-of-truth map.
-3. `docs/product/V1_DEFINITION.md` — strict product scope.
-4. `docs/engineering/BACKEND_ARCHITECTURE.md` — backend architecture and security boundaries.
-5. `docs/sections/*.md` — short context docs for each code area.
-
-Old planning docs are not source of truth unless linked from `docs/README.md`.
-
-## Core commands
+You need Node 24 and Docker Desktop, running.
 
 ```bash
-npm install
-npm run typecheck
-npm test
-npm run lint
-npm run build
-npm run db:validate
-npm run readiness:env
-npm run smoke:routes
-npm run smoke:security
-npm run smoke:no-auth-bypass
-npm run smoke:visual
-```
-
-Run smoke commands one at a time because they may start a temporary Next.js dev server.
-
-## Local development
-
-```bash
+npm ci
 npm run dev
-# or
-cd apps/web
-npm run dev -- --port 3000
 ```
 
-Local buyer/seller/admin testing requires real Supabase Auth test users. Do not add auth bypasses or fixture-based login.
+That opens http://localhost:3004 with its own database and made-up people (logins in
+`scripts/local/people.mjs`). Nothing there reaches production.
 
-## Production boundary
+## Check it
 
-Escrow, money movement, lender integrations, subscriptions, automated offer/counteroffer execution, and public buyer profile exposure are not v1 production behavior unless `docs/product/V1_DEFINITION.md` is explicitly changed by the product owner.
+```bash
+npm run check             # lint, types, tests, security checks
+npm run check -- build    # the same, plus the production build
+npm run journey           # a buyer and a seller go through the whole product
+```
+
+## Read more
+
+- `AGENTS.md`: how to work in this repository
+- `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/SECURITY.md`: what we work by
+- `docs/README.md`: the details, one note per area

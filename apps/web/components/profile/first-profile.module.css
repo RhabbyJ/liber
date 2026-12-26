@@ -1,0 +1,162 @@
+/* One question at a time: on a phone the whole screen, white; from a tablet on a card. */
+.flow {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0;
+}
+
+.questions {
+  background: var(--surface);
+  display: grid;
+  /* The buttons stand at the bottom of the screen, however short the question. */
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  margin: calc(-1 * var(--top)) calc(-1 * var(--gutter)) 0;
+  min-height: calc(100svh - var(--bar-h));
+  padding: 20px var(--gutter) 0;
+}
+
+.top {
+  display: grid;
+  gap: 8px;
+}
+
+.line {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.saved {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.failed {
+  color: var(--bad);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.step {
+  align-content: start;
+  animation: step-in var(--dur-slow) var(--ease-out);
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 12px;
+}
+
+.step[data-back] {
+  animation-name: step-back;
+}
+
+.step h1 {
+  outline: none;
+}
+
+.step h1 + p {
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+
+/* What is wrong comes to lie above the buttons, which stay at the bottom of the screen. */
+.step :global(.field-error) {
+  scroll-margin-bottom: 128px;
+}
+
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+@keyframes step-back {
+  from { opacity: 0; transform: translateX(-24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
+  }
+}
+
+.bar {
+  flex-wrap: wrap;
+}
+
+.aside {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .flow {
+    padding-bottom: 64px;
+  }
+
+  .questions {
+    align-self: start;
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    margin: 0 auto;
+    max-width: 648px;
+    min-height: 0;
+    padding: 28px 32px 0;
+    width: 100%;
+  }
+
+  .step {
+    padding: 24px 0 32px;
+  }
+
+  .step h1 {
+    font-size: var(--text-3xl);
+  }
+
+  /* On a phone these stick to the bottom; here they follow the question. */
+  .bar.bar {
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 -32px;
+    padding: 20px 32px;
+    position: static;
+  }
+
+  .bar > :global(.button) {
+    flex: 0 0 auto;
+    min-width: 128px;
+  }
+
+  /* "Back" stands apart from the buttons that lead on. */
+  .bar > :global(.button.secondary:first-of-type) {
+    margin-right: auto;
+  }
+}
+
+@media (min-width: 1008px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+
+  .phone {
+    display: none;
+  }
+
+  .aside {
+    align-self: start;
+    display: block;
+    position: sticky;
+    top: calc(var(--above) + 24px);
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) and (min-width: 768px) {
+  .questions {
+    border: 1px solid CanvasText;
+  }
+}

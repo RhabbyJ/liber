@@ -1,0 +1,446 @@
+/* Clipped, not hidden: focus on a pin at the edge must not scroll the map away under the others. */
+.map {
+  background: var(--surface-band);
+  container: map / size;
+  height: 100%;
+  overflow: clip;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  width: 100%;
+}
+
+.base,
+.streets {
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+}
+
+/* The land around what has to be seen goes on to the edge. */
+.base {
+  cursor: grab;
+  display: block;
+  overflow: visible;
+}
+
+.base:active {
+  cursor: grabbing;
+}
+
+.county {
+  fill: var(--surface-subtle);
+  stroke: #fff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.outline {
+  fill: var(--green-tint);
+  stroke: var(--green);
+  stroke-linejoin: round;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.streets {
+  pointer-events: none;
+}
+
+.streets[data-ready] {
+  pointer-events: auto;
+}
+
+/* The streets come in over our drawing. The pins, which lie in the same box from then on, stay as they are. */
+.streets canvas,
+.streets :global(.mapboxgl-control-container) {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease);
+}
+
+.streets[data-ready] canvas,
+.streets[data-ready] :global(.mapboxgl-control-container) {
+  opacity: 1;
+}
+
+.streets > div {
+  height: 100%;
+  overflow: clip !important;
+}
+
+/* Pins ---------------------------------------------------------------------- */
+
+/* They lie in the street map, which brings a font of its own. */
+.pins,
+.home {
+  font-family: var(--font-sans);
+}
+
+.pins {
+  transition: opacity var(--dur) var(--ease);
+}
+
+/* The next ones are on their way. Most of the time they are here before anybody sees it. */
+.map[aria-busy="true"] .pins {
+  opacity: 0.5;
+  transition-delay: 0.2s;
+}
+
+.pins > li,
+.home {
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.pin {
+  align-items: center;
+  background: var(--green);
+  border: 2px solid #fff;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-pin);
+  color: var(--on-green);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  height: 32px;
+  justify-content: center;
+  line-height: 1;
+  min-width: 32px;
+  padding: 0 7px;
+  position: relative;
+  transform: translate(-50%, -50%);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+/* A finger needs more than the eye. */
+.pin::after {
+  content: "";
+  height: 44px;
+  inset: 50% auto auto 50%;
+  min-width: 44px;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 100%;
+}
+
+.pin[data-size="38"] {
+  font-size: 1.0625rem;
+  height: 38px;
+  min-width: 38px;
+}
+
+.pin[data-size="44"] {
+  font-size: 1.0625rem;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 3px;
+}
+
+.pins > [data-active] {
+  z-index: 2;
+}
+
+.pins > [data-active] .pin,
+.pin:is([aria-expanded="true"], :focus-visible) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.pin:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.name,
+.hint {
+  font-weight: 600;
+  left: 50%;
+  position: absolute;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: pre;
+}
+
+/* What the number stands for, written the way maps write names. lib/map-names.ts knows its size and finds its side. */
+.name {
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 1px 1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, -1px -1px 1px #fff;
+  top: calc(100% + 3px);
+}
+
+.name[data-side="above"] {
+  bottom: calc(100% + 3px);
+  top: auto;
+}
+
+.name:is([data-side="right"], [data-side="left"]) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.name[data-side="right"] {
+  left: calc(100% + 7px);
+}
+
+.name[data-side="left"] {
+  left: auto;
+  right: calc(100% + 7px);
+}
+
+/* The same where there is no room for it: only while somebody points at the number. */
+.hint {
+  background: var(--ink);
+  border-radius: var(--r-md);
+  bottom: calc(100% + 8px);
+  box-shadow: var(--shadow-raised);
+  color: #fff;
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+  opacity: 0;
+  padding: 4px 10px;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+/* One of the seller's homes, under the numbers. Its arrow points at it. */
+.home {
+  pointer-events: none;
+}
+
+.home > span {
+  align-items: center;
+  background: var(--ink);
+  border: 2px solid #fff;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pin);
+  color: #fff;
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 6px;
+  line-height: 1.25rem;
+  max-width: 220px;
+  padding: 3px 10px 3px 7px;
+  transform: translate(-50%, calc(-100% - 6px));
+  white-space: nowrap;
+}
+
+.home b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home > span::after {
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+  content: "";
+  left: 50%;
+  position: absolute;
+  top: calc(100% - 1px);
+  transform: translateX(-50%);
+}
+
+.home[data-below] > span {
+  transform: translate(-50%, 6px);
+}
+
+.home[data-below] > span::after {
+  top: auto;
+  bottom: calc(100% - 1px);
+  transform: translateX(-50%) rotate(180deg);
+}
+
+/* On top ---------------------------------------------------------------------- */
+
+/* Beside the list it only speaks when it says more than "42 buyers". Screen readers have the list's own line. */
+@media (min-width: 1008px) {
+  .badge:not([data-partly]) {
+    display: none;
+  }
+}
+
+/* The map can be dragged between them. */
+.corner,
+.top {
+  pointer-events: none;
+}
+
+.corner > *,
+.top > :is(button, p) {
+  pointer-events: auto;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  left: 12px;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+}
+
+.badge {
+  background: var(--ink);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-raised);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25rem;
+  padding: 8px 14px;
+}
+
+.badge[data-old] {
+  color: rgb(255 255 255 / 70%);
+}
+
+.tool,
+.zoom > button {
+  align-items: center;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  justify-content: center;
+}
+
+.tool {
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-raised);
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  position: relative;
+}
+
+.tool::after {
+  content: "";
+  inset: -4px;
+  position: absolute;
+}
+
+.tool[data-gone] {
+  visibility: hidden;
+}
+
+.corner {
+  align-items: end;
+  bottom: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: absolute;
+  right: 12px;
+  z-index: 2;
+}
+
+.zoom {
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-raised);
+  display: grid;
+  overflow: hidden;
+}
+
+.zoom > button {
+  height: 44px;
+  width: 44px;
+}
+
+.zoom > button + button {
+  border-top: 1px solid var(--line-soft);
+}
+
+.zoom > button:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* On a phone on its side they would not fit above each other. */
+@container map (max-height: 239px) {
+  .corner {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .zoom {
+    grid-auto-flow: column;
+  }
+
+  .zoom > button + button {
+    border-left: 1px solid var(--line-soft);
+    border-top: 0;
+  }
+}
+
+/* The streets or the buyers did not come. What was there before stays. */
+.trouble {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+  padding: 8px 14px;
+}
+
+/* Beside the list the list says it. */
+@media (min-width: 1008px) {
+  .said {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pins > li:hover {
+    z-index: 2;
+  }
+
+  .pin:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .pin:hover > .hint {
+    opacity: 1;
+  }
+
+  .tool:hover,
+  .zoom > button:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+.pin:focus-visible > .hint {
+  opacity: 1;
+}
+
+/* High contrast draws no shadows and only its own colors: edges instead, and what is chosen as it is everywhere there. */
+@media (forced-colors: active) {
+  .badge,
+  .tool,
+  .trouble,
+  .zoom {
+    border: 1px solid CanvasText;
+  }
+
+  .pins > [data-active] .pin,
+  .pin[aria-expanded="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .streets :global(.mapboxgl-ctrl-attrib) {
+    forced-color-adjust: none;
+  }
+}

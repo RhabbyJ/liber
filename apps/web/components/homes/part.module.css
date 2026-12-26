@@ -1,0 +1,63 @@
+/* The parts of a home's page, each on a card (.section). */
+.part {
+  gap: 20px;
+  scroll-margin-top: calc(var(--above) + 24px);
+}
+
+.part > h2 {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* On a phone in the place of the next step. Stays in view below a long part, and never covers the end of it. */
+.save {
+  animation: rise var(--dur) var(--ease-out);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  flex-wrap: wrap;
+  margin: 0 -24px -24px;
+  padding-inline: 24px;
+}
+
+.save > .refused {
+  flex: 1 0 100%;
+}
+
+/* Nothing was refused, or the words stand beside their field already. */
+.refused:empty,
+:global(form[data-said]):has(:global(.field-error)) .refused {
+  display: none;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 767px) {
+  .save {
+    margin: 0 -16px -20px;
+    padding-inline: 16px;
+  }
+}
+
+@media (min-width: 1008px) {
+  .save {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .save > button {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save {
+    animation: none;
+  }
+}

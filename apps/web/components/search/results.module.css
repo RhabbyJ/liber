@@ -1,0 +1,298 @@
+.list {
+  container-type: inline-size;
+  padding: 20px var(--gutter) 0;
+}
+
+/* Nothing with the focus lies behind the bars above and below. From 1008px on only the list scrolls, under none of them. */
+@media (max-width: 1007px) {
+  .list :is(a, button, select, [tabindex]):not([popover] *) {
+    scroll-margin: calc(var(--bar-h) + var(--tools-h) + 16px) 0 calc(var(--tabbar-h) + 96px);
+  }
+}
+
+.head {
+  display: grid;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.head h1 {
+  font-size: var(--text-2xl);
+  justify-self: start;
+  line-height: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.intro,
+.crowd {
+  color: var(--ink-soft);
+}
+
+/* On the screen the buttons above the map say it. */
+.filters {
+  display: none;
+}
+
+/* One line. What does not fit in it wraps below its edge. */
+.crowd {
+  font-size: var(--text-sm);
+  height: 1.25rem;
+  line-height: 1.25rem;
+  overflow: hidden;
+}
+
+/* Numbers of the search before: pale for a moment, then none at all. Nothing moves meanwhile. */
+.crowd,
+.count {
+  transition: opacity var(--dur) var(--ease);
+}
+
+:is(.crowd, .count)[data-old="fading"] {
+  opacity: 0.5;
+}
+
+.crowd[data-old="gone"] {
+  visibility: hidden;
+}
+
+/* As high as the choice in it, whether there is one or not. */
+.under {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.said {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.count {
+  font-weight: 600;
+}
+
+.count:not(:empty) {
+  margin-right: 20px;
+}
+
+/* On phones it is the last one in the row of filters. */
+.clear {
+  margin: 0 -10px;
+  padding: 0 10px;
+}
+
+/* One column beside the map has no room for all of it in one line. Under each other the two are as high as the choice beside
+   them, so nothing below moves with the first filter. */
+@media (min-width: 1008px) and (max-width: 1279px) {
+  .said {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+  }
+
+  .count,
+  .clear {
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+  }
+
+  .clear {
+    border: 0;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .clear::after {
+    content: "";
+    inset: -12px -10px;
+    position: absolute;
+  }
+}
+
+/* Words and an arrow, like Zillow's: the outlined boxes are for filters. */
+.sort {
+  align-items: center;
+  display: flex;
+  flex: none;
+  margin-right: -10px;
+}
+
+.sort > span {
+  color: var(--ink-soft);
+  flex: none;
+}
+
+.sort > select:not(:focus-visible) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.sort > select {
+  font-weight: 600;
+  padding-left: 8px;
+  width: auto;
+}
+
+.notes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.notes:empty {
+  display: none;
+}
+
+.ways {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.ways > * {
+  white-space: normal; /* the longest is wider than the smallest phones */
+}
+
+/* A newer answer is on its way. */
+.found {
+  transition: opacity var(--dur) var(--ease);
+}
+
+.found[data-old] {
+  opacity: 0.5;
+}
+
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+}
+
+.cards > li {
+  border-radius: var(--r-lg);
+  min-width: 0;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: outline-color var(--dur-fast) var(--ease);
+}
+
+/* Somebody points at the place on the map where this buyer looks. */
+.cards > [data-marked] {
+  outline-color: var(--ink);
+}
+
+.section {
+  display: grid;
+  gap: 2px;
+  margin: 32px 0 16px;
+}
+
+.section h2 {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+}
+
+.pager {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.pager > span {
+  color: var(--ink-soft);
+  flex: 1;
+  max-width: 280px;
+  text-align: center;
+}
+
+.join {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 24px;
+  padding-top: 24px;
+}
+
+.join h2 {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+}
+
+.join > div {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+
+.end {
+  margin-top: 40px;
+}
+
+/* A narrow list has no room for the words beside the choice. */
+@container (max-width: 460px) {
+  .sort > span {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
+  .pager > span {
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+  }
+}
+
+/* The button that opens the map floats over the end of the list, never over a card's own buttons at the very end. */
+@media (max-width: 639px) {
+  .clear {
+    display: none;
+  }
+
+  .end {
+    padding-bottom: 80px;
+  }
+}
+
+@media (min-width: 1008px) {
+  .list {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 24px 0;
+    position: relative;
+  }
+}
+
+@media print {
+  .filters {
+    display: block;
+  }
+
+  .list {
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .sort,
+  .end {
+    display: none;
+  }
+
+  /* Not alone on the last sheet. */
+  .pager {
+    break-before: avoid;
+  }
+}

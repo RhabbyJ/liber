@@ -1,0 +1,136 @@
+.form {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A question or offer inside a line of help, large enough for a thumb. */
+.inline {
+  margin: -12px 0;
+  padding: 12px 0;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 52px;
+}
+
+.password input::-ms-reveal {
+  display: none;
+}
+
+.reveal {
+  align-items: center;
+  border-radius: var(--r-md);
+  color: var(--ink-soft);
+  display: flex;
+  height: 44px;
+  justify-content: center;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 48px;
+}
+
+.reveal:hover {
+  color: var(--ink);
+}
+
+.reveal:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.rule {
+  display: flex;
+}
+
+/* What is wrong with the password says it, too. */
+.password:has([aria-invalid]) + :global(.field-hint):has(> .rule:only-child) {
+  display: none;
+}
+
+/* A check stands there once it is true, never before. */
+.rule :global(.icon) {
+  color: var(--ink);
+  margin-top: 2px;
+  opacity: 0;
+  transition: margin var(--dur) var(--ease), opacity var(--dur) var(--ease), width var(--dur) var(--ease);
+  width: 0;
+}
+
+.rule[data-done] :global(.icon) {
+  margin-right: 6px;
+  opacity: 1;
+  width: 16px;
+}
+
+.code {
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  min-height: 56px;
+}
+
+.foot {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+/* Text links on lines of their own. */
+.foot :is(a, button),
+.foot p {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-height: 44px;
+}
+
+/* The countdown changes every second: the line must not. */
+.again {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.again[aria-disabled] {
+  color: var(--ink-meta);
+  cursor: default;
+  text-decoration-color: transparent;
+}
+
+.again:not([aria-disabled]):hover,
+.help summary:hover {
+  text-decoration-color: var(--ink);
+}
+
+.help summary {
+  align-items: center;
+  display: inline-flex;
+  font-weight: 600;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.help div {
+  color: var(--ink-soft);
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.help div p {
+  display: block;
+  min-height: 0;
+}

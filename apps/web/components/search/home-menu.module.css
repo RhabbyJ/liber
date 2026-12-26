@@ -1,0 +1,42 @@
+.photo {
+  border-radius: 6px;
+  flex: none;
+  height: 32px;
+  margin-left: -8px;
+  overflow: hidden;
+  position: relative;
+  width: 40px;
+}
+
+.name {
+  max-width: 190px;
+}
+
+.homes {
+  max-height: 480px;
+  width: min(380px, 100vw - 32px);
+}
+
+.home {
+  text-align: left;
+}
+
+.home > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.any {
+  min-height: 52px;
+}
+
+.any > span {
+  flex: 1;
+  text-align: left;
+}
+
+@media (max-width: 1279px) {
+  .name {
+    max-width: 130px;
+  }
+}

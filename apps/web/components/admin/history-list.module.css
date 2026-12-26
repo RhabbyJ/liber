@@ -1,0 +1,58 @@
+.list li {
+  align-items: baseline;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+
+.list li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.list :is(a, strong) {
+  font-weight: 600;
+}
+
+/* Inside a card, which has room of its own above and below. */
+.list:not([data-card]) li:first-child {
+  padding-top: 0;
+}
+
+.list:not([data-card]) li:last-child {
+  padding-bottom: 0;
+}
+
+/* A page of its own: a white card for every day. */
+.list[data-card] {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.list[data-card] li {
+  padding: 16px 20px;
+}
+
+/* With the day the time is too long to stand beside a sentence on a phone. */
+@media (max-width: 639px) {
+  .list[data-days] li {
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .list a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .list[data-card] {
+    border: 1px solid CanvasText;
+  }
+}

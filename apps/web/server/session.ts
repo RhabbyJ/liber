@@ -1,64 +1,110 @@
 import { prisma } from "@liber/db";
-import { redirect } from "next/navigation";
-import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
+import { after, connection } from "next/server";
 import { cache } from "react";
-import { normalizeIdentityEmail } from "./auth-identity";
+import { logInAgainFor } from "../lib/login-link";
+import { isAuthOutage } from "./auth-client";
 import { defaultPathForSessionUser, pathForSignedInAuthIntent } from "./auth-intent";
-import { hasRole, type AppRole, type SessionUser } from "./authz";
-export { defaultPathForSessionUser, pathForSignedInAuthIntent };
-import { createSupabaseServerClient } from "./supabase";
-import { isControlledPreviewEnvironment } from "./preview-environment";
+import { hasRole, type AppRole, type SellerStatus, type SessionUser } from "./authz";
+import { unavailable } from "./core/errors";
+import { sessionAuth } from "./supabase";
+import { grantTestAccess, lacksTestAccess } from "./test-access";
+import { testingMode } from "./testing-mode";
 
+export { defaultPathForSessionUser, pathForSignedInAuthIntent };
+
+const SEEN_EVERY_MS = 60 * 60_000;
+
+type Person = {
+  avatarVariant: string | null;
+  buyerProfileHidden: boolean | null;
+  buyerProfileId: string | null;
+  buyerProfileStatus: "ACTIVE" | "DRAFT" | "PAUSED" | null;
+  email: string;
+  lastActiveAt: Date | null;
+  name: string | null;
+  roles: AppRole[];
+  sellerStatus: SellerStatus | null;
+};
+
+/**
+ * Who is asking, or null when nobody is signed in. The token is checked here without a network call; the database
+ * then says whether that session still exists (signing out ends it everywhere at once) and what the person may do.
+ * While Supabase or the database cannot be reached this throws UNAVAILABLE: an outage must not look like being signed out.
+ */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   await connection();
+  const session = await verifiedSession();
+  if (!session) return null;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
-
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
-
-  const userId = data.user.id;
-
-  const dbUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { avatarVariant: true, email: true, name: true, roles: true, status: true },
-  });
-
-  if (
-    !dbUser ||
-    dbUser.status !== "ACTIVE" ||
-    normalizeIdentityEmail(dbUser.email) !== normalizeIdentityEmail(data.user.email)
-  ) {
-    return null;
+  let person: Person | undefined;
+  try {
+    person = await readPerson(session);
+    if (person && testingMode() && lacksTestAccess(person)) {
+      await grantTestAccess(session.userId);
+      person = await readPerson(session);
+    }
+  } catch (error) {
+    throw unavailable(error);
   }
+  if (!person) return null;
 
-  let roles = dbUser.roles;
-  // CEO-demo: elevate every active session to ADMIN + approve seller directory access.
-  if (
-    isControlledPreviewEnvironment()
-    && process.env.LIBER_CEO_PREVIEW_TARGET === "ceo-preview"
-    && process.env.LIBER_CEO_PREVIEW_SELLER_SELF_APPROVAL === "true"
-  ) {
-    const { ensureCeoPreviewDemoPrivileges } = await import("./ceo-preview");
-    const elevated = await ensureCeoPreviewDemoPrivileges(userId);
-    if (elevated?.roles) roles = elevated.roles;
+  if (!person.lastActiveAt || Date.now() - person.lastActiveAt.getTime() > SEEN_EVERY_MS) {
+    after(() => prisma.user.update({ data: { lastActiveAt: new Date() }, select: { id: true }, where: { id: session.userId } }).catch(() => {}));
   }
-
   return {
-    avatarVariant: dbUser.avatarVariant,
-    email: dbUser.email,
-    id: userId,
-    name: dbUser.name,
-    roles,
+    avatarVariant: person.avatarVariant,
+    buyerProfile: person.buyerProfileId && person.buyerProfileStatus
+      ? { hidden: person.buyerProfileHidden === true, id: person.buyerProfileId, status: person.buyerProfileStatus }
+      : null,
+    email: person.email,
+    id: session.userId,
+    name: person.name,
+    roles: person.roles,
+    sellerStatus: person.sellerStatus,
   };
 });
 
+/** For pages: anyone signed in, or the login page and then back to `next`. */
+export async function requireUser(next: string) {
+  const user = await getSessionUser();
+  if (!user) redirect(logInAgainFor(next));
+  return user;
+}
+
+/** For pages of one role. For anybody else there is nothing here, and app/not-found.tsx says whom the page is for. */
 export async function requireSessionRole(role: AppRole, next = "") {
   const user = await getSessionUser();
-  const nextParam = next ? `?next=${encodeURIComponent(next)}` : "";
-
-  if (!user) redirect(`/login${nextParam}`);
-  if (!hasRole(user, role)) redirect(defaultPathForSessionUser(user));
+  if (!user) redirect(logInAgainFor(next));
+  if (!hasRole(user, role)) {
+    // Somebody new has one question left to answer first.
+    if (!user.roles.length) redirect("/account");
+    notFound();
+  }
   return user;
+}
+
+async function verifiedSession() {
+  const auth = await sessionAuth();
+  if (!auth) return null;
+  const { data, error } = await auth.getClaims();
+  if (error && isAuthOutage(error)) throw unavailable(error);
+  const { session_id: sessionId, sub: userId } = data?.claims ?? {};
+  return !error && sessionId && userId ? { sessionId, userId } : null;
+}
+
+async function readPerson({ sessionId, userId }: { sessionId: string; userId: string }) {
+  const [person] = await prisma.$queryRaw<Person[]>`
+    SELECT person.email, person.name, person."avatarVariant", person.roles::text[] AS roles, person."lastActiveAt",
+      access.status::text AS "sellerStatus",
+      profile.id AS "buyerProfileId", profile.status::text AS "buyerProfileStatus", profile."hiddenAt" IS NOT NULL AS "buyerProfileHidden"
+    FROM public."User" person
+    JOIN auth.users account ON account.id = person.id AND lower(btrim(account.email)) = lower(btrim(person.email))
+    JOIN auth.sessions session ON session.user_id = person.id AND session.id = ${sessionId}::uuid
+      AND (session.not_after IS NULL OR session.not_after > now())
+    LEFT JOIN public."SellerAccess" access ON access."userId" = person.id
+    LEFT JOIN public."BuyerProfile" profile ON profile."userId" = person.id
+    WHERE person.id = ${userId}::uuid AND person.status = 'ACTIVE'
+  `;
+  return person;
 }

@@ -1,0 +1,87 @@
+/* What is done and what comes next stands beside the home on a wide screen, and above it on a phone. */
+.columns {
+  /* How high the box at the side usually is, for while it loads. */
+  --rail: 168px;
+
+  align-items: start;
+  display: grid;
+  gap: 16px 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.note {
+  margin-bottom: 24px;
+}
+
+.parts {
+  min-width: 0;
+}
+
+/* Beside the city above the page, or under it at the same edge. */
+.place {
+  margin-right: 12px;
+}
+
+.change {
+  font-size: var(--text-sm);
+  position: relative;
+}
+
+/* Room for a finger, but not for the ring around it. */
+.change::after {
+  content: "";
+  inset: -12px -8px;
+  position: absolute;
+}
+
+/* While the page loads, in the place of its link back. */
+.back {
+  align-items: center;
+  display: flex;
+  height: 44px;
+  margin: -8px 0 4px;
+}
+
+.fields {
+  display: grid;
+  gap: 20px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+@media (max-width: 767.98px) {
+  .columns {
+    row-gap: 12px;
+  }
+}
+
+@media (min-width: 640px) {
+  .columns {
+    --rail: 132px;
+  }
+}
+
+@media (min-width: 1008px) {
+  .columns {
+    --rail: 300px;
+
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .rail {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--above) + 24px);
+  }
+
+  .parts {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 368px;
+  }
+}

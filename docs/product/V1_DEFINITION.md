@@ -1,837 +1,403 @@
-# Liber Product V1 Definition
-
-This is the strict production scope for Liber v1.
-
-If a proposed feature conflicts with this file, do not implement it as production behavior without explicit product-owner approval and an update to this document.
-
-## One-sentence product
-
-Liber v1 is a private, searchable directory of verified real-estate buyer demand. Sellers search buyers, review fit, create private property records, send manual invites, and continue eligible outreach in one invite-scoped guided conversation.
-
-## V1 success loop
-
-```txt
-Buyer signs up
--> Buyer creates a profile
--> Buyer adds property criteria
--> Buyer submits verification evidence for trust badges
--> Seller signs up
--> Seller receives approved seller-directory access
--> Seller searches buyer demand
--> Seller reviews buyer profile
--> Seller creates/selects a private property
--> Seller sends a manual invite
--> Buyer receives in-app notification and email
--> Buyer and seller may continue in one invite-scoped guided conversation
-```
-
-The loop is successful when a seller can find a relevant buyer and send a compliant manual invite without exposing private documents or creating a transaction.
-
-## V1 public preview rules
-
-Liber v1 includes a limited pre-signup preview of buyer demand to make the marketplace value obvious before account creation.
-
-Liber has one buyer-demand map, at `/`, for every audience (October 2026; `/seller/search` redirects there with its filters). Everyone gets the same map, location search, filters (budget, beds and baths, home type, buyer trust, square feet, condition, amenities) and sort. What changes by audience is the projection: approved sellers and admins see full seller-search results; everyone else sees privacy-safe preview cards and unlabeled pins built from the same filtered search. Hovering or keyboard-focusing a preview card highlights only its matching map pin. There is no separate marketing landing page.
-
-The public or unauthenticated experience can:
-
-- show a small fixed set of privacy-safe buyer preview records, currently up to 4, as map pins and preview cards,
-- use active, non-hidden, non-suspended buyer demand records whose preview fields are approved or derived from preview-safe criteria,
-- place pins only at the buyer's selected active service-area center, never at private addresses; group identical centers with a count and keep every matching buyer accessible in the popup,
-- show coarse buyer-demand context in preview cards, such as broad geography, budget band, property type, size needs, room needs, amenities, condition preference, and display-safe trust signals,
-- show condition only as Move-in ready, Mild fixer, or Fixer; omit unsupported
-  condition text from both guest and signed-in preview responses,
-- show the buyer's first name, last initial, account code, and locally generated initials avatar as limited public identity; never expose the full surname or photograph,
-- let visitors select an active ZIP/city/neighborhood service area to pan the map, draw an approximate selected-area polygon, and apply the shared filters and sort; results stay capped at 4 preview cards with no paging,
-- use the same limited name and account code across public buyer labels,
-- invite the visitor to sign up or request seller access before viewing full search results or profiles.
-
-The public or unauthenticated experience must not:
-
-- expose full buyer profiles,
-- expose exact buyer locations, precise pin coordinates, home addresses, private documents, lender documents, financial files, contact information, or storage paths,
-- page past the 4-card teaser or receive anything beyond the preview projection, whatever filters are applied,
-- expose real buyer profile URLs as public SEO/crawlable pages,
-- allow unauthenticated users to message, invite, contact, save, export, or otherwise act on a buyer,
-- use fake production buyers or fake trust signals outside the CEO demo / private preview data policy below,
-- imply that previewed buyers are guaranteed to transact.
-
-Limited pre-signup previews are product marketing and onboarding support. They are not seller search, and they do not replace approved seller-directory access.
-
-After a server-validated sign-in, buyers, sellers awaiting or denied full-directory approval, and other signed-in accounts page through every otherwise eligible privacy-safe preview record on the same map, except their own buyer profile and anyone they have blocked or who has blocked them. Preview filtering, sort, block exclusion and cursors reuse the approved seller search query; only the projection differs, and it is the exact same preview DTO and approximate-pin rules as the public teaser. Signing in changes only preview count and paging: it does not grant buyer profile links, private identity or contact data, invite actions, or any field reserved for approved seller-directory access. Limited names, codes, and initials avatars are part of the public preview for every audience. Sellers whose directory access is pending, rejected, missing or suspended see that state above the results; suspended accounts keep the same preview any signed-in account sees and nothing more.
-
-The map destination and map headings are labeled **Map**. Searching changes the viewport and filters buyers; it never moves a buyer's pin to a different ZIP/city center. Static fallbacks use geographic street maps or show an unavailable state with usable buyer cards.
-
-The map-first homepage keeps primary navigation visible, gives guests clear buyer/seller entry points, and gives signed-in users a next step matching their existing role. This orientation must not add public profile access or expand the preview contract.
-
-## V1 launch geography
-
-The approved v1 launch market is Los Angeles County, California (County GEOID `06037`). Liber supports deterministic selection across:
-
-- all 88 incorporated cities;
-- 304 County-associated 2020 Census ZCTAs, labeled as approximate ZIP service areas rather than official USPS ZIP boundaries;
-- all 269 County statistical communities as approximate neighborhoods: 139 City of Los Angeles communities (for example Granada Hills, Sherman Oaks, Van Nuys), 10 Long Beach communities, and 120 unincorporated communities (for example Altadena and East Los Angeles).
-
-Encino, Northridge, and Tarzana were the reviewed pilot communities. The remaining 266 became selectable on 2026-10-13 through the guarded community release (`la-county-06037-2026-07-12-v2-communities-2026-10-13`), which can be rolled back while no published buyer depends on them. Liber does not infer ZIP-to-city or ZIP-to-neighborhood membership at runtime; only explicit reviewed relationships may broaden a seller search. Searching a city still includes its reviewed communities, so a City of Los Angeles search includes buyers who chose Granada Hills.
-
-Area search accepts any word of a name ("hills"), common spacing and abbreviation variants ("silver lake", "mount washington"), state suffixes ("Granada Hills, CA"), accents ("La Cañada"), a short reviewed nickname list (for example NoHo, WeHo, DTLA), and small typos. Only exact reviewed names auto-select an area; looser matches are suggestions the person must choose.
-
-Interactive Mapbox maps may pan and zoom throughout the County bounds, but they do not show ambient County, city, or ZCTA borders. Selecting a supported ZIP, city, or neighborhood draws only that canonical service-area polygon and scopes the same privacy-safe or seller-authorized result set. Clearing the selection removes the polygon.
-
-## Demo and production data policy
-
-The current shared Vercel deployment may be treated as a CEO demo / private preview environment while access is intentionally limited and the product is not publicly launched. In that environment, agents may seed clearly marked test buyer demand so the map, preview cards, search, and invite flows can be demonstrated.
-
-Demo/test buyer data must:
-
-- use obvious non-real names, emails, and labels such as `Liber Demo Buyer` or `@example.test`,
-- be seeded only through an explicit test/demo seed command or script, or created through the normal browser flow for the explicitly designated closed journey fixture below,
-- be safe to delete and recreate,
-- avoid real private documents, real financial documents, real IDs, real lender documents, and real contact information,
-- use approximate active service-area locations only,
-- keep any trust/badge labels clearly demo-safe unless backed by real reviewed evidence,
-- be removed or replaced before a true public production launch.
-
-Demo/test buyer data must not:
-
-- pretend to be real production buyers,
-- include fake production reviews, fake production transactions, or fake legal/financial claims,
-- be mixed into a real public launch without an explicit cleanup/review step.
-
-When the product moves from CEO demo / private preview to true production launch, fake buyers and fake trust signals are no longer allowed.
-
-The controlled CEO demo / private preview may also enable an authenticated
-`/preview-tools` surface for trusted workflow testing. It requires both
-server-only values `LIBER_CEO_PREVIEW_TARGET=ceo-preview` and
-`LIBER_CEO_PREVIEW_SELLER_SELF_APPROVAL=true`, in development/test or a Vercel
-Preview deployment (`VERCEL_ENV=preview`). `VERCEL_ENV=production` denies these
-capabilities, even with stale preview flags, unless production testing mode is on.
-
-Production testing mode (product-owner decision, 2026-10-16): while only the team
-tests the shared deployment, production may enable the same capabilities with
-`LIBER_PRODUCTION_TESTING_MODE=enabled-until-launch` plus the preview target and
-self-approval values. Signup stays open, so any new account becomes an ADMIN;
-messaging and LOI cohorts may be `*`; confidential documents can be uploaded and
-reviewed without malware scanning; admins can give any seller property a labeled
-"Test approval — ownership not verified" that lets it invite any buyer; and
-`robots.txt` disallows all crawling. Production readiness fails while the switch is
-set. Before launch: unset it, then review the preview admin grants, seller
-approvals, test approvals and synthetic data. In an allowed environment, every
-active signed-in session automatically receives `ADMIN`, and every active
-seller automatically receives non-suspended `SellerAccess.status = APPROVED`
-(suspended access is never restored). `/preview-tools` remains available as a
-manual fallback and status page for those same current-user-only elevations.
-Both transitions are rate-limited when triggered manually, write distinct audit
-events and notifications, act only on the signed-in account, and cannot restore
-`SUSPENDED` seller access. They cannot act on another user, grant badges,
-review documents, or moderate profiles without going through the real admin
-pages after the role is present. True-production readiness rejects this
-capability, any still-approved seller-access row that relies on its preview
-audit marker, and any account that still carries a preview admin self-grant
-audit marker with `ADMIN` present. The flag must be disabled and those rows
-must receive a real admin review / role cleanup before public launch.
-
-The approved September 25 synthetic journey uses only
-`liber-demo-buyer-20260925-journey@example.com` and
-`liber-demo-seller-20260925-journey@example.com`, created through normal signup.
-The buyer is visibly labeled **Demo buyer**, without invented badge evidence or
-seed events. While the same private-preview flags are enabled, an authenticated
-admin may use the separate `/admin/documents` test controls to approve/revoke
-the fixture seller's current, normally attested property for this journey.
-This is explicitly **Test approval — ownership not verified**, permits invites
-only to the fixture buyer, and creates a distinct version-bound audit event,
-not a verification document, checklist, badge, or `PropertyVerificationDecision`.
-Revocation restores the actual current evidence state; identity edits invalidate
-the test approval. Property, invite, and chat views preserve truthful test labels.
-These fixtures and active overrides must be removed or reviewed before public launch.
-
-## V1 roles
-
-Public document verification is temporarily unavailable until private malware
-scanning is integrated. The server refuses confidential uploads, finalization,
-admin review and signing outside controlled synthetic preview/testing; upload
-controls explain the unavailability before file selection. This launch gate
-does not change the intended buyer/seller evidence requirements or revoke
-already issued Storage URLs. See `docs/engineering/SECURITY_HARDENING_2026-09-22.md`.
-
-Signup asks for the account's buyer/seller intent exactly once. The user may
-choose buyer, seller, or both. After Supabase creates the immutable Auth UUID,
-the server persists only that allowlisted form choice to `User.roles` before
-redirecting to email verification; the account still has no authenticated
-session until verification succeeds. The verified callback reads the persisted
-database roles and goes directly to the matching workspace. V1 has no second
-post-signup role-selection page, and ADMIN remains impossible to self-assign.
-
-Log in, account creation, and email confirmation use Zillow's split sign-in
-page: a narrow form panel beside a full-height Liber illustration (form only on
-phones), without the site header or footer. Log in asks for the email first and
-then the password. Account creation is one short form: an inline buyer / seller
-/ both choice with a one-line outcome for the selected role, then the full
-name (the surname stays private), email, and password fields. A role-prefilled entry opens with that choice
-selected.
-
-After email verification, buyer onboarding clearly hands off from account setup to the single buyer-profile form. The handoff explains that the profile is the next setup stage and that private account details remain hidden; it does not repeat role selection.
-
-### Buyer
-
-A buyer can:
-
-- create and edit a buyer profile,
-- pause their profile (it leaves search and previews and withdraws their open
-  invites, closing those conversations) and republish it later,
-- add property criteria,
-- upload verification evidence,
-- receive admin-reviewed badges,
-- view seller invites,
-- open an invited property's page (2026-11-03): every current-identity photo in
-  a full-screen viewer, price, size, address, facts and features, the seller's
-  description and message, and the same replies as the invite card. It exists
-  only while the invite grants property access (sent, viewed, or accepted, with
-  the property still eligible); afterwards it is not found,
-- accept or decline interest in an invite,
-- exchange guided or plain-text messages inside an eligible invite conversation,
-- block the other participant and report a specific message,
-- view notifications.
-
-A buyer cannot:
-
-- self-issue trust badges,
-- view other buyers through the seller directory unless separately approved as a seller,
-- see private seller ownership documents,
-- cause an invite response to execute a transaction.
-
-### Seller
-
-A seller can:
-
-- request seller-directory access,
-- browse the privacy-safe, read-only buyer-demand preview while full-directory access is pending or rejected,
-- create and edit private property records,
-- upload property images and ownership evidence,
-- search active buyer profiles only after seller access is approved,
-- review buyer profiles only after seller access is approved,
-- send manual invites from properties they own,
-- exchange guided or plain-text messages inside eligible invite conversations,
-- block the other participant and report a specific message,
-- view sent invites and seller notifications, including a notice when a buyer
-  accepts or declines,
-- withdraw an open invite, which makes its conversation read-only.
-
-A seller cannot:
-
-- access buyer identities, full profiles, advanced filters, contact actions, or invite actions only by self-selecting the seller role,
-- see private buyer verification documents,
-- bypass invite limits,
-- bulk spam buyers,
-- create an offer, escrow instruction, closing instruction, or funds-transfer instruction through v1.
-
-### Admin
-
-An admin can:
-
-- review users,
-- approve seller access, or reject it with a reason the seller sees,
-- review verification documents,
-- grant/revoke badges when evidence rules allow it,
-- review properties/invites,
-- review reported messages through an audited report queue,
-- hide buyer profiles and restore them (a restored profile is live again only if
-  it was live when hidden and still meets the publishing rules),
-- withdraw an invite after review, with a reason kept in the audit log; both
-  participants are notified,
-- suspend users and reinstate them (reinstatement queues the Supabase Auth
-  unban; seller access returns to pending review and invites stay withdrawn),
-- view audit logs.
-
-Admin role assignment is not self-service.
-
-Seller access reviews show their result beside the admin controls. Authenticated admins may review or moderate their own accounts under the same evidence and audit rules as other accounts. Repeating an existing approval is harmless. Directory approval does not replace the separate property ownership review required for invites.
-
-The private-preview exception above may grant the current active tester ADMIN
-and approve their non-suspended seller-directory access while both explicit
-preview flags are active. Admin operations still use the real admin gates and
-audit paths. These preview grants must be removed or reviewed before public launch.
-
-The closed synthetic journey is a separate, explicitly gated exception. All
-other admin actions retain their server authorization, validation, evidence
-rules, and audit trail.
-
-## V1 account identity and deletion rules
-
-- The private `/profile` page may show the current active session user's own account name, email, generated avatar, and available workspace links. It must not expose those private account fields to other users or use them as seller-facing buyer identity.
-- A Liber account is owned by its immutable Supabase Auth UUID, not by email.
-- A forgotten password is reset through an emailed link (`/forgot-password` then
-  `/reset-password`), and a signed-in user can change their password on
-  `/profile`. Both are rate-limited, never reveal whether an email has an
-  account, and end the account's other sessions. Reset email is sent by
-  Supabase Auth, which needs a custom SMTP sender in production.
-- Signup and email changes must never transfer buyer data, seller approval,
-  properties, documents, invites, or ADMIN role between UUIDs.
-- An email tied to another application UUID is an account-recovery case. It
-  must fail closed instead of creating or relinking a usable account.
-- Customer-facing hard deletion is not available until session revocation,
-  Storage cleanup, pending-email handling, evidence retention, and audit policy
-  are complete. Until then, deletion requests remain suspended/tombstoned on
-  the original UUID and raw Auth deletion is blocked.
-- After an explicitly reviewed full purge, same-email registration creates a
-  fresh UUID with no inherited roles, ownership, approval, or private access.
-
-## V1 buyer profile rules
-
-Buyer profiles are the marketplace asset.
-
-Buyer setup uses a two-handle purchase-budget slider with the Zillow list-price scale: $0, $50k, then $25k steps to $500k, $50k to $1M, $100k to $2M, $250k to $5M and $1M to $10M. Required editable Min/Max boxes retain exact custom, decimal, zero and high saved budgets; slider indices are never submitted. New profiles remain blank until chosen. Moved handles cannot cross; reversed typed values show an inline hint. Down-payment and size controls retain their existing increments.
-
-The target-area field displays matching active cities, neighborhoods, and ZIP areas while the buyer types. An explicit mouse or keyboard selection confirms the area immediately; free text alone never selects an area.
-
-The full account name stays private. Seller/public buyer identity shows only the first name, last initial, stable account code, and initials avatar.
-
-A searchable buyer profile may include:
-
-- first name, last initial, and stable account code,
-- locally generated initials avatar,
-- purchase type: cash, conventional financing, or other,
-- seeking property type: house, condo, townhouse, manufactured, or land,
-- desired location text/city/state,
-- budget range,
-- down payment range,
-- criteria records,
-- active trust badges,
-- rating/review count if supported by real eligible interactions.
-
-A buyer profile may become or remain searchable only when it has exactly one primary, buyer-confirmed service-area selection in an active market. The server derives location display fields and approximate coordinates from that canonical service-area row. Clearing the selection, selecting an unsupported/out-of-market area, or deactivating its market keeps the profile out of seller search and public previews.
-
-Buyer profile intent is purchase-only in v1. Rental/tenant demand is out of scope and must not be offered as a buyer signup or profile purpose.
-
-A buyer profile must not expose:
-
-- verification document files,
-- raw private financial documents,
-- government ID documents,
-- lender document URLs,
-- sensitive storage paths,
-- or any data that has not been approved for seller-directory display.
-
-Full buyer profiles are not public marketing pages. They are only for approved seller access, admins, and the owning buyer where appropriate. Homepage buyer previews may exist only as privacy-safe cards under the audience and field rules above.
-
-## V1 seller search rules
-
-Seller search is the core product surface.
-
-Before full-directory approval, sellers see the signed-in preview projection on the shared map. That preview has no buyer routing IDs, full-profile links, private identities, contact actions, or invite actions and is not seller search authorization.
-
-Seller search must:
-
-- require approved seller-directory access,
-- show only active buyer profiles,
-- default approved sellers into a map-first buyer-demand workspace,
-- use the same result set for list and map views,
-- support location/geography filtering by Liber-supported service areas,
-- scope geography by an explicit active market and canonical service-area selection,
-- support structured property-fit filters,
-- support active trust-badge filters,
-- rate-limit abuse-prone usage,
-- audit meaningful search/profile-view activity when available.
-
-Seller search must not:
-
-- expose private documents,
-- expose hidden/suspended/draft buyer profiles,
-- rely on UI-only authorization,
-- provide filters that create avoidable Fair Housing risk,
-- or imply that Liber guarantees financing or closing.
-
-## V1 seller search UX direction
-
-The approved seller's main product page should feel like a map-first buyer-demand search experience.
-
-Before approval, the shared map shows the privacy-safe preview with the review state explained in one inline notice under the filter bar. It must distinguish pending, rejected, missing-review, and suspended states and must not imply that preview browsing enables contact or invites.
-
-The map should:
-
-- be the primary first-screen surface for approved sellers,
-- show buyer demand as number-first pins or clusters, similar to real-estate map price pins but representing buyers, not listings,
-- use labels such as buyer counts, clusters, or representative budget labels when they are clear and privacy-safe,
-- make the selected geography obvious,
-- keep a filter button/control available on or near the map,
-- update the buyer cards/list from the same filtered result set,
-- avoid exposing exact buyer home addresses or private document-derived details.
-
-The seller search page should also show actionable buyer cards below or beside the map. Buyer cards should summarize the buyer's fit at a glance, including budget, desired property type, bed/bath or room needs, target size, location, approved trust badges, and key criteria where available.
-
-Seller search filters should include the v1-safe criteria needed to find property fit:
-
-- location/geography,
-- property or house type,
-- budget range,
-- financing/trust status derived from approved profile data or badges, such as pre-approval reviewed, verified funds, cash buyer, financing, or all,
-- size needs, including square footage where supported,
-- bedroom/bathroom or room-count needs,
-- amenity needs such as pool, parking, ADU, yard, or garage where supported by buyer criteria,
-- condition preference such as fixer, mild fixer, or move-in ready where supported by buyer criteria,
-- active trust badges.
-
-Filters must remain property-fit and trust oriented. Do not add filters based on protected-class proxies or unnecessary personal characteristics.
-
-The public/unauthenticated homepage is a map-first preview of at most four buyer-demand records (anonymized, unlabeled pins at approximate locations plus preview cards). A signed-in user may see all otherwise eligible privacy-safe previews except their own, and an eligible unapproved seller may see that same projection as a read-only list on the seller route. None of these preview audiences may receive full buyer search, pins tied to precise locations, full buyer profiles, routing IDs, contact actions, invite actions, or crawlable buyer-directory data. The fully searchable, filterable buyer-demand map remains an approved-seller workspace.
-
-## V1 property rules
-
-Seller property records are private invite context, not public listings.
-
-A property may include:
-
-- address/location,
-- provider-enriched or auto-populated property facts when available,
-- property type/subtype: house, condo, townhouse, manufactured, or land,
-- property facts,
-- price/asking context,
-- description,
-- property images,
-- ownership verification status,
-- ownership evidence documents for admin review.
-
-A property must not be treated as a public MLS-style listing in v1.
-
-The September 25 meeting update uses a condition dropdown and seller feature
-checkboxes, including fireplace, pool, garage, parking, ADU, yard, single story,
-and central air conditioning. Garage square footage is no longer requested or
-shown. Historical stored values remain intact; saved custom conditions/features
-remain editable. Condition and features appear only in authorized property and
-invite views.
-
-Property attestations, evidence, images, and invites apply only to the property identity version on which they were created. Changing identity-relevant address/provider/location data requires a new seller attestation and ownership review, withdraws active or accepted invites, and prevents prior images from appearing in the new invite context.
-
-Seller property creation may start from an address lookup. When property facts are auto-populated, the seller must still confirm they own the property or are authorized to represent it before using that property for invites. Ownership/authority claims must not be accepted as a substitute for admin-reviewed ownership evidence where evidence is required.
-
-Seller ownership verification requires private admin review of both:
-
-- a government-issued photo ID matching the exact name on the title record, or the decision maker for an owning entity,
-- a utility bill, tax bill, or mortgage bill matching the owner/entity name and property address.
-
-Ownership approval is bound to the property's current identity version. Address or provider-identity changes increment that version, invalidate prior approval for new invites, and require a new structured admin decision. Only `READY_FOR_INVITES` properties with current approved evidence can back new invites.
-
-The whiteboard notes include deeper owner/buyer verification flow ideas around proof of funds, lender connections, IDs, and multi-day verification. Those purple-board verification workflow details are not part of this immediate v1 UI update unless separately approved and specified.
-
-## V1 invite rules
-
-An invite is manual seller outreach.
-
-Expected invite-send failures explain the problem and next step on the form,
-preserving the selected property and manual-outreach confirmation. Sending an
-existing active invite again does not create another invite: the seller is
-directed to its authorized conversation or Sent invites. Ownership/access
-approval, validation, and send-limit failures provide relevant recovery
-guidance. Buyer unavailability never discloses a block. Unexpected failures
-show a support reference when available instead of internal error details.
-
-An invite can:
-
-- reference one seller-owned property,
-- include a server-versioned guided opening and optional short seller note,
-- notify the buyer in-app,
-- enqueue a transactional email,
-- expire or be withdrawn,
-- be accepted/declined as an interest signal.
-
-Signed-in users see an unread count and a lit notification bell, including on
-mobile. A new seller invite received while the buyer has the app open displays
-a dismissible popup linking to their invites. Visible, online sessions check
-for activity approximately every five seconds; existing invites do not replay
-popups on page load. Dismissing a popup does not mark it read. The bell's
-explicit **Mark all read** control acknowledges only the signed-in user's
-notifications. Page loads, prefetches, and activity reads never acknowledge them.
-
-Every notification is a link. Ownership reviews tell the seller exactly what
-happened ("Property verified" once both documents are approved), and a buyer's
-rejected document says so and points to a replacement upload. The bell dropdown lists the five newest and the
-notifications page lists the full feed with All/Unread filters; each row opens
-the related LOI, invites, verification, properties, map, or admin page and marks
-only that notification read. Users without a buyer or seller workspace use
-`/notifications`.
-
-An invite must not:
-
-- create an offer,
-- create a counteroffer,
-- create escrow,
-- move money,
-- reserve earnest money,
-- bind the buyer or seller to terms,
-- represent legal acceptance,
-- or automate transaction execution.
-
-Required invite disclaimer language should remain plain-English and close to the send/response actions:
+# What Liber does
+
+The scope, as the owner and the CEO decided it. `docs/PRODUCT.md` is the short version; this file wins over every other
+document. What is not in here is not built without the owner's word and a change to this file.
+
+## In short
+
+Liber is a private directory of people who want to buy a home in Los Angeles County. Sellers search it, invite one buyer at a
+time to a home that is not listed anywhere, and the two continue in one chat, up to a letter of intent. Liber never makes an
+offer, holds money or decides anything for them.
+
+1. A buyer signs up, describes the home they look for and publishes the profile. Papers reviewed by Liber earn it badges.
+2. A seller signs up, asks for access and adds a home. Liber checks who they are and that the home is theirs to sell.
+3. The seller searches, sees who fits and why, and sends an invite by hand.
+4. The buyer sees the private home, replies, asks for a tour or declines.
+5. Both agree on a tour, and if they like, on terms for a contract that is prepared elsewhere.
+
+## People
+
+One account can be a buyer, a seller or both, chosen at sign-up and checked by the server from the database at every step.
+Nobody can make themselves an admin.
+
+- **Guest**: the map with up to four buyers, the filters, and how Liber works.
+- **Signed in, without access as a seller**: the same careful cards, but all of them.
+- **Approved seller**: full search, buyers' pages, invites from homes that are ready.
+- **Admin**: reviews access, homes, papers and reports. Admins see what a decision needs and never browse chats.
+
+**A name is never shown in full to other people.** They see the first name and the first letter of the last name, or a name of
+one word as it is, with a short code and an avatar with initials. The code tells apart two people with the same name. The full
+name, the e-mail address and the phone number belong to the account's owner and to reviews. Liber has no photos of people.
+
+A sign-up that nobody confirms for 30 days is removed. A browser stays logged in for 60 days after the last visit.
+
+## The map (`/`)
+
+One map for everybody, and the home page. There is no marketing page in front of it and no second map. `/how-it-works` explains
+Liber in a few steps, with what it checks and what it is not. It has no invented numbers, people or quotes.
+
+- Guests may search and filter. They see at most four cards and the true total, then an invitation to sign up.
+- Cards for people without access carry no way to the person: no page, no code, no contact, no note, nothing about paying or
+  timing, and budgets only in steps of $50,000. The filters count with the same steps and ignore what the card does not say, so
+  no row of questions finds out more. A guest's card opens "Create account", which leads back to this search. For everybody else
+  it is no link.
+- A buyer reads one line over the list: the reply that is due first or the next tour, whichever is sooner, otherwise what keeps
+  sellers from finding them, or that these are buyers like them and homes come by invite.
+- A pin stands in the middle of a place buyers want, never near a buyer. Its number counts different buyers. Searching never
+  moves a pin. Only the chosen place is outlined. Where there is room, the name of the place stands beside the number. A search
+  with one of the seller's homes begins with the home and everybody who fits it.
+- Buyers are never listed for search engines, and no page about a buyer is public.
+
+**Where.** Los Angeles County: its 88 cities, 304 ZIP code areas (the Census version, close to the postal one), 269
+neighborhoods and communities, and 11 regions such as the San Fernando Valley, each the sum of its cities and neighborhoods. A
+buyer can also be open to the whole county; in a search that is the same as no place. Two places match when they are mostly the
+same ground. Typing finds places by any word of the name, common short names, the names people use for a part of a place
+("Sawtelle" finds West Los Angeles and says so) and with small typos, but only a person choosing one selects it. A ZIP code says
+what is in it. A street address leads to the buyers for its neighborhood or ZIP code, "Current location" to those for the
+neighborhood or city somebody is in. Neither is kept. New places come as a reviewed data set.
+
+**Only homes to buy**: house, condo, townhouse, manufactured home, land. No rentals and no commercial property.
+
+## The buyer's profile
+
+- Up to five places, the first being the main one. Home types, beds, baths, size, lot, year, condition, must-haves and
+  nice-to-haves from fixed lists, the budget, how they pay, the down payment, how soon, and a few sentences of their own.
+- The first time it is one question on a screen, saved while it is answered, with what sellers will see beside it. The three it
+  takes to publish come first: places, the kind of home, the budget. From there on the buyer publishes at once or answers the
+  rest first. Afterwards each part is changed by itself.
+- One place, one home type and the highest price are required to publish. A published profile never loses them. A place Liber no
+  longer covers is named on the buyer's page. One open place is enough to stay online and to come back from a pause.
+- Nothing about family, origin, religion, age or health: the form says so, and once more while such a word stands in the text.
+  An e-mail address, a phone number, a link or an account name in the text is refused, and says why.
+- One switch, "Sellers can find you", hides the buyer from search and from new invites. Chats go on. Back within a week they are
+  not shown as new again.
+- Sellers see when a buyer was last on Liber. One who was not there for 30 days is asked by mail whether they still look, and
+  told on which day they are paused. After that day they are, and one press brings them back. Nobody is paused without that
+  mail: one that did not go out is sent again a week later. Whoever began a profile and did not publish it hears of it once, a
+  day later.
+- The buyer sees how many sellers opened the profile, never who.
+
+## Badges
+
+A badge says that an admin looked at a paper. It is never bought, claimed or given by a program.
+
+| Badge | Rests on | Lasts |
+| --- | --- | --- |
+| Pre-approval reviewed | A lender's letter in the buyer's name | Until the day on the letter, at most 90 days |
+| Funds verified | A statement of the money the buyer brings, in cash or as a down payment | 90 days |
+| Identity verified | A government photo ID | Until the day on the ID, at most a year |
+
+- A paper is a PDF, or photos of its pages, which become one PDF. Approving it gives the badge in the same step. The reviewer
+  copies the day from the paper, and a badge never counts longer than its kind can. A newer paper replaces one that still waits,
+  and the older badge counts until the newer paper is approved. When a paper is withdrawn, rejected later or runs out, its badge
+  ends.
+- A badge about money counts for homes up to the price its paper is enough for, which the reviewer writes down. A buyer who looks
+  for more reads that, and what helps; sellers do not see the badge until the budget is lower or a paper for more is approved.
+  Beside a letter of intent the price of the letter decides. Sellers never learn the amount, or that a badge is missing.
+- A buyer who pays cash and has the funds badge is shown as "Cash buyer, verified funds". Without it the page says "Cash", which
+  nobody has checked.
+- Sellers see the badge and its date, never the paper. The buyer is reminded 14 and 3 days before it ends.
+- Not offered: deposit made, deal completed, no contingencies. Liber has no evidence for them.
+
+## Searching
+
+- The filters describe **the seller's home**: price, beds, baths, size, type, condition, features, year, lot, place. A buyer
+  fits when every wish they stated is met. What the seller did not say counts against nobody. Four more are about the buyer:
+  how they pay, how soon, which badges they have, and whether the seller has invited them yet, to the chosen home or at all. What
+  a kind of home does not have is not asked for: land has no bedrooms, a condo no lot.
+- With one of the seller's homes chosen, every card says how it fits. After the buyers who fit come close matches: they miss one
+  wish by a little, a tenth of the price for example, and say which and by how much. Another kind of home or a place far away is
+  never close.
+- When nobody fits, Liber names the one change that brings the most buyers, and an approved seller asks with one press to hear
+  of new ones.
+- Order: best match, newest, highest budget, recently active. Never by anything about the person.
+- The price shows how many budgets include it. Over the list stands what the buyers in it are like together, when they are five
+  or more: the typical budget, how many can buy within three months, how many are new.
+- A search can be saved with an alert: off, daily from 8:00 in Los Angeles, or at once, which is at most every 15 minutes. Up to
+  50 searches for each seller. New in one is who came in or changed what they want since the seller last looked at it, whom it
+  did not find then and whom they never invited. An alert goes out only when somebody came whom none has told about yet. Its
+  number counts everybody who is new since the seller last looked. Once a home is ready Liber keeps such a search for it by
+  itself, with a daily alert. The page of the home says so, and the seller can change or delete it like any other.
+- The menu leads back to the search as it was left. Pressed on the map itself it begins anew.
+- A seller can save, hide and compare buyers and keep a private note about each. Buyers never learn of it. The buyers a seller
+  opened in the last 30 days, and longer with a note, at most 300, stay in a list of their own, by day and without the ones they
+  hid. In a long list somebody is found by name or by a word of the seller's own note. A card says when
+  one of them has changed what they look for since, with the highest price they had before or the places that are new, or has
+  come back. A note has up to 500 characters and saves itself; what did not arrive waits on the seller's own computer. Every
+  mark can be taken back.
+- A seller opens at most 200 different buyers a day and sees at most 500 in lists. At the end it says so, and whoever was opened
+  or shown today stays open. The directory is for finding a buyer, not for copying.
+
+## A buyer's page
+
+For approved sellers and admins. It says what the buyer published, how one of the seller's homes fits each wish, the misses
+first, and one way to go on: invite, or continue what is already open. At its end stand up to four similar buyers, chosen only
+by what they look for: a place in common, the same kind of home and about the same budget, first the ones the chosen home fits.
+The rules of the search hold for them, and they count for the 500 a day.
+
+It starts with the home something is open for, else with one the buyer is still interested in, else with the one the seller used
+last. Saved, Viewed and the comparison use that one too. Admins have a way from the page to this person at the desk.
+
+- Whoever paused, was hidden or suspended or blocked the seller, and a buyer who never existed, all get the same answer: "This
+  buyer isn't available". Only somebody who paused stays readable for a seller with something unfinished between them, without a
+  new invite. In the seller's own lists they keep their name and the seller's note, and why is never said. A seller who blocked
+  the buyer themselves reads that, with the way to everybody they blocked.
+- A seller can report the page: contact details or ads in the text, somebody who is not a real buyer, offensive or
+  discriminating words, or something else. The reviewers see what it said at that moment and what was changed since. They
+  dismiss the report, hide the profile or suspend the person. The buyer never hears that somebody reported them, and the seller
+  hears that it was looked at.
+- It says what the buyer changed since this seller's last visit: another budget and other places by name, everything else only
+  as "Updated".
+- Buyers see how many different sellers opened their page, as a number. It counts when the page was really on the screen of an
+  approved seller, never for an admin.
+
+## A seller's homes
+
+A home in Liber is private. It is not a listing: nobody finds it, and only invited buyers see it.
+
+- The address comes first, and its ZIP code decides whether it lies in the county. The unit is asked for with a condo, townhouse
+  or manufactured home. Public records and the map service help to fill in the rest, and what they filled in is marked until the
+  seller has checked it. One seller has each address once, up to 50 homes with up to 50 photos each. Descriptions and captions
+  hold no contact details or links.
+- **Ready for invites** means: the seller has access, a government ID and a utility, tax or mortgage bill with this name and
+  address were reviewed, and the seller stated that they own the home or may sell it for its owner. Price and photos are asked
+  for but not required.
+- One of the two papers can be refused alone, with a reason; the other one still counts. A paper can be taken back until it is
+  sent for review, then only replaced. An ID can be used for several homes, and each home is reviewed by itself. Nothing is
+  added to the papers after the approval.
+- A seller who waits for access can prepare homes completely. One whose access is on hold sees them the way a buyer does, with
+  the reason, and can't change them.
+- Another address is another home. It needs new proof and ends the invites and chats of the old one, which keep showing the home
+  as it was. The photo ID comes along, and so do photos and a bill that nobody has reviewed. Once a buyer was invited, the seller
+  says whether the address was only mistyped or it is another home; another home starts without photos and needs its own bill.
+  Changing a fact ends nothing.
+- Once a buyer was invited, the price can be changed, but not removed. Buyers see when something they can see was changed last.
+- Two sellers cannot both be approved for the same address. A home that comes back from the archive has to be verified again
+  when its address was approved for somebody else in the meantime.
+- Archiving a home ends what is waiting or open for it. An archived home can come back; its old chats stay readable. One that
+  nobody was invited to and nobody has checked can be deleted for good, with its photos and papers.
+- Before anything ends, Liber says how many invites, chats and photos that is, names each tour and letter of intent that ends
+  with them, and waits for a yes to exactly that.
+- Every home shows what is open for it: invites, chats and letters, and whether it is the seller's turn.
+- Beside the asking price an approved seller sees how many buyers fit at every price. That says what budgets allow, never what
+  the home is worth.
+
+## Invites
+
+- Sent by hand, by one approved seller, for one ready home, to one buyer. At most 25 in any 24 hours, and the form says how many
+  are left and when the next one is possible. Never automatic.
+- The opening is one of four reviewed sentences, kept with its version and its finished words, and a note of up to 500
+  characters if the seller wants one. No contact details or links. Before sending, the seller sees exactly what the buyer gets.
+  The words the seller wrote last about this home are one press away for the next buyer; nothing is filled in by itself.
+- A buyer has 48 hours to reply. The seller sees whether the invite was opened and may send one reminder after 24 hours. Liber
+  reminds the buyer 24 and 4 hours before the end. When nobody answered in time, both are told. While an invite is on hold its
+  time stands still: afterwards the buyer has at least a day.
+- One open invite per seller, buyer and home. After it ended, a new one is possible, and the seller sees how the last one ended.
+  The same words to the same buyer about the same home within ten minutes are one invite, however often somebody pressed.
+- The buyer sees the whole home: photos, price, facts, description, how it fits each of their wishes, and the exact address with
+  a small street map.
+- Two to four homes a buyer is invited to can stand side by side: until when to reply, price, facts, and how each fits their
+  wishes. Only homes they can still have.
+- A buyer can keep a private note of up to 500 characters about each home they were invited to. It saves itself, and neither the
+  seller nor an admin ever sees it.
+- A reply or a tour request accepts the invite. Declining asks first, needs no reason, ends the invite and tells the seller. A
+  seller can withdraw an invite nobody has answered.
+- After an invite that ran out or that the buyer declined, the buyer can say once, for 30 days, that they are still interested.
+  The seller is told and can invite them again. It is no message and no promise, and it is only offered while the seller could
+  invite them.
+- The page of an invite stays after the reply and after the end, and says how it ended. Once the seller took the home back,
+  archived it, or it became another home, only the facts the invite came with are left, without photos, description and map.
+- When the asking price changes, the buyers with an open invite or chat hear of it once the seller has left the home alone for
+  ten minutes. The invite says how far the price has moved since it was sent.
+- Nobody ever learns that they were blocked. It looks like a buyer who left.
+
+These words stand, once and small, where an invite is sent and where it is answered:
 
 > This is a manual invite only. It is not an offer, escrow instruction, funds custody, or automated transaction.
 
-## Guided Messaging V1
+## Chats
 
-Guided Messaging V1 is a constrained continuation of a valid manual property invite. It is not a general direct-message system.
+- Only an invite opens one. It has exactly two people and is about one home. For everybody else, admins too, it does not exist.
+- Until the buyer answers, the seller can send the one reminder and nothing else. The buyer's first message or tour request
+  accepts the invite.
+- Text only, up to 2,000 characters. Addresses of web pages are not made into links, and ready-made lines only fill the box. No
+  files, photos, calls, reactions, editing or "seen". One check means sent, nothing more.
+- Unread is what the other person did after the last line that was really on the screen. The number counts what they wrote, or
+  is one when they only did something. An invite nobody has answered counts with the invites, not here. Everybody can mark a
+  chat as unread again. Muted and archived chats do not count, and muted ones send no mail about messages. Archived ones come
+  back as soon as either of the two writes or does something.
+- What is written without a connection waits in that browser and goes out by itself within half an hour, from whatever page of
+  Liber is open there. After that it asks first. Outside of Messages, Liber says once at each visit that a message was not
+  sent, until that was seen in its chat.
+- Either can mute, archive, end the chat, block the other or report a message. A block ends everything between the two at once
+  and can be taken back in the account; what it ended stays ended.
+- A report keeps the message with what was written right before it and up to two messages after it, at most seven in all, and
+  says how many earlier ones there were. The reporter hears that it was looked at.
+- When a chat ends or is on hold, both can still read it, and it says why in words that give nothing away about the other
+  person. What somebody was writing stays there to copy. After a no or no reply the way on is there, too: the seller can invite
+  again, the buyer can say that they are still interested.
+- Limits: 20 messages a minute, 120 an hour in one chat, 500 a day. What was sent too fast waits a little and goes out by
+  itself.
+- Messages can be switched off or opened to a list of people, and then both have to be on it. Without them an invite can only be
+  declined.
 
-### Entry and participants
-
-- A conversation is created only by the server when an approved seller successfully creates a valid invite for a currently ownership-approved private property.
-- Each invite has exactly one conversation with exactly two participants: the invite seller and the application user who owns the invited buyer profile.
-- Public visitors, arbitrary user IDs, unapproved sellers, suspended users, and non-participants cannot create, list, join, read, or send in a conversation.
-- Messaging availability is controlled by a server-side release flag and cohort. In
-CEO demo / private preview and local development the cohort may be `*`, which
-opens messaging for every eligible invite conversation. True production readiness
-rejects `*`. UI visibility is never the authorization boundary.
-
-### Permitted purpose and content
-
-Messages may cover property questions, condition and features, private-viewing logistics, timing, purchase-readiness questions tied to the property, and requests for more information through approved Liber flows.
-
-Liber provides versioned seller opening templates and buyer quick replies. The server owns the template catalog and stores the selected key, version, and rendered text snapshot. Participants may also send plain text up to 2,000 characters. Liber does not render HTML or Markdown and does not automatically make links clickable.
-
-The seller invite form selects the private property and confirms manual outreach;
-it uses the canonical private-viewing opening and continues in chat. The buyer's
-invite card provides decline, a question of up to 500 normalized characters,
-request a tour, and start LOI. Questions and tour replies activate the invite only
-when the canonical message is inserted successfully. Conversation routing comes
-from the buyer-owned invite on the server. Unavailable messaging leaves the
-question unsent and preserves local input; decline remains available. LOI
-creation failures are shown explicitly and can be retried from accepted invites.
-
-A buyer's invite card shows the property's current asking price, beds, baths, square
-feet, condition, features, and the seller's note for invited buyers, alongside the
-private photos. Stale property identities show none of these.
-
-An eligible buyer can start an LOI even when the seller supplied no asking price.
-The initial Offer price is blank in that case; a positive proposed amount is
-required before reviewing or submitting terms; private drafts can save without it. Existing invite snapshots are never
-rewritten to invent a seller price.
-
-The messaging interface works like a desktop messenger: the conversation list stays
-beside the open chat (one pane at a time on phones), the property is pinned at the
-top of every chat, bubbles group by sender and day, quick replies open from the
-composer's + button, and Details exposes property context, LOI, mute, and block. A single
-check means sent; it does not claim delivery/read status. Inbox search and
-All/Unread/Active filters apply only to loaded authorized conversations.
-
-Messages are not offers, counteroffers, contracts, legal acceptance, escrow instructions, payment directions, earnest-money custody, or automated transaction execution.
-
-### Lifecycle
-
-- `AWAITING_BUYER`: the invite has been delivered. The buyer may reply. The seller waits for that reply before chat continues.
-- `ACTIVE`: the buyer has replied or accepted the invite. Both participants may send guided or plain-text messages.
-- `READ_ONLY`: the invite was declined, expired, or withdrawn; the property identity changed; or an account or seller approval lost eligibility. Eligible active participants may read preserved history, but sending is disabled.
-- `BLOCKED`: either participant blocked the other. Sending stops immediately, affected active invites close, and future invitations between the pair are prevented.
-
-Accepted invites remain open for messaging even after their original response deadline. Effective expiry closes an unanswered invite even if scheduled maintenance has not yet persisted `EXPIRED`. A property identity change freezes the old conversation and must not expose the property's new identity or current-version images in that thread.
-
-Blocking is permanent in V1 and returns a generic unavailable result to the other participant. Reporting targets a specific message, preserves restricted evidence, supports a reason and optional context, and does not require the reporter to keep receiving messages. Admin access to content is report-driven and audited; there is no unrestricted admin conversation browser.
-
-The composer keeps a short property-only/no-sensitive-details reminder visible.
-Conversation Details retains the full safety reminder:
+Next to the box: "Keep it about the home. No sensitive details or payments." And in the details:
 
 > Keep messages about the property, viewing logistics, timing, and legitimate purchase-readiness questions. Do not ask about protected personal characteristics. This conversation is not an offer, contract, escrow instruction, or payment request.
 
-### Messaging non-goals and launch gates
+**Tours.** One side proposes up to three times within the next 60 days, from half an hour to two hours long; the other confirms
+one or answers with other times. Only the other side can confirm. Times are Los Angeles time, with the reader's own beside it
+when it differs. A confirmed tour can be added to a calendar, gets a reminder the day before, and from the calendar an hour
+before, and can be changed or cancelled by either; it stands until both agree on another time. The buyer gets the way there, and
+two tours at once get a hint. After it, both are asked how it was: the buyer can begin a letter or end the chat because the
+home is not for them, and either can say that it didn't happen and suggest other times. Both hear when all suggested times have
+passed without an answer, and when an agreed tour is on hold. On the way there the box offers "On my way", "Running late" and
+"I'm here". `/tours` shows all of one's own, the next one first; one that the other person called off
+stays there until its time is over.
 
-V1 does not include unsolicited or public DMs, additional participants, group chat, attachments, chat images, calls, voice messages, typing indicators, reactions, threads, mentions, editing, user hard-deletion, full-text search, link previews, end-to-end encryption claims, AI auto-punishment, offers, contracts, payments, escrow, or funds custody.
+## Letters of intent (LOI)
 
-The September 25 meeting explicitly adds private tour scheduling inside an
-eligible accepted-invite conversation. Either participant can propose a time;
-the other participant must confirm it. A new proposal replaces the previous
-time and requires confirmation again. Either party can cancel. Dates display
-their time zone. Confirmed tours queue a reminder before the tour and a follow-up
-after it, with links back to Liber rather than private property or message
-content in email. Read-only, blocked, stale, muted, and ineligible delivery is
-suppressed. The UI must distinguish saved tours from available email delivery;
-reminders require a working scheduled outbox worker and email provider.
-External calendar connections are not included.
+A letter of intent helps two people agree on terms before somebody prepares a contract. **It is not an offer, a contract or a
+signature, and Liber never says it is.** The words are fixed: "Submit LOI", "Submit counter", "Agree to terms for contract
+preparation", "Terms aligned". Never sign, execute, accept an offer or open escrow.
 
-## Separately gated LOI V1 expansion
+- Only the two people of an open chat. The buyer writes the first version, and the seller hears of it when it is submitted. Like
+  messages, letters can be switched off or opened to a list of people.
+- Versions take turns and never change once sent. What is sent is exactly what was saved and reviewed. Drafts save themselves
+  and are private.
+- 48 hours to answer each version, with a reminder 24 and 4 hours before the end, or later when a hold was in the way. While
+  nobody has answered, the author can correct it, which makes a new version, or take it back.
+- The first letter asks for the price, the way of paying, the days and who buys. Who pays what starts as the usual split. The
+  buyer can print or save a copy before submitting it, for an agent or a partner. It says that it is a draft.
+- After a decline, a withdrawal or an expiry the buyer can start again with the last terms. After an expiry the seller can go on
+  as well, and both can propose the same terms again in one step. It stays one exchange with all its versions. When the chat
+  ends, the letter ends with it. While the chat is on hold, nobody can submit or agree, but both can decline or take back; the
+  48 hours run on, and every place that shows the letter says when it runs out.
+- Names, contacts, the lender, the title company and how the buyer pays are the buyer's words. About a loan from the seller both
+  have a say. Everything else can be countered. When a seller's counter changes the price, the down payment keeps its share of
+  it and is no change of its own. A sum the buyer typed stays as it is.
+- The usual terms of an earlier letter for another home can be taken over: days, who pays what, what stays, notes in one's own
+  words. Never the price, the money, a commission, a warranty, names, companies, contacts or what the other person wrote.
+- A seller with several letters for one home sees them side by side.
+- A letter with a loan names the lender and needs a pre-approval, both to submit it and to agree to it: a valid badge, or a
+  paper that is still in review. One that was refused or withdrawn does not count. With cash the buyer can show proof of funds,
+  which is offered and never asked for.
+- The deposit is 3 % of the price. At most 90 days to close.
+- Only the seller answers whether somebody died in the home, as the law asks.
+- When both agree, both can download the terms as a PDF, for whoever prepares the contract. The letter in it is the same for
+  both; its last page has one's own sums. The seller can then add who sells, with a contact, for whoever prepares the contract.
+  The buyer sees it and it stands in the PDF, but it is not part of the terms. The buyer can pause the profile right there.
 
-The LOI workspace is an explicitly approved V2 offer-preparation initiative and
-does not change the core V1 marketplace boundary. It may run only behind
-`LIBER_LOI_V1_ENABLED` and an explicit cohort. In CEO demo / private preview and
-local development the cohort may be `*`, which means any eligible accepted-invite
-participant pair can open the workspace. Production requires an explicit reviewed
-list of unique participant UUIDs; a negotiation is available only when both of its
-participants are listed. On 2026-10-16 the product owner set the production
-messaging and LOI cohorts to every account that existed that day; later signups
-are added only by explicit review. It is a
-non-binding, invite-linked term-alignment workspace for contract preparation,
-not an offer-execution, signature, escrow, payment, or funds-custody product.
+**The money** is an estimate, labeled as one, and never decides who owes what.
 
-One accepted invite may have one LOI negotiation. The buyer alone creates and
-submits revision one. The negotiation's buyer and seller bindings are immutable;
-a later buyer-profile reassignment does not transfer LOI access. Private drafts
-are visible only to their owner; submitted revisions are immutable; counters
-alternate strictly; and only the counterparty to the current unexpired revision
-may align, decline, or counter. "Terms aligned" records alignment on one exact
-revision for later formal document preparation. It does not create legal
-acceptance, open escrow, appoint a provider, verify a deposit, or move money.
+- The buyer sees the cash they need, the seller what remains for them, each with every line behind it. Unknown costs are named,
+  not guessed as zero. What the buyer pays for things that stay counts on both sides.
+- Defaults: escrow $300 plus $1.75 per $1,000 for each side, title insurance 0.25 % of the price, other closing costs 0.2 % for
+  each side. A real quote replaces them.
+- Transfer tax: $0.55 per $500 to the county. In the City of Los Angeles also $2.25 per $500 to the city, and Measure ULA, paid
+  by the seller: 4 % of the whole price above $5,400,000 and 5.5 % from $10,900,000 (July 2026 to June 2027). Whether the home
+  is in the city is asked, with a suggestion from the map, and never assumed from the mailing address. The rates change every
+  July. That other cities add a tax of their own is said, without a rate.
+- **What somebody pays only themselves is theirs alone**: what the seller pays their own agent, and the other closing costs of
+  either side. The other person never sees it, not even through a sum, and it can change at any time without a new version. It
+  is kept with the home and counts in every letter for it.
+- What the seller still owes on the home stays in their browser.
+- Amounts in a version that was sent are never worked out again with newer rules.
 
-For a seller viewing revision one, the terms heading reads Offer from followed
-by the buyer legal/entity name already shared in that submitted LOI. Version,
-author role, and submission time remain in the details. Unsubmitted drafts
-remain owner-private.
+## Notifications and mail
 
-Every submitted term must first be saved server-side and reviewed as the exact
-saved draft. Unsaved or stale edits disable submission. The workspace has
-progressive Draft → Review → Submit controls: Save and review persists the
-private draft before opening its review; submission appears only there. Save
-for later, reset/discard, and withdrawal are under More options, with explicit
-confirmation before reset/discard. Draft conflicts keep local input and block
-review until the latest saved draft is loaded.
-More options also offers Save LOI template and Use saved template. Named
-templates save reusable terms for the signed-in account in this browser;
-they do not sync across devices. Applying a template preserves the current
-buyer and agent identity, property binding, price, deposit, funding, and seller
-disclosures. Counter templates respect the existing locked terms. Applied
-terms are unsaved edits that must pass the normal save and exact-draft review
-before submission. Users must review carried-over amounts for the new deal.
-The calculator's buyer total is Estimated total cash needed: down payment plus
-buyer closing costs, minus credits. The earnest-money deposit is part of that
-total, shown with the balance due at closing.
-Every draft edit updates the calculator immediately, including amounts typed
-with `$` or commas. Conflicting amounts (for example a down payment above the
-price) are flagged at the field and in the calculator instead of hiding it.
-On phones the key total also stays visible in the bottom action bar.
-It updates immediately from valid draft inputs, subtracting seller credits and
-adding the expenses allocated to the buyer. Unknown costs
-remain excluded and marked incomplete; historical stored values stay unchanged.
-After submitting an LOI or counter, the sender sees a primary Back to messages
-button linking to that negotiation's conversation. It remains available after
-the submitted negotiation closes.
-Submission failures are shown beside the fixed action buttons. Financed review
-explains the pre-approval requirement; a missing-evidence rejection links the buyer
-to private letter upload and preserves the saved draft. An uploaded pending or
-approved pre-approval letter qualifies without waiting for badge approval.
-For the authorized Stone Door test, a server-configured exception may temporarily
-skip only this evidence check for one exact buyer UUID and negotiation UUID until
-an explicit UTC expiry. It grants no verification badge and is recorded in the
-submission event; all other submission checks still apply.
+- The bell shows how much is unread and the five newest; its page has everything, by day. The menu counts unread messages,
+  without muted and archived chats and the one that is open, invites that still wait for this buyer's answer, and an admin's
+  open decisions. What arrives while Liber is open is announced once, in a short line, and appears by itself. Nothing old is
+  announced again.
+- Every notification leads to the thing itself, also after that has ended. It is read when it is opened, when its page is opened
+  in any other way, or with "Mark all read". Looking at the list marks nothing.
+- The bell says how things stand and not how they went: something newer about the same chat, home, badge, saved buyer or
+  saved search takes the place of what nobody has read yet. An end is named ("Reply by Sat, Dec 26, 11:00 AM PT"), never how long there is.
+- A mail goes out only for what cannot wait, and not when it was already seen on Liber, was switched off, is no longer true, or
+  nobody could act on it because the deal is on hold.
+- A seller hears when a buyer they have saved looks for something else or is back, at most once a day for each. When a chat with
+  open or agreed terms ends, whoever did not end it gets a mail, unless the one about their tour says it already.
+- A mail says that something happened, and until when there is an answer to give or when a tour is, and nothing more: no names,
+  addresses, amounts or messages. What comes within five minutes about one topic is one mail. Every kind can be switched off, in
+  the account or with one press in the mail, except what concerns signing in, the account itself and whether sellers can find
+  somebody.
 
-The workspace has explicit current, historical, editing, and reviewing modes; historical views
-hide current-version mutations. The editor, submission review, decision dialog,
-and immutable revision view expose every persisted term and keep explicit term
-changes separate from recalculated values. Funding V1 is limited to cash,
-financed, and structured seller financing; unstructured `OTHER` funding is
-excluded. The visible Other financed loan option uses the existing financed
-contract with a required loan description, lender details, and the same
-pre-approval evidence gate. Agent license number and home-warranty special inclusions are part of
-the persisted term set. When the buyer is represented, the LOI collects proposed
-commission amount and who pays; these remain non-binding terms and do not invite
-the agent into the workflow. New drafts lock earnest money at 3% of price, and escrow duration cannot
-exceed 90 days. Historical revisions keep their stored values.
+## Accounts
 
-The buyer may withdraw before the first submission. After submission, only the
-author of the current revision may withdraw before the counterparty responds.
-Withdrawal is terminal and preserves the immutable revision history.
+- Logging in and signing up open over the page somebody is on and lead back to it. Whoever was logged out meanwhile is told so.
+- Signing up is one short form: buy, sell or both, the name with how others will see it, an e-mail address, and a password of at
+  least 12 characters. A buyer then starts in their profile, a seller at adding a home.
+- The account belongs to its sign-in id, not to an e-mail address. Changing the address or signing up with an old one never
+  moves anything from one person to another. The old and the new address both confirm a change.
+- A mail with an 8-digit code confirms a new account and lets somebody set a new password, in any browser. The link in it logs
+  in only the browser that asked for it; anywhere else it asks for the password as well. A new password logs out every other
+  device.
+- No answer reveals whether an address has an account; only its own mailbox hears of it.
+- `/account` has the name and how others see it, the address, the password, the other devices, which mails to get, blocked
+  people and, for sellers, where their approval stands. Changing the address or the password needs the current password.
+- Deleting an account is a request to Liber for now: how long papers and chats are kept is still to be decided.
+- A name that a review relied on is changed by Liber, not by its owner.
 
-New revisions receive an automatic 48-hour response deadline from the locked
-server submission time. Historical revisions retain their stored deadlines.
-An expired revision cannot be drafted, submitted, aligned, declined, or
-withdrawn. Loss of invite, participant, seller-access, property-identity,
-property-approval, conversation, or block eligibility makes the read model
-immediately read-only and is later persisted without overwriting a prior
-terminal outcome.
+## Reviews
 
-The LOI expansion excludes electronic signatures, purchase-agreement
-generation, payment/wire links, escrow instructions, lender integrations,
-third-party participants, attachments, simultaneous editing, AI-written legal
-clauses, and automatic legal/business-day deadline interpretation. New financed
-submissions require an active pre-approval badge or an uploaded pre-approval
-letter plus lender contact, with a recoverable upload instruction when missing.
-New starter terms default escrow fees to each party paying its own; title copy
-explains the proposed seller-paid owner's policy. Represented buyers enter
-commission as a nonnegative dollar amount or percentage no greater than 100%.
-Seller-financing term/amortization inputs use years and persist whole months.
-New amortizing seller-financed terms require an amortization schedule; locked
-historical funding remains readable and can be countered without alteration.
-The draft displays the immutable property address. Explicit appraisal and
-seller-credit choices reveal only the relevant follow-up fields. Noncustomary
-closing costs require named transfer-tax and government-retrofit payers;
-additional allocation notes are optional. Legacy HOA document-fee drafts prompt
-for a supported payer instead of offering Each pays own.
-On a seller-financed price counter, principal updates to price less the unchanged
-down payment; funding details and buyer identity remain locked. Personal-property
-items support comma-separated entry and common item suggestions.
-Messages may link to the workspace but cannot contain
-authoritative LOI terms or mutate LOI state.
+- Access for sellers, ownership of homes, buyers' papers, changed hidden profiles and reports wait in one list: urgent reports
+  first, then the oldest. Every no has a reason, which the person reads.
+- A seller who was turned down can ask again, three times in seven days. One whose access is on hold cannot.
+- Admins find everybody by name, e-mail address, code or the address of one of their homes. They can hide a profile, put a seller's access on hold, end an invite
+  or a chat, hide a message, and suspend and restore accounts, always with a reason.
+- Hiding a profile or holding a seller's access only pauses invites and chats. Suspending an account ends them for good;
+  everything else is as before when it is restored. A hidden profile comes back to the reviewers when its buyer has changed it,
+  with what is new beside what stood there.
+- Admins give each other the role and take it away, but nobody their own, so one admin always stays. While there is another
+  admin, nobody decides about their own home, papers, access or profile, or a report they made or are the subject of, and
+  nothing tells them that somebody has reported them. Of the only two admins, one who has reported the other decides that
+  report.
+- An approval needs its papers to have been on the screen, and nothing is approved for somebody who is suspended. Taking an
+  approval or a badge back always works. A home sent in without one of its papers goes back to its seller instead of waiting.
+- An approval given by mistake, of a home, a badge or a seller, is taken back without anybody having to send anything again: the
+  case waits for a decision once more. That is not offered for the badge of an older paper once its buyer has sent a newer one. For any other reason, only the
+  paper it is about has to be sent again.
+- An address is verified for one account at a time. While two people claim it, each case names the other.
+- The papers of a case that is decided stay shut until an admin asks for them.
+- Whoever wrote a message that is hidden hears that it was removed and why, never that somebody reported it.
+- A name that stands on papers can only be changed by an admin, on request. The person hears of it.
+- Two admins at once do not undo each other: nobody decides over something they have not seen.
+- Everything an admin decides, and every private paper they open, is recorded.
 
-The September 25 meeting approves an optional closing-cost estimate section.
-Escrow uses the supplied $300 plus $1.75 per $1,000 per-side schedule. A blank
-title estimate uses one policy at 0.25% of the price, and blank misc. closing
-costs use 0.2% of the price for each side; entered quotes replace either estimate.
-Closing costs do not include property tax, homeowners insurance, or lender fees. Dollar/percentage
-commissions and buyer/seller fee allocations feed clearly labeled estimated
-closing-cost and cash summaries. Unknown fees stay distinct from explicit zero;
-shared LOI summaries exclude seller mortgage payoffs and prorations. New submitted revisions
-store calculation version 7; historical version 1–6 summaries are never recomputed.
-Changing the escrow payer preserves the entered escrow estimate and charges it
-to that party's estimated closing costs. Recommended customary allocation shows
-Seller for city/county transfer taxes and government-required retrofit items;
-participants can turn off the recommendation to choose different payers.
-Escrow and title insurance have independent Buyer, Seller, or Each Own payer
-choices. Title defaults to Seller on new drafts; its entered estimate follows
-the payer in cash calculations. Title company selection stays fixed on counters,
-while the title fee payer can be negotiated. Historical omitted payer fields and
-stored summaries remain compatible.
+## Fair and private
 
-Fee estimates are expanded by default. The live snapshot identifies the buyer
-agent commission payer and shows numeric buyer/seller cash equations using the
-displayed summary. All entered commission and fee allocations update these
-equations immediately. Switching Each Own escrow fees to one payer combines quotes and scheduled
-unquoted shares. Switching Each Own title to one payer keeps a full combined quote, or falls back
-to the 0.25% policy estimate when either share was unknown.
+- Nothing filters, sorts or describes people by race, color, religion, sex, gender, orientation, family, origin, disability,
+  age, source of income or anything that stands for one of these. Fit is about the home and the ability to buy it.
+- Papers are private: their owner and an admin with a reason. They never appear in a link, a mail or a log.
+- Liber is not a lender, broker, escrow holder, adviser or closing agent and never sounds like one. A badge promises no loan and
+  no deal.
 
-The seller has a private loan-payoff box and a live Net proceeds calculator.
-It lists the seller's share of every fee, seller credits, and closing rent-back,
-then subtracts the entered payoff from the displayed seller cash subtotal.
-Buyer-paid fees show zero in that seller breakdown; blank fees remain unknown.
-Net proceeds is the final line, can be negative, and requires an explicit payoff
-(zero when no loan). Payoff input remains in memory for this negotiation,
-resets on refresh, and is excluded from shared LOI terms, draft APIs, templates,
-and storage. Historical summaries remain immutable; version one lacks a seller
-cash subtotal and shows Not calculated. Version two retains its own fee scope;
-any stored-total reconciliation is explicitly labelled.
+## Testing mode and test people
 
-Included home warranties use the entered maximum as a budget estimate for the
-selected payer. Warranty choices are Buyer, Seller, and Other; Other requires
-explicit buyer/seller shares within
-that maximum. Transfer taxes, retrofit, HOA fees, and additional personal-property
-charges have entered amounts that follow their selected payer; no rates are
-inferred. Through-escrow rent-back is an entered total paid by the seller and
-credited to the buyer at closing. Monthly rent-back is shown separately as a
-future monthly amount. Other fees cover additional costs only; participants must
-confirm they exclude separately calculated expenses when both are entered.
+Until launch, only the team uses Liber. **Testing mode** (owner, 16 October 2026) is one setting for that time. While it is on:
 
-Only the seller may provide or change the death-on-property answer. A buyer's
-initial draft awaits seller disclosure; buyer counters preserve the current
-seller answer. Changing a disclosure requires a revised submission for the
-other party to review. Historical unattributed answers are labeled accordingly.
+- Everybody who signs up becomes an admin and an approved seller.
+- Papers are accepted without a virus scan. With testing mode off, papers are refused until there is one.
+- A home can get a "Test approval, ownership not verified" for the address it has now, and a buyer can take a test
+  badge for 24 hours. It never replaces a real one.
+- Messages and letters are open to everybody, and search engines are kept out.
 
-After Terms aligned, both authorized participants can download a private PDF
-of the exact aligned revision and its stored calculations. It includes all
-submitted terms and remains explicitly non-binding, for contract preparation.
-The PDF is generated on demand with no public storage URL or private draft
-content. It is not a signed contract or closing statement.
+All of it is labeled as a test, and counts like a real approval so that the whole way can be tried. When the owner turns the one
+setting off, homes, badges and sellers fall back by themselves within a minute, and one press on the admin desk decides who
+stays an admin. The launch check fails while it is on.
 
-The production implementation uses PostgreSQL as the source of truth. Private Supabase Realtime events contain identifiers only and are delivery hints; every browser refetches canonical authorized data through Liber's server and retains polling/focus recovery.
+Made-up people never use real papers or contacts and are gone before launch. An account made to show the site has an address at
+example.com, where nobody can have one, and is called "Demo account" wherever somebody meets it.
 
-Guided Messaging V1 remains controlled-preview only until counsel approves the template and fair-housing moderation policy, counsel/product publishes a retention rule, credential-rotation evidence and repository/archive secret scans are complete, private Realtime authorization is proven, block/report operations are staffed, and the scheduled outbox worker is restored. The current 24-month closed-conversation retention idea is a proposal, not an approved deletion rule, so no automatic message deletion runs in V1.
+## What Liber does not do
 
-## V1 badge and verification rules
+Escrow or any holding or moving of money. Signatures or purchase contracts. Automatic invites, offers or answers. Bulk messages.
+Loans or credit decisions. Public listings or public buyers. Reviews of people, estimates of a home's value or a monthly
+payment, schools or commute (they stand in for who lives there). Subscriptions. Data from the MLS.
 
-Trust badges are admin-reviewed signals, not self-asserted claims.
+## Only with the owner's word
 
-Supported v1 evidence-backed badges:
-
-- pre-approval reviewed,
-- verified funds,
-- verified identity,
-
-Cash buyer is a derived seller-facing signal only when the buyer selected cash purchase type and has current verified-funds evidence. It is not granted independently.
-
-Earnest-money deposited, completed transaction, and non-contingent badges are disabled in v1. Earnest-money and completed-transaction signals require evidence/platform history that v1 does not have; non-contingent remains a preference rather than a verified financial badge.
-
-Financial/identity badges must be tied to approved evidence where the backend supports it.
-
-Buyers choose a verification file and explicitly select **Submit for review**.
-The badges page lists their submitted documents and current review status,
-including pending review and rejection reasons; uploading does not grant a badge.
-Admins first approve the document in Documents, then grant the matching badge
-in Badges. Badge controls offer only compatible approved evidence and explain
-missing evidence or expected review errors inline. Admin-only buyer cards show
-the account name/email so reviewers can identify the correct profile.
-
-Pre-approval badges expire after 90 days unless renewed by approved evidence/review.
-
-## V1 privacy and compliance guardrails
-
-- Private verification documents stay private.
-- Ownership documents stay private.
-- Buyer financial documents stay private.
-- Seller access gates buyer directory visibility.
-- Buyer profile pages are not public/crawlable directory pages.
-- Display fields should favor property fit and trust signals over unnecessary personal characteristics.
-- Avoid adding filters or ranking logic based on protected-class proxies.
-- Do not state or imply that Liber is a lender, escrow holder, broker, legal advisor, or closing agent.
-
-## Explicit v1 non-goals
-
-Do not build these as production behavior in v1:
-
-- true escrow,
-- earnest-money custody by Liber,
-- money movement,
-- wallet/balance features,
-- automated offers,
-- automated counteroffers,
-- automated acceptance,
-- signed purchase contracts,
-- closing/settlement workflow,
-- lender API approval workflow,
-- credit decisioning,
-- paid subscriptions/upgrades,
-- public marketplace listings,
-- broad public buyer-profile pages,
-- customer-facing admin analytics,
-- fake reviews or fake production buyers outside approved CEO demo / private preview seeding,
-- general-purpose or unsolicited direct messaging outside a valid invite conversation.
-
-## Product-owner approval required
-
-These require explicit product-owner approval before implementation:
-
-- changing invite limits,
-- changing seller access approval rules,
-- making buyer profiles publicly crawlable,
-- adding messaging beyond the approved invite-scoped Guided Messaging V1 workflow,
-- adding payments or escrow-adjacent claims,
-- adding lender integrations,
-- adding subscriptions or paid visibility,
-- expanding launch geography claims,
-- changing trust-badge evidence requirements,
-- changing legal/compliance language.
-
-
-Completed LOIs remain accessible to both authorized participants as read-only final terms. Chat offers View completed LOI after Terms aligned. Completion closes any open editor/review state and hides draft, template-apply, submit, counter, and decision controls; historical revisions remain readable. Private seller payoff estimates remain separate from shared terms.
-
-
-Once both parties align on the exact current revision, a Download PDF section appears at the end of the completed LOI for both authorized participants. The private export includes all final shared terms and their stored calculations, excludes drafts and private seller payoff input, and is unavailable before alignment or while viewing history. The server rechecks participant access and aligned status for every download; no public PDF URL or stored export is created.
-
-
-The prominent buyer cash card shows Estimated total cash needed including the earnest-money deposit, with separate deposit and Expected cash to close (remaining balance) rows. Buyers who already paid the deposit use the remaining balance. Deposit is included once and credited once. Existing stored V2/V3 amounts, negative credits and incomplete-estimate messaging are preserved; V1 receives no invented closing total.
-
-
-## Limited name identity
-
-Buyer, seller, and combined-role signup collect a full name (first and last required; up to 160 characters). Public identity is first name + last initial + a stable 12-character uppercase hexadecimal account code, for example Julie P. #7C4E2A91B6D0. The code is a truncated SHA-256 digest of the immutable random Auth UUID with a Liber namespace; it is not authentication proof or a database uniqueness constraint. Codes do not reveal the UUID and have no current-account collisions in the release read-only check. Both new and existing accounts use this limited identity in profiles, public previews, approved seller search, invites, and both sides of messaging. Legacy invalid/nameless accounts show Member plus code. Full surnames and contact information stay private except existing authorized LOI party disclosures. Raw account names and UUIDs remain server-side; only the limited label enters public DTOs. Signup shows an initials preview; the final code is assigned from the created account identity. DiceBear Initials (CC0) renders locally with @dicebear/core 10.7.0 and @dicebear/styles 10.6.0; no name is sent to an external avatar service. Existing avatarVariant tokens remain a backward-compatible color preference, with eight muted colors in the picker. Public labels/codes cannot be edited or shuffled by clients. No schema, role, authorization, RLS, document, or frozen LOI calculation changes.
-
-In the explicitly enabled CEO demo, Admin → Badges provides a self-only test pre-approval marker for an active admin with an existing buyer profile. The label is **Test pre-approval — not verified**. Adding it requires acknowledging the test, lasts 24 hours, and can be revoked. It is a display marker recorded in the admin audit log, never a real trust badge or verification document. It does not satisfy financing eligibility or affect verified-badge search filters, counts, or ranking. Real evidence requirements remain unchanged.
-
-LOI layout, October 6, 2026: The right-hand deal snapshot keeps purchase price, loan amount, earnest money and Expected cash to close with deposit credit. Seller view retains a compact private loan payoff and Net proceeds calculator. Commissions, closing-cost estimates, warranty/itemized/rent-back rows, full equations and seller fee deductions move to a full-width Fees and calculation details section below the draft/review, before the completed PDF. A sidebar link jumps to the details. Both seller totals share one negotiation-scoped payoff value in workspace component memory; it stays out of shared terms, templates, storage and API payloads. Local edits update both sections; historical saved calculations, incomplete estimates, completed read-only behavior and final PDF placement are preserved. No financial formulas, server, schema, dependency or environment changes.
-
-Buyer cash budget, October 6, 2026: The prominent LOI cash card shows Estimated total cash needed, including the earnest-money deposit. Separate rows show the deposit and Expected cash to close (remaining balance). The total equals the stored/local remaining closing balance plus the deposit exactly once. Buyers who already paid the deposit are told to use the remaining balance. This is a display change; stored calculation versions, negative modeled credits, estimate incompleteness and V1 unavailable totals remain unchanged. Fees remain below the draft, with the key cash figures on the right. No bank-balance data, new fields, financial formulas, server, schema, dependencies or environment changes.
-
-Escrow calculator estimates, October 6, 2026: The bottom financial details explicitly show buyer and seller escrow fees using the existing payer allocation. Dollar estimate inputs are grouped under Escrow fee estimates; official percentages remain pending and no rates are prefilled. Buyer fees increase cash needed and seller fees reduce proceeds once through the existing closing-cost totals. Blank quotes display Not estimated; explicit zero remains valid. Historical V1 reports escrow unavailable without recalculating stored amounts. The compact cash card includes the deposit and entered closing fees; fees stay below the draft. No financial formula, shared terms, server, schema, dependency, migration or environment changes.
-
-Party-specific LOI calculators, October 6, 2026: The authenticated negotiation viewer role selects the calculator in the sidebar, bottom financial details and decision summary. Buyer sees deposit, loan amount, total cash needed, remaining cash to close, their allocated fee shares and buyer cash equation. Seller sees purchase price, private loan payoff and final net proceeds, with only their fee deductions in bottom details; buyer deposit/down-payment/cash-to-close rows are absent from the seller calculator. Seller-financed principal remains relevant to seller proceeds. Buyer ledger displays each fee share (including escrow), unknown quotes as Not estimated, other-party charges as zero, and preserves frozen historical residuals. The redundant two-party escrow component is removed. Shared offer terms and the final PDF remain readable by both parties; this is a presentation change, not a new data-access boundary. All existing calculations, historical versions, private payoff state, fee inputs, official-rate-pending policy and completed immutability are retained. No server, schema, migration, environment or dependency changes.
-
-
-Private LOI draft price, October 7, 2026: Offer price is optional while saving an owner-private draft, including a counter draft. An unset offer uses zero as an internal missing marker, renders blank, and has no financial preview. Price-dependent comparisons wait until an offer price is present; other existing draft validations remain enforced. Saved drafts reload through the draft-only decoder. Review and server submission require a positive offer price and retain all funding, credit, commission, eligibility and immutable-revision checks. No migration, shared data, dependency or environment changes.
-
-
-Escrow fee schedule, October 7, 2026: New LOI calculations use version 4. Each side defaults to $300 plus $1.75 per $1,000 of the positive offer price, calculated proportionally and rounded half-up to cents independently for each side. At $1,000,000 the fee is $2,050 per side. Each Own allocates one fee to each party; Buyer or Seller allocates both fees to that party. Blank escrow estimates select the schedule; entered quotes override the allocated amount, including explicit zero for no charge. Other blank fees remain unknown. Price changes reprice automatic fees; a payer switch preserves quoted amounts and uses the scheduled amount for an unquoted share. Title quotes still need both shares to establish a combined total. Buyer escrow increases buyer closing cash; seller escrow reduces seller proceeds once. A blank offer price may still be saved privately, but cannot calculate escrow or be submitted. V4 stores the per-side scheduled fee and the actual allocated buyer/seller escrow amounts in the immutable summary; review, history and final PDF use those frozen amounts. V1/V2/V3 decoders and historical summaries are unchanged. No database migration, dependency or environment change. Rollback after a V4 revision exists must retain V4 decoding. Earlier fee-schedule-pending notes describe their dated releases and are superseded by this contract.
-
-
-LA City transfer-tax estimates, October 7, 2026: Calculation version 5 adds an optional, explicit City of Los Angeles July 2026–June 2027 schedule. The default remains entered combined transfer-tax quotes; neither an LA mailing address nor the existing property snapshot establishes city jurisdiction. Selecting the schedule confirms the estimate is for a taxable full-price transfer inside city limits in this rate period. County base tax is $0.55 per $500 and city base tax is $2.25 per $500, each rounded up to the next increment, for consideration above $100. ULA is 4% of the entire offer price strictly above $5,400,000 and below $10,900,000; 5.5% of the entire price at or above $10,900,000. Exactly $5,400,000 has no ULA. The base-tax payer remains negotiable; ULA is always seller-paid and is included once in seller itemized costs and proceeds. LA rate mode ignores retained manual transfer-tax quotes; returning to quoted mode restores those inputs. Other cities, exemptions, special taxable values and other closing periods use a quote including any ULA. Exempt/not-applicable base taxes require quoted mode. Review shows the chosen schedule and county/city/ULA amounts; the fee ledger separates base transfer tax and seller ULA. V5 freezes the schedule, tax components and allocated totals; V1/V2/V3/V4 decoding and immutable summaries remain unchanged. Counteroffers may negotiate the schedule and price; omitted schedule from older clients retains the current revision's choice. Reusable templates cannot carry a city-jurisdiction assertion into another property. The terms JSON keeps schemaVersion 1 with an optional validated field; no database migration, environment or dependency change. After V5 revisions exist, rollback must retain V5 decoding.
-
-Rate sources verified October 7, 2026: [Los Angeles Office of Finance — Real Property Transfer Tax and Measure ULA FAQ](https://finance.lacity.gov/faq/measure-ula), [Los Angeles County Recorder — Documentary Transfer Tax](https://www.lavote.gov/home/recorder/property-document-recording/documentary-transfer-taxes). These rates are estimates for the selected taxable-price assumption; Liber does not determine jurisdiction, exemptions or actual closing tax liability.
-
-Measure ULA seller rule, October 14, 2026: Measure ULA is shown everywhere as City of Los Angeles only and always charged to the seller: 4.0% of the full price for sales above $5,400,000 and below $10,900,000; 5.5% at $10,900,000 or above; none at exactly $5,400,000 or less. LA City rate mode also shows the applied ULA rate in the summary. Quoted mode no longer folds ULA into the combined transfer-tax quote: the optional `closingCostEstimates.sellerMeasureUlaCents` field holds a separate ULA quote that is always allocated to the seller, regardless of the base transfer-tax payer, and is ignored while LA City rates are selected. Terms, review diffs, summaries, the fee ledger and the PDF show the ULA amount; reusable templates drop the quote and keep the target LOI's own value. Calculation version stays 5: summaries without the field are unchanged, and frozen revisions are never recomputed. No database migration, environment or dependency change.
-
-Buyer LOI simplification (CEO feedback), October 29, 2026: New LOI calculations use version 6. A blank title estimate uses one title policy at 0.25% of the price for the title payer, split evenly for Each pays own with the odd cent on the buyer; a blank buyer misc. closing-cost field uses 0.2% of the price. Entered quotes replace these schedules and 0 still means no charge; blank seller misc. costs stay unknown. Version 6 freezes the resolved title and misc amounts with the scheduled values and adds buyer- and seller-side completeness flags, so a blank seller estimate no longer marks the buyer's figures incomplete. The buyer cash card and Buyer cash calculation show the deposit as part of Estimated total cash needed (down payment plus buyer closing costs, minus seller credit and through-escrow rent-back), split into the earnest-money deposit paid after acceptance and the balance due at closing; the underlying math is unchanged. The Closing-cost estimates section shows one short line per cost for the viewer's own side, with the scheduled estimate as the placeholder, and drops the explanatory paragraphs. Buyers no longer see the seller agent commission estimate or its $0 fee row; the buyer agent commission stays in section 6. Editor, summaries, seller proceeds and the stored assumptions state that closing costs do not include property tax, homeowners insurance, or lender fees. Version 1–5 summaries keep their stored values and decoders. No database migration, environment or dependency change.
-
-Seller LOI cost ledger (CEO feedback), October 29, 2026: In the seller view of any LOI version with calculated costs, a Your costs and credits ledger replaces the Closing costs and credits terms and the Calculated values list. It uses the seller proceeds breakdown layout: purchase price, then each seller cost or credit with its amount, then Your cash before loan payoff, which always equals the stored seller cash. Lines that cost the seller nothing in this deal are left out (for example a buyer-paid commission, Measure ULA at or below its threshold, rent-back that is not paid through escrow, and explicit $0 estimates); unknown estimates stay as Not estimated. On the current version, when the seller may counter, a third column offers Counter on each line whose term can change in a counter; it opens the existing counter draft and focuses that term. Funding and Measure ULA have no counter. Who may counter, alternation, and immutability are unchanged. The transfer-tax term now reads as a plain description of the amount and payer, for example "County and city tax on the sale price, at City of Los Angeles rates · seller pays". On screen the long estimate-assumptions text is replaced by one short line; the PDF keeps the full text. When a seller first opens a received initial LOI, a small New offer card with a one-time confetti burst appears; it is remembered per version in the browser, skips motion under prefers-reduced-motion, and is turned off with `LOI_RECEIVED_CELEBRATION_ENABLED` in `components/loi/loi-received-celebration.tsx`. No calculation, database, environment or dependency change.
-
-Seller misc. closing-cost default, October 30, 2026: New LOI calculations use version 7. A blank seller misc. closing-cost estimate now also uses 0.2% of the price, matching the buyer side, so seller costs and proceeds always include a misc. estimate; entered quotes and explicit 0 still replace it. The seller editor shows the scheduled amount as the placeholder. Version 6 summaries keep a blank seller misc. estimate as unknown, and version 1–6 summaries keep their stored values and decoders. No database migration, environment or dependency change.
-
-LOI review layout (CEO feedback), October 30, 2026: Buyer cash now reads the way buyers describe it: earnest-money deposit (EMD) + remainder of the down payment (or purchase price) + closing costs, less any seller credit or through-escrow rent-back, = Estimated total cash needed, with the amount due at closing after the deposit beneath it. The sidebar cash card shows the same three parts. Every LOI review (draft review, current and historical versions) now leads with the plain cost breakdown: the buyer fees and cash calculation, or the seller costs-and-credits ledger, which adds the seller's private loan payoff and net proceeds once a payoff is entered. The full Calculated values list, with the estimate assumptions, moves into a collapsed More info dropdown at the bottom of the review; counter changes list only plain money totals under Updated totals, and fee lists leave out fees the viewer does not pay. The bottom Fees and calculation details section now appears only while editing. The PDF still records every calculated value and the full assumptions. No calculation, database, environment or dependency change.
+More invites or other limits. Another way to approve sellers or to earn a badge. Buyers visible to search engines, or more of
+them to guests. Messages outside an invite. Payments, escrow or a lender's service. Paid features. Other places or kinds of
+property. New texts for openings, letters or anything that sounds legal: counsel reads those before launch.

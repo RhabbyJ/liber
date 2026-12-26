@@ -1,0 +1,12 @@
+.list {
+  max-width: 800px;
+}
+
+.list strong {
+  overflow-wrap: anywhere;
+}
+
+.fresh {
+  flex: none;
+  font-weight: 600;
+}

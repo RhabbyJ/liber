@@ -1,0 +1,150 @@
+/* Beside the page where there is room, compact above it on a phone. */
+.progress {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+}
+
+.status {
+  display: grid;
+  gap: 2px;
+}
+
+.status :global(.status) {
+  font-size: var(--text-md);
+  line-height: 1.5rem;
+  white-space: normal;
+}
+
+/* A long reason stands in full beside the papers. */
+.explained {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.parts {
+  display: grid;
+  gap: 0 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.parts a {
+  align-items: center;
+  border-radius: var(--r-sm);
+  display: flex;
+  font-weight: 600;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.tick {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  height: 18px;
+  justify-content: center;
+  width: 18px;
+}
+
+.tick[data-tone="bad"] {
+  color: var(--bad);
+}
+
+.tick[data-tone="wait"] {
+  color: var(--wait);
+}
+
+.tick:empty::before {
+  border: 1.5px solid var(--line-control);
+  border-radius: 50%;
+  content: "";
+  height: 14px;
+  width: 14px;
+}
+
+.add {
+  font-size: var(--text-sm);
+  margin-left: auto;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* On a phone the parts stand two by two, and a hollow ring says enough. */
+@media (max-width: 479px) {
+  .add {
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+}
+
+/* The button sticks to the bottom of the window there. */
+@media (max-width: 1007.98px) {
+  .next.next {
+    display: none;
+  }
+}
+
+.bar {
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility var(--dur);
+}
+
+.bar[data-there] {
+  opacity: 0;
+  transform: translateY(16px);
+  visibility: hidden;
+}
+
+@media (min-width: 640px) and (max-width: 1007.98px) {
+  .parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 32px;
+  }
+
+  .add {
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 1008px) {
+  .progress {
+    gap: 16px;
+    padding: 24px;
+  }
+
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parts li + li {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .parts a {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .parts a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .progress {
+    border: 1px solid CanvasText;
+  }
+}

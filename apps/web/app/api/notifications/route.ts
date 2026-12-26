@@ -1,42 +1,15 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { uuid } from "@liber/validators";
 import { z } from "zod";
-import { markNotificationsRead, readNotificationActivity, withUnreadConversationCount } from "../../../server/notifications";
-import { readBoundedJson, RequestBodyError } from "../../../server/request-body";
-import { isRequestSameOrigin } from "../../../server/request-origin";
-import { getSessionUser } from "../../../server/session";
+import { route } from "../../../server/core/route";
+import { markNotificationsRead, readActivity } from "../../../server/notifications";
 
 const readInput = z.union([
   z.object({ notificationId: z.string().trim().min(1).max(191) }).strict(),
   z.object({ all: z.literal(true) }).strict(),
+  z.object({ hrefs: z.array(z.string().max(500).startsWith("/")).min(1).max(30) }).strict(),
 ]);
 
-function privateJson(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
-}
+/** What the shell shows: unread counts and the newest notifications of the signed-in person. `chat` is the one in front of them. */
+export const GET = route({ name: "GET /api/notifications", query: z.object({ chat: uuid.optional() }) }, ({ query, user }) => readActivity(user, query.chat));
 
-export async function GET() {
-  try {
-    const user = await getSessionUser();
-    if (!user) return privateJson({ error: "Sign in to view notifications." }, 401);
-    return privateJson(await withUnreadConversationCount(user, await readNotificationActivity(user)));
-  } catch {
-    return privateJson({ error: "Notifications are temporarily unavailable." }, 503);
-  }
-}
-
-export async function PATCH(request: NextRequest) {
-  try {
-    const fetchSite = request.headers.get("sec-fetch-site");
-    if ((fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") || !isRequestSameOrigin(request)) {
-      return privateJson({ error: "Invalid request origin." }, 403);
-    }
-    const user = await getSessionUser();
-    if (!user) return privateJson({ error: "Sign in to update notifications." }, 401);
-    const parsed = readInput.safeParse(await readBoundedJson(request, 1024));
-    if (!parsed.success) return privateJson({ error: "Invalid notification update." }, 400);
-    return privateJson(await withUnreadConversationCount(user, await markNotificationsRead(user, parsed.data)));
-  } catch (error) {
-    if (error instanceof RequestBodyError) return privateJson({ error: error.message }, error.status);
-    return privateJson({ error: "Notifications are temporarily unavailable." }, 503);
-  }
-}
+export const PATCH = route({ body: readInput, maxBytes: 4_096, name: "PATCH /api/notifications" }, ({ body, user }) => markNotificationsRead(user, body));

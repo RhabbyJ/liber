@@ -1,0 +1,102 @@
+.find {
+  margin-bottom: 8px;
+  max-width: 400px;
+}
+
+.head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  min-height: 44px;
+}
+
+.choices {
+  display: flex;
+  gap: 8px 24px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* On a phone the address gets shorter, not the order of the list. */
+.choices > * + * {
+  flex: none;
+}
+
+.groups {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  transition: opacity var(--dur) var(--ease);
+}
+
+.groups[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.title {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+}
+
+.title + .grid {
+  margin-top: 12px;
+}
+
+.grid {
+  display: grid;
+  gap: 16px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.grid > li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+
+/* Belongs to the card above it, without lying on it: the card is one big link. */
+.choose {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 10px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.choose > input {
+  margin: 0;
+}
+
+.choose:has(:disabled) {
+  color: var(--ink-meta);
+  cursor: default;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+/* A card that is on its way, with the room for the choice below it. */
+.waiting {
+  padding-bottom: 44px;
+}
+
+@media (max-width: 767.98px) {
+  .choices {
+    gap: 8px;
+  }
+}
+
+@media print {
+  .choose {
+    display: none;
+  }
+}

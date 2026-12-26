@@ -1,0 +1,4 @@
+/* The document, its head and the decision fit into the window. */
+.paper {
+  --paper-height: clamp(360px, calc(100svh - var(--bar-h) - 376px), 1000px);
+}

@@ -1,0 +1,68 @@
+.uploads {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.uploads > form {
+  justify-self: start;
+  margin: -4px 0 4px 4px;
+}
+
+.send {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+/* Below the words of the tick, not below its box. */
+.send :global(.field-hint) {
+  margin: -8px 0 8px 30px;
+}
+
+.papers {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.papers li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+}
+
+.papers li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.papers svg {
+  color: var(--ink-soft);
+  flex: none;
+}
+
+.papers p {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.test {
+  align-items: center;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  padding-top: 16px;
+}
+
+@media (max-width: 639px) {
+  .send > button {
+    width: 100%;
+  }
+}

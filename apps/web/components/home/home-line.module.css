@@ -1,0 +1,37 @@
+.line {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.photo {
+  border-radius: var(--r-md);
+  flex: none;
+  height: 54px;
+  overflow: hidden;
+  width: 72px;
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text strong {
+  font-weight: 700;
+}
+
+.address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .address {
+    text-wrap: balance;
+    white-space: normal;
+  }
+}

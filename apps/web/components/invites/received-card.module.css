@@ -1,0 +1,124 @@
+/* The photo beside the facts where there is room, above them where there is not. */
+.room {
+  container-type: inline-size;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow var(--dur) var(--ease);
+}
+
+.card:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.photo {
+  aspect-ratio: var(--photo, 16 / 10);
+  position: relative;
+}
+
+.photo > span {
+  inset: 0;
+  position: absolute;
+}
+
+.text {
+  display: grid;
+  gap: 12px;
+  grid-template-rows: auto 1fr auto;
+  padding: 16px;
+}
+
+.price {
+  align-items: baseline;
+  display: flex;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  gap: 12px;
+  justify-content: space-between;
+  line-height: 2rem;
+}
+
+.address {
+  font-size: var(--text-md);
+  font-weight: 400;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.fits {
+  font-weight: 600;
+}
+
+.link:focus-visible {
+  box-shadow: none;
+}
+
+.link::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.message {
+  -webkit-box-orient: vertical;
+  align-self: start;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-weight: 600;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+
+/* Until when stands under how long. */
+.foot > time {
+  display: grid;
+}
+
+.foot > time > span {
+  font-weight: 400;
+}
+
+.from {
+  align-items: center;
+  display: flex;
+  font-weight: 400;
+  gap: 10px;
+}
+
+@container (min-width: 620px) {
+  .card {
+    grid-template-columns: 340px minmax(0, 1fr);
+    min-height: 255px;
+  }
+
+  .photo {
+    aspect-ratio: auto;
+  }
+
+  .text {
+    padding: 20px 24px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card[data-opens]:hover {
+    box-shadow: var(--shadow-raised);
+  }
+}

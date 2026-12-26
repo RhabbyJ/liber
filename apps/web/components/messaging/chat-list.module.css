@@ -1,0 +1,337 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px 12px;
+}
+
+.head h1,
+.head h2 {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+}
+
+.title {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.title > :first-child {
+  margin-right: auto;
+}
+
+.title > :global(.link) {
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  margin-block: -6px;
+  min-height: 44px;
+}
+
+.search {
+  position: relative;
+}
+
+.search > :global(.icon) {
+  color: var(--ink-meta);
+  left: 12px;
+  pointer-events: none;
+  position: absolute;
+  top: 12px;
+}
+
+.search input {
+  padding-inline: 40px;
+}
+
+/* The browser's own comes and goes with the pointer. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+}
+
+.rows {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  position: relative;
+}
+
+/* So far before the end of the rows the next ones are fetched. */
+.end {
+  height: 400px;
+  margin-top: -400px;
+  pointer-events: none;
+}
+
+.rows li {
+  position: relative;
+}
+
+.row {
+  align-items: start;
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 12px 16px;
+  position: relative;
+
+  --behind: var(--surface);
+}
+
+.rows > ul > li:first-child .row {
+  border-top-color: transparent;
+}
+
+.row:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.row[aria-current] {
+  background: var(--green-tint);
+
+  --behind: var(--green-tint);
+}
+
+.about {
+  border-radius: var(--r-md);
+  height: 48px;
+  position: relative;
+  width: 48px;
+}
+
+.about > :first-child {
+  border-radius: inherit;
+}
+
+/* The house of a home without photos, out from under the person beside it. */
+.about > :first-child > svg {
+  transform: translate(-4px, -4px);
+}
+
+.about > :last-child {
+  bottom: -5px;
+  box-shadow: 0 0 0 2px var(--behind);
+  position: absolute;
+  right: -4px;
+}
+
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.top,
+.said {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.top strong,
+.home,
+.last,
+.steps {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top strong {
+  font-weight: 600;
+}
+
+.top :global(.icon) {
+  align-self: center;
+  color: var(--ink-meta);
+  flex: none;
+  margin-left: -2px;
+  margin-right: auto;
+}
+
+.top time {
+  color: var(--ink-meta);
+  flex: none;
+  font-size: var(--text-xs);
+}
+
+.home,
+.last,
+.steps {
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+.home {
+  color: var(--ink-meta);
+}
+
+.last {
+  color: var(--ink-soft);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.said :global(.count) {
+  align-self: center;
+  flex: none;
+}
+
+.row[data-unread] .top strong {
+  font-weight: 700;
+}
+
+.row[data-unread] .last {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.row mark {
+  background: var(--green-tint-strong);
+  border-radius: 2px;
+  color: inherit;
+}
+
+.last b[data-tone="bad"] {
+  color: var(--bad);
+}
+
+.last b[data-tone="wait"] {
+  color: var(--wait);
+}
+
+.steps {
+  color: var(--ink-meta);
+}
+
+.steps > [data-tone="wait"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steps > [data-tone="wait"]::before {
+  background: var(--wait-dot);
+  border-radius: 50%;
+  content: "";
+  display: inline-block;
+  height: 8px;
+  margin-right: 6px;
+  width: 8px;
+}
+
+.steps > [data-tone="good"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steps > * + * {
+  margin-left: 12px;
+}
+
+/* Between the time and the count, over the end of the home's name. */
+.tools {
+  opacity: 0;
+  position: absolute;
+  right: 12px;
+  top: 32px;
+}
+
+.tools > :global(.icon-button) {
+  background: var(--surface);
+  color: var(--ink-soft);
+  height: 28px;
+  width: 28px;
+}
+
+.rows li[data-open] .tools > :global(.icon-button) {
+  background: var(--green-tint);
+}
+
+.tools:has(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+
+/* A finger opens it by resting on the row. */
+@media (hover: none) {
+  .tools:not(:has([aria-expanded="true"])) {
+    pointer-events: none;
+  }
+
+  .row {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+.more {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.waiting {
+  align-items: center;
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  padding: 12px 16px;
+}
+
+.waiting > span:last-child {
+  display: grid;
+  gap: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rows li:hover .row:not([aria-current]) {
+    background: var(--surface-subtle);
+
+    --behind: var(--surface-subtle);
+  }
+
+  .rows li:hover .tools {
+    opacity: 1;
+  }
+}
+
+/* A phone on its side: everything above the rows stands in one line. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .head {
+    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 8px;
+  }
+}
+
+/* Without colors of its own the page still says which one is open. */
+@media (forced-colors: active) {
+  .row[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .row mark {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+@media print {
+  .head > :not(.title) {
+    display: none;
+  }
+}

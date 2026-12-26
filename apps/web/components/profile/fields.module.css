@@ -1,0 +1,243 @@
+/* Places --------------------------------------------------------------------- */
+
+.places {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.full {
+  margin-top: 8px;
+}
+
+.chosen {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.chosen li:last-child {
+  border-bottom: 0;
+}
+
+.chosen li {
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  gap: 8px;
+  min-height: 52px;
+  padding: 3px 16px;
+}
+
+.place {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.place strong {
+  font-weight: 600;
+}
+
+.place [data-closed] {
+  color: var(--bad);
+}
+
+.main {
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 0 14px;
+}
+
+.chosen :global(.icon-button) {
+  margin-right: -10px;
+}
+
+/* Home types ------------------------------------------------------------------- */
+
+.types {
+  container-type: inline-size;
+}
+
+/* Three in the first row and two wider ones in the second. */
+.tiles {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.tile {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: grid;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  gap: 4px;
+  grid-column: span 2;
+  justify-items: center;
+  min-height: 76px;
+  padding: 10px 4px;
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.tile:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+/* All five side by side: the longest word gets a little more room than the others. */
+@container (min-width: 552px) {
+  .tiles {
+    grid-template-columns: repeat(5, minmax(max-content, 1fr));
+  }
+
+  .tile.tile {
+    grid-column: auto;
+    padding-inline: 12px;
+  }
+}
+
+.tile input {
+  border: 0 !important;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.tile:has(:checked) {
+  background: var(--green-tint-strong);
+  border-color: var(--ink);
+}
+
+.tile:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  .tile:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .tile:has(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Seven choices fit beside each other on a phone. */
+.rooms :global(.segments > label) {
+  min-width: 0;
+  padding: 0 4px;
+}
+
+/* Limits ------------------------------------------------------------------------ */
+
+.span {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+/* Features ----------------------------------------------------------------------- */
+
+.features {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.feature {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  gap: 8px;
+  justify-content: space-between;
+  line-height: 1.125rem;
+  min-height: 48px;
+  padding: 4px 12px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.feature b {
+  font-weight: 700;
+}
+
+.feature[data-level="1"] {
+  background: var(--green-tint);
+  border-color: var(--ink);
+}
+
+.feature[data-level="2"] {
+  background: var(--green-tint-strong);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:not(:has(:checked)):hover,
+  .feature[data-level="0"]:hover {
+    border-color: var(--ink);
+  }
+}
+
+/* Money ---------------------------------------------------------------------------- */
+
+.budget {
+  align-items: start;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Dollars and percent are one answer, so their boxes touch. */
+.down {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+}
+
+.down > :first-child {
+  border-end-end-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.down > :last-child {
+  border-end-start-radius: 0;
+  border-start-start-radius: 0;
+  margin-left: -1px;
+}
+
+.down > :focus-within {
+  position: relative;
+}
+
+/* The buyer's words ------------------------------------------------------------------ */
+
+/* Low enough that a phone shows the whole question with its button, also with a message under it. */
+.bio.bio {
+  min-height: 148px;
+}
+
+@media (min-width: 640px) {
+  .bio.bio {
+    min-height: 176px;
+  }
+}
+
+.leaveOut {
+  color: var(--ink);
+}

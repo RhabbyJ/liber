@@ -1,0 +1,77 @@
+.root {
+  min-width: 0;
+  position: relative;
+}
+
+.box[data-size="lg"] {
+  min-height: 56px;
+}
+
+.box > :global(:is(.icon-button, .spinner)) {
+  flex: none;
+}
+
+.box > :global(.spinner) {
+  height: 20px;
+  margin-right: 12px;
+  padding: 0;
+  width: 20px;
+}
+
+.panel {
+  min-width: 260px;
+  padding: 8px 0;
+}
+
+.panel:not(:popover-open) {
+  display: none;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+  padding: 6px 16px;
+}
+
+.option {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 16px;
+}
+
+.option > svg {
+  color: var(--ink-soft);
+  flex: none;
+}
+
+.option[aria-selected="true"] {
+  background: var(--surface-muted);
+}
+
+.lines {
+  display: grid;
+  line-height: 1.25rem;
+  min-width: 0;
+}
+
+.lines mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .option[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .lines mark {
+    background: Canvas;
+    color: CanvasText;
+  }
+}

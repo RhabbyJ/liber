@@ -1,0 +1,229 @@
+/* A row begins with a home's photo or a face. Somebody who buys and sells has both, and the names stay in one line. */
+.list {
+  --picture: 48px;
+
+  container-type: inline-size;
+}
+
+.list:has(.thumb) {
+  --picture: 72px;
+}
+
+.list:focus-visible {
+  box-shadow: none;
+}
+
+/* The next one of today: the photo beside the facts where there is room, above them where there is not. */
+.next {
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.day + .day {
+  margin-top: 8px;
+}
+
+.next:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.photo {
+  aspect-ratio: 16 / 10;
+  position: relative;
+}
+
+.photo > span {
+  inset: 0;
+  position: absolute;
+}
+
+.text {
+  align-content: center;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.clock {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 2.5rem;
+}
+
+.where {
+  font-size: var(--text-md);
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.person {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.person > .unread {
+  margin-left: -2px;
+}
+
+/* All others: when, who, the conversation. What there is to say or to do stands below. */
+.row {
+  align-items: start;
+  display: grid;
+  gap: 4px 16px;
+  grid-template-areas: "when who action" "when more more";
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+}
+
+/* Times to choose from have no time of their own yet. */
+.row:has(> .said) {
+  grid-template-areas: "who action" "said said" "more more";
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 10px;
+}
+
+.said {
+  font-weight: 600;
+  grid-area: said;
+}
+
+.said > :global(.meta) {
+  font-weight: 400;
+  margin-left: 12px;
+}
+
+.row:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.when {
+  display: grid;
+  gap: 2px;
+  grid-area: when;
+  text-wrap: balance;
+}
+
+.when strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.625rem;
+}
+
+.when s {
+  color: var(--ink-meta);
+}
+
+.who {
+  align-items: center;
+  display: grid;
+  gap: 14px;
+  grid-area: who;
+  grid-template-columns: var(--picture) minmax(0, 1fr);
+}
+
+.thumb {
+  border-radius: var(--r-md);
+  height: 54px;
+  overflow: hidden;
+}
+
+.unread {
+  margin-left: 8px;
+}
+
+.action {
+  grid-area: action;
+}
+
+.more {
+  display: grid;
+  gap: 8px;
+  grid-area: more;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.notes {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.notes p[data-tone="wait"] {
+  color: var(--wait);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+/* Under the name, not under the picture and the space beside it. */
+.row:has(> .when) > .more {
+  padding-left: calc(var(--picture) + 14px);
+}
+
+.more:empty {
+  display: none;
+}
+
+@container (min-width: 620px) {
+  .next {
+    grid-template-columns: 340px minmax(0, 1fr);
+    min-height: 300px;
+  }
+
+  .photo {
+    aspect-ratio: auto;
+  }
+
+  .text {
+    padding: 24px;
+  }
+}
+
+@container (max-width: 559px) {
+  .row {
+    gap: 12px 16px;
+    grid-template-areas: "when action" "who who" "more more";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .row:has(> .said) {
+    grid-template-areas: "said action" "who who" "more more";
+    row-gap: 12px;
+  }
+
+  .said > :global(.meta) {
+    display: block;
+    margin-left: 0;
+  }
+
+  .row:has(> .when) > .more {
+    padding-left: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.where, .person, .who) a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Somebody who sees three homes in a day may want them on a sheet of paper. */
+@media print {
+  .next,
+  .row {
+    break-inside: avoid;
+  }
+
+  .next {
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  .unread {
+    display: none;
+  }
+}

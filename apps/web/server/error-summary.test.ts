@@ -1,6 +1,6 @@
 import { PrismaClientKnownRequestError, PrismaClientValidationError } from "@prisma/client/runtime/client";
 import { describe, expect, it } from "vitest";
-import { redactErrorMessage, routeLabel, summarizeError } from "./error-summary";
+import { redactErrorMessage, summarizeError } from "./error-summary";
 
 describe("log-safe error summaries", () => {
   it("reports the Prisma code and the PostgreSQL SQLSTATE of a failed raw query", () => {
@@ -96,15 +96,5 @@ describe("log-safe error summaries", () => {
 
   it("truncates long messages", () => {
     expect(redactErrorMessage("x ".repeat(400))).toHaveLength(300);
-  });
-
-  it("labels routes without identifiers or query strings", () => {
-    expect(routeLabel({ url: "https://liber.example/api/property-images/cmfz1q2w30000abcd1234efgh?size=large" }))
-      .toBe("/api/property-images/:id");
-    expect(routeLabel({ url: "https://liber.example/api/loi/negotiations/019F62C5-1C07-4A62-9F9A-8302778AA011/pdf" }))
-      .toBe("/api/loi/negotiations/:id/pdf");
-    expect(routeLabel("/api/uploads/sessions")).toBe("/api/uploads/sessions");
-    expect(routeLabel({ url: "not a url" })).toBe("unspecified");
-    expect(routeLabel()).toBe("unspecified");
   });
 });

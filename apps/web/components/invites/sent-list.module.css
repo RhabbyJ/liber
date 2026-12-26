@@ -1,0 +1,115 @@
+.list {
+  container-type: inline-size;
+}
+
+/* The columns are the same in every row, whatever it offers, so that all states stand under each other. */
+.row {
+  display: grid;
+  gap: 16px;
+  grid-template-areas: "who what action menu";
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 176px 44px;
+}
+
+.who {
+  align-items: center;
+  display: flex;
+  gap: 20px;
+  grid-area: who;
+  min-width: 0;
+}
+
+/* The home, and at its corner whom it was offered to. */
+.picture {
+  flex: none;
+  position: relative;
+}
+
+.picture > :global(.avatar) {
+  border: 2px solid var(--surface);
+  bottom: -8px;
+  position: absolute;
+  right: -10px;
+}
+
+.photo {
+  border-radius: var(--r-md);
+  display: block;
+  height: 54px;
+  overflow: hidden;
+  width: 72px;
+}
+
+.name {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.what {
+  display: grid;
+  gap: 2px;
+  grid-area: what;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.left {
+  display: grid;
+  font-weight: 600;
+}
+
+.left > span {
+  font-weight: 400;
+}
+
+.action {
+  grid-area: action;
+  justify-self: end;
+}
+
+/* Without a menu the button stands at the edge. */
+.row:not([data-menu]) > .action {
+  grid-column: action / menu;
+}
+
+.menu {
+  grid-area: menu;
+}
+
+.quote {
+  border-left: 3px solid var(--line-control);
+  padding-left: 12px;
+}
+
+/* A tablet: what happened stands under the name, the button stays at the edge. 92 px are the picture and the space beside it. */
+@container (max-width: 719px) {
+  .row {
+    gap: 8px 12px;
+    grid-template-areas: "who action menu" "what action menu";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .what {
+    padding-left: 92px;
+  }
+}
+
+@container (max-width: 519px) {
+  .row {
+    grid-template-areas: "who menu" "what what" "action action";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .row:not([data-menu]) > .who {
+    grid-column: 1 / -1;
+  }
+
+  .action {
+    justify-self: start;
+    padding-left: 92px;
+  }
+
+  .row:not([data-menu]) > .action {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,18 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { normalizePublicIdentityLabel, normalizeSignupName, publicIdentityInitials, publicNamePreview } from "./public-identity";
+import { firstName } from "./person";
+import { normalizeSignupName, publicNamePreview } from "./public-identity";
 
 describe("limited name identity", () => {
+  it("gives the first name for the middle of a sentence", () => expect(["Maya R.", "Anne-Marie O.", "Member"].map((name) => firstName({ name }))).toEqual(["Maya", "Anne-Marie", "Member"]));
+
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.resetModules();
   });
 
-  it.each([ [" Julie  PrivateSurname ", "Julie P.", "JP"], ["José María García", "José G.", "JG"], ["李 明", "李 明.", "李明"], ["Anne-Marie O’Connor", "Anne-Marie O.", "AO"] ])("limits %s to first name and last initial", (name, label, initials) => {
+  it.each([[" Julie  PrivateSurname ", "Julie P."], ["José María García", "José G."], ["李 明", "李 明."], ["Anne-Marie O’Connor", "Anne-Marie O."], ["राहुल सिंह", "राहुल सिं."]])("limits %s to first name and last initial", (name, label) => {
     expect(publicNamePreview(name)).toBe(label);
-    expect(publicIdentityInitials(`${label} #ABCDEF123456`)).toBe(initials);
   });
-  it.each(["", "Julie", "Julie <script>", "Julie 123", "A".repeat(161) + " Smith"])("rejects invalid signup names %s", (name) => {
+  it.each(["", " ", "Julie <script>", "Julie 123", "A".repeat(161) + " Smith"])("rejects invalid signup names %s", (name) => {
     expect(normalizeSignupName(name)).toBeNull();
   });
 
@@ -23,9 +24,20 @@ describe("limited name identity", () => {
     ["Henry Ford III", "Henry F."],
     ["Mary Jr", "Mary J."],
     ["José Núñez", "José N."],
+    ["Dr. Bob Smith-Jones", "Bob S."],
+    ["mrs Ana Ruiz Jr.", "Ana R."],
+    ["Dr. Smith", "Dr. S."],
+    ["Dr. Smith Jr.", "Dr. S."],
+    ["John smith", "John S."],
+    ["john smith", "John S."],
+    ["émile zola", "Émile Z."],
   ])("derives the surname initial for %j", (name, label) => {
     expect(publicNamePreview(name)).toBe(label);
-    expect(normalizePublicIdentityLabel(`${label} #ABCDEF123456`)).toBe(`${label} #ABCDEF123456`);
+  });
+
+  it.each([["Julie", "Julie"], ["julie", "Julie"], ["李明", "李明"], ["Anne-Marie", "Anne-Marie"], ["Dr.", "Dr."]])("shows a name of one word as it is: %s", (name, label) => {
+    expect(normalizeSignupName(name)).toBe(name);
+    expect(publicNamePreview(name)).toBe(label);
   });
 
   it.each([
@@ -33,6 +45,7 @@ describe("limited name identity", () => {
     ["surname starting with a mark", "Julie ́Smith"],
     ["stacked marks", `Julie S${"̶".repeat(5)}mith`],
     ["invisible separator", "Julie​Smith Doe"],
+    ["a single word with stacked marks", `S${"̶".repeat(5)}mith`],
     ["two-word name over the limit", `${"A".repeat(80)} ${"B".repeat(80)}`],
   ])("rejects %s at the name boundary", (_label, name) => {
     expect(normalizeSignupName(name)).toBeNull();
@@ -43,16 +56,11 @@ describe("limited name identity", () => {
     expect(normalizeSignupName(`${"A".repeat(80)} ${"B".repeat(79)}`)).not.toBeNull();
   });
 
-  it("uppercases initials without the viewer locale so hydration matches", () => {
-    vi.spyOn(String.prototype, "toLocaleUpperCase").mockReturnValue("İ");
-    expect(publicIdentityInitials("irem i. #ABCDEF123456")).toBe("II");
-  });
-
-  it("keeps previews working in supported browsers without Intl.Segmenter", async () => {
+  it("works in supported browsers without Intl.Segmenter, and so do the initials", async () => {
     vi.stubGlobal("Intl", Object.create(Intl, { Segmenter: { value: undefined } }));
     vi.resetModules();
-    const fallback = await import("./public-identity");
-    expect(fallback.publicNamePreview("Julie Smith")).toBe("Julie S.");
-    expect(fallback.publicIdentityInitials("Julie S. #ABCDEF123456")).toBe("JS");
+    const [identity, avatar] = [await import("./public-identity"), await import("./avatar-variant")];
+    expect(identity.publicNamePreview("Julie Smith")).toBe("Julie S.");
+    expect(avatar.avatarInitials("Julie S.")).toBe("JS");
   });
 });

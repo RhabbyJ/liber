@@ -1,0 +1,127 @@
+/* A button of the toolbar. What was chosen by hand is green and has its own way out. */
+.filter {
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  display: flex;
+  flex: none;
+  height: var(--h-md);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.set {
+  background: var(--green-tint-strong);
+  border-color: var(--ink);
+}
+
+.trigger,
+.clear {
+  align-items: center;
+  border-radius: calc(var(--r-md) - 1px);
+  display: inline-flex;
+  font-weight: 600;
+  height: 100%;
+  white-space: nowrap;
+}
+
+.trigger {
+  gap: 6px;
+  padding: 0 10px 0 14px;
+}
+
+.set > .trigger {
+  padding-right: 4px;
+}
+
+.clear {
+  justify-content: center;
+  width: 36px;
+}
+
+.trigger > :global(.icon),
+.clear > :global(.icon) {
+  color: var(--ink-soft);
+}
+
+.trigger[aria-expanded="true"] > :global(.icon):last-child {
+  transform: rotate(180deg);
+}
+
+.trigger:focus-visible,
+.clear:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Here the row has no room for it. "Clear" in the panel does the same. */
+@media (min-width: 1008px) and (max-width: 1279px) {
+  .clear {
+    display: none;
+  }
+
+  .set > .trigger {
+    padding-right: 10px;
+  }
+}
+
+/* The panel: its foot stays while the rest scrolls. */
+.panel {
+  width: 400px;
+}
+
+.wide {
+  width: 560px;
+}
+
+.body {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px 24px 24px;
+}
+
+.foot {
+  background: var(--surface);
+  border-top: 1px solid var(--line-soft);
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px 12px 12px;
+  position: sticky;
+  z-index: 1;
+}
+
+.nothing {
+  visibility: hidden;
+}
+
+/* It does not change its size with every number. */
+.see {
+  font-variant-numeric: tabular-nums;
+  min-width: 152px;
+}
+
+.fading {
+  opacity: 0.75;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filter:hover {
+    border-color: var(--ink);
+  }
+
+  .clear:hover > :global(.icon) {
+    color: var(--ink);
+  }
+}
+
+/* There are no shadows in high contrast. */
+@media (forced-colors: active) {
+  .panel {
+    border: 1px solid CanvasText;
+  }
+}

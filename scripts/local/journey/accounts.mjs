@@ -1,0 +1,273 @@
+import { createHash, randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+import { PASSWORD } from "../people.mjs";
+
+export const title = "Accounts";
+
+/** The way in for somebody new, the way back for somebody who forgot, the account itself, and nothing for anybody else. */
+export default async function walk({ assert, cast, db, fine, id, open, request, step }) {
+  // How another tab of somebody who logs out finds out.
+  fine(/401 \(Unauthorized\) \S+\/api\/(notifications|realtime-token)$/);
+  const [maya, ann, leo, ida, tom, sam, rosa] = await Promise.all([
+    ...["Maya Rivera", "Ann Example", "Leo Marsh", "Ida Olsen", "Tom"].map((name) => cast.newcomer("BUYER", { name })), cast.newcomer("SELLER", { name: "Sam" }),
+    cast.buyer("Rosa Bell", { badges: [] }),
+  ]);
+  const email = (name) => `accounts-${id}-${name}@liber.test`;
+  /** A browser that nobody has signed in to. */
+  const browser = (name, address, width) => open({ cookies: [], email: `${name}-${id}` }, address, { width });
+  const logIn = async (page, who, password = PASSWORD) => {
+    await page.fill("Email", who);
+    await page.fill("Password", password);
+    await page.press("Enter");
+  };
+  const account = async (address) => (await db.query(`SELECT "User".name, roles::text[], email_confirmed_at IS NOT NULL AS confirmed FROM public."User" JOIN auth.users USING (id) WHERE auth.users.email = $1`, [address])).rows[0];
+  const tokenOf = async (address, type) => (await db.query(
+    `SELECT token_hash FROM auth.one_time_tokens token JOIN auth.users person ON person.id = token.user_id
+     WHERE $1 IN (person.email, person.email_change) AND token_type::text = $2 ORDER BY token.created_at DESC LIMIT 1`, [address, type],
+  )).rows[0].token_hash;
+  /** No mail leaves this computer, and Supabase keeps only the hash of address and code. So the code becomes one we know. */
+  const codeOf = async (address, type) => {
+    const code = "20260707";
+    await db.query(
+      `WITH mail AS (
+         UPDATE auth.one_time_tokens token SET token_hash = regexp_replace(token_hash, '[0-9a-f]{56}$', $3) FROM auth.users person
+         WHERE person.id = token.user_id AND $1 IN (person.email, person.email_change) AND token_type::text = $2 RETURNING person.id, token_hash
+       ) UPDATE auth.users person SET ${type} = mail.token_hash FROM mail WHERE mail.id = person.id`,
+      [address, type, createHash("sha224").update(address + code).digest("hex")],
+    );
+    return code;
+  };
+
+  // People who have nothing to do with each other.
+  await Promise.all([
+    step("a guest sees what Liber is and is inside within a minute", async () => {
+      const page = await browser("nora", "/");
+      await page.click("For sellers");
+      await page.see("Selling? Show your home only to buyers you choose.");
+      const top = await page.evaluate(`document.getElementById("sellers").getBoundingClientRect().top`);
+      assert(top >= 0 && top < 200, `The part for sellers starts ${top} px from the top.`);
+      await page.click("Add your home");
+      await page.at("/signup?role=seller");
+      await page.see("We check it, then you invite buyers.");
+      await page.click("Create account");
+      await page.see("Enter your name.");
+      await page.fill("Full name", "Nora Kim");
+      await page.see("Others see Nora K.");
+      await logIn(page, email("nora"), randomUUID());
+      await page.at("/seller/properties/new");
+      assert.deepEqual(await account(email("nora")), { confirmed: true, name: "Nora Kim", roles: ["SELLER"] });
+    }),
+
+    step("logging in without leaving the map", () => Promise.all([1440, 375].map(async (width) => {
+      const map = "/?beds=3";
+      const page = await browser(`over-${width}`, map, width);
+      const ways = await page.evaluate(`[...new Set([...document.querySelectorAll("a[href^='/login']")].map((link) => link.getAttribute("href")))]`);
+      assert.deepEqual(ways, [`/login?next=${encodeURIComponent(map)}`], "A link to the login forgets the search.");
+      await page.evaluate("window.stayed = true; void 0");
+      await page.click("Log in");
+      await page.at(`/login?next=${encodeURIComponent(map)}`);
+      await logIn(page, ida.email, "not it");
+      await page.see("Wrong email or password.");
+      // Sent with Enter, so the box has the keyboard already, and focus says nothing.
+      assert.match(await page.evaluate("document.querySelector('dialog[open] .field-error[role=alert]')?.textContent ?? ''"), /Wrong email or password/);
+      await page.click("Create an account");
+      await page.see("How will you use Liber?");
+      await page.click("css=dialog a[href^='/login']");
+      await page.see("Forgot password?");
+      await page.evaluate("history.back(); void 0");
+      await page.gone("Forgot password?");
+      assert.equal(await page.url(), map, "One step back does not lead to the map again.");
+      await page.click("Log in");
+      await logIn(page, ida.email);
+      await page.at(map);
+      await page.see("Messages");
+      assert(await page.evaluate("window.stayed && !document.querySelector('dialog[open]')"), "The map was loaded anew, or the form is still there.");
+      await page.go("/login");
+      await page.at("/buyer/profile");
+    }))),
+
+    step("a code confirms an address, once, and a link alone lets nobody in", async () => {
+      await db.query("UPDATE auth.users SET email_confirmed_at = NULL WHERE id = $1", [maya.id]);
+      const phone = await browser("phone", "/login?next=%2Fmessages", 375);
+      await logIn(phone, maya.email);
+      await phone.at("/signup/verify");
+      await phone.fill("8-digit code", "00000000");
+      await phone.see("That code isn't right, or it's too old.");
+      const code = await codeOf(maya.email, "confirmation_token");
+      const tablet = await browser("tablet", `/auth/confirm?token_hash=${await tokenOf(maya.email, "confirmation_token")}&type=signup`, 768);
+      await tablet.see(`Enter the password you chose for ${maya.email}.`);
+      await tablet.fill("Password", "not the one of the sign-up");
+      await tablet.press("Enter");
+      await tablet.see("That's not the password you signed up with.");
+      assert.equal((await account(maya.email)).confirmed, false, "Opening the link has confirmed the address.");
+      await phone.fill("8-digit code", ` ${code} `);
+      await phone.at("/messages");
+      await tablet.fill("Password", PASSWORD);
+      await tablet.press("Enter");
+      await tablet.at("/buyer/profile");
+    }),
+
+    step("a forgotten password: a code, a new one, and everybody else is out", async () => {
+      const page = await browser("laptop", "/login?next=%2Faccount");
+      await page.click("Forgot password?");
+      await page.see("Forgot your password?");
+      await page.fill("Email", `mistyped-${leo.email}`);
+      await page.click("Send code");
+      await page.see(`If mistyped-${leo.email} has a Liber account, a code is on its way.`);
+      await page.click("Use another address");
+      await page.see("Forgot your password?");
+      await page.fill("Email", leo.email);
+      await page.click("Send code");
+      await page.see(`If ${leo.email} has a Liber account, a code is on its way.`);
+      // Back from the mail through the page for logging in.
+      await page.go("/login", { status: 200 });
+      await page.click("Enter it");
+      await page.at("/forgot-password/verify");
+      await page.fill("8-digit code", await codeOf(leo.email, "recovery_token"));
+      await page.see("Choose a new password");
+      await page.fill("New password", randomUUID());
+      await page.press("Enter");
+      await page.see("Your new password is saved.");
+      await page.at("/account"); // where they were going
+      await request(leo, "/account", { expect: 307 });
+    }),
+
+    step("a page for another account of the same person", async () => {
+      const page = await browser("shared", "/login?next=%2Fseller%2Fproperties");
+      await logIn(page, tom.email);
+      await page.see("Your account is for buying.");
+      await page.click("Use another account");
+      await page.at("/login?next=%2Fseller%2Fproperties");
+      await logIn(page, sam.email);
+      await page.at("/seller/properties");
+    }),
+
+    step("a link to a place on a page arrives there, and Back leads to where somebody was", async () => {
+      const [page, guest] = [await open(rosa, "/how-it-works"), await browser("reader", "/how-it-works")];
+      /** Waits until this place of the page stands so far from the top of the window. */
+      const stands = async (when, who, place, isRight) => {
+        const where = () => who.evaluate(`Math.round(document.getElementById("${place}")?.getBoundingClientRect().top ?? NaN)`);
+        for (let tries = 0; !isRight(await where()); tries += 1) {
+          assert(tries < 100, `${when}, "${place}" is ${await where()} px from the top of ${await who.url()}.`);
+          await sleep(80);
+        }
+        return where();
+      };
+      const onTop = (pixels) => pixels >= 0 && pixels < 100;
+      // So low that a page can be scrolled even while it loads, as on a phone on its side. Then as a notice in the bell does.
+      await page.size(1440, 420);
+      await page.evaluate("scrollTo(0, 300); next.router.push('/buyer/badges#photo-id')");
+      await stands("After a notice", page, "photo-id", onTop);
+
+      // A link inside the page is the browser's own, and Next.js knows nothing of it. Both ways on stand further down.
+      await guest.click("I'm buying");
+      await stands("After the link", guest, "buyers", onTop);
+      await guest.click("Add your home");
+      await guest.see("How will you use Liber?");
+      const further = (pixels) => pixels < -200;
+      const left = await stands("Behind the form", guest, "buyers", further);
+      await guest.press("Escape");
+      await guest.gone("How will you use Liber?");
+      await stands("Behind the closed form", guest, "buyers", (pixels) => Math.abs(pixels - left) <= 2);
+      await guest.click("Look around the map");
+      await guest.at("/");
+      await guest.evaluate("history.back(); void 0");
+      await stands("Back from the map", guest, "buyers", further);
+    }),
+
+    step("guessing: the same words for every address, and then a pause", async () => {
+      const said = await Promise.all([ann.email, email("nobody")].map(async (who, index) => {
+        const page = await browser(`guesser-${index}`, "/login");
+        const words = [];
+        // The sixth try has to wait, or a later one: another script may empty the counters in between.
+        while (words.length < 15 && !words.at(-1)?.includes("Too many tries.")) {
+          await logIn(page, who, `Guess ${words.length}`);
+          await page.see("Wrong email or password\\.|Too many tries\\. Wait", { pattern: true });
+          words.push((await page.evaluate(`document.querySelector("main").innerText`)).replace(/\d+ (second|minute)s?/, "a while"));
+        }
+        assert(words.length > 5 && words.length < 15, `The pause comes after ${words.length} tries.`);
+        return [...new Set(words)];
+      }));
+      assert.deepEqual(said[0], said[1], "The answers tell which address has an account.");
+    }),
+  ]);
+
+  await step("the account: name, address, other devices", async () => {
+    // As from an email about something new: "Email settings".
+    const [desk, other] = [await open(ann, "/account"), await browser("other", "/account#notifications")];
+    const next = email("ann-new");
+    // All windows of a walk share one network address, so the guesses above count here, too.
+    await db.query("DELETE FROM app_private.rate_limit_buckets WHERE namespace LIKE '%login%'");
+    await logIn(other, ann.email);
+    await other.at("/account");
+    assert.equal(await other.evaluate("location.hash"), "#notifications", "Logging in has lost the place on the page.");
+    await desk.click("Change name");
+    await desk.fill("Full name", "Anne-Marie O'Neil");
+    await desk.see("Others see Anne-Marie O.");
+    await desk.click("Save");
+    await desk.gone("Your name");
+    await desk.click("Change email");
+    await desk.fill("New email", next);
+    await desk.fill("Your password", PASSWORD);
+    await desk.click("Send codes");
+    await desk.see(`Code sent to ${next}`);
+    await desk.fill(`Code sent to ${next}`, await codeOf(next, "email_change_token_new"));
+    await desk.click("Confirm");
+    await desk.see(`Your email is now ${next}.`);
+    assert.equal((await account(next)).name, "Anne-Marie O'Neil");
+    await desk.go("/account");
+    await desk.click("Log out there");
+    await desk.see("Logged out everywhere else.");
+    await other.go("/account");
+    await other.at(/^\/login\?.*next=%2Faccount$/);
+  });
+
+  await step("logging out leaves nothing behind", async () => {
+    const page = await open(ann, "/account", { width: 375 });
+    await page.evaluate(`localStorage.setItem("walk", "1"); sessionStorage.setItem("walk", "1")`);
+    await page.click("Account menu");
+    await page.click("css=form[action='/logout'] button");
+    await page.see("You're logged out.");
+    assert.equal(await page.evaluate(`localStorage.getItem("walk") ?? sessionStorage.getItem("walk")`), null, "Something of theirs is still in the browser.");
+    await page.go("/account");
+    await page.at("/login?next=%2Faccount");
+  });
+
+  await step("other sites: no login, no logout, no way out of Liber", async () => {
+    const plain = await formOn("/login", { email: maya.email, password: PASSWORD });
+    const session = ({ headers }) => headers.getSetCookie().some((cookie) => /^sb-.*auth-token/.test(cookie));
+    assert(session(await request(null, "/login", { expect: 303, form: plain })), "The form does nothing before its scripts have loaded.");
+    assert(!session(await request(null, "/login", { expect: [403, 500], form: plain, origin: "https://evil.example" })), "Another site can log somebody in.");
+    await request(maya, "/logout", { expect: 403, form: new FormData(), origin: "https://evil.example" });
+    for (const next of ["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "javascript:alert(1)"]) {
+      for (const page of ["/login", "/signup"]) await leadsTo(maya, `${page}?next=${encodeURIComponent(next)}`, "/buyer/profile");
+      await leadsTo(null, `/auth/callback?code=stolen&next=${encodeURIComponent(next)}`, "/auth/confirm");
+    }
+  });
+
+  await step("every page for guests says what it is", async () => {
+    const heads = await Promise.all(["/how-it-works", "/login", "/signup", "/forgot-password"].map(async (page) => {
+      const { text } = await request(null, page);
+      assert(text.match(/<link rel="canonical" href="([^"]+)"/)?.[1].endsWith(page), `${page} names no address of its own.`);
+      return [text.match(/<title>(.+?) · Liber<\/title>/)?.[1], text.match(/<meta name="description" content="([^"]+)"/)?.[1]];
+    }));
+    for (const which of [0, 1]) assert.equal(new Set(heads.map((head) => head[which]).filter(Boolean)).size, heads.length, `Two pages share a title or a description: ${heads}`);
+  });
+
+  /** Where an address leads. A page that has begun to load says it in its markup, everything else in a header. */
+  async function leadsTo(who, from, to) {
+    const { headers, text } = await request(who, from, { expect: 307 });
+    const target = headers.get("location")?.replace(/^http:\/\/localhost:\d+/, "") ?? text.match(/NEXT_REDIRECT;\w+;([^;]+);/)?.[1];
+    assert.equal(target, to, `${from} leads somewhere else.`);
+  }
+
+  /** A form as the browser sends it before any script has loaded. */
+  async function formOn(page, fields) {
+    const { text } = await request(null, page);
+    const plain = (words) => words.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+    const form = new FormData();
+    for (const [, name, value = ""] of text.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?/g)) form.append(plain(name), plain(value));
+    for (const [name, value] of Object.entries(fields)) form.append(name, value);
+    return form;
+  }
+}

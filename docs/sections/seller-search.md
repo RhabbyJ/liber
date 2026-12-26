@@ -1,79 +1,91 @@
-# Section: Seller Search
+# Section: Search
 
-## Purpose
+At `/` sellers search buyers the way people elsewhere search homes: filters above, the map on the left, the list on the right.
+Everybody gets the same page and the same numbers. What differs is how much of a buyer it shows. The map itself is in
+`maps-geocoding.md`, places are in `areas.md`.
 
-Owns the core map-first seller workspace for finding matched buyers by geography, criteria, trust signals, buyer-demand pins, and synchronized buyer cards/list views.
+## Where things are
 
-## Main files
+- `packages/validators/src/search-query.ts`: the address of a search, read and written in this one place.
+- `server/search/demand.ts`: `searchDemand(viewer, query)`, the one search. `demand-query.ts` is its SQL, `match-sql.ts` holds the
+  rules of `lib/match.ts` for the database, `cards.ts` and `previews.ts` make the cards, `pins.ts` the numbers on the map.
+- `app/(map)/page.tsx` draws the first answer on the server. From then on `components/search/use-answers.ts` asks `/api/search`.
+- `components/search`: `search-page.tsx` puts everything together, `use-address.ts` moves the address, `toolbar.tsx` holds the
+  filters, `use-draft.ts` what is being typed in them, `results.tsx` the list. `<BuyerCard>` and `<SavedSearches>` are used by
+  other pages as well, and `price-bars.tsx`, the buyers at every price, also where a seller sets the price of a home.
+- `lib/search-facts.ts` decides what a search says about the home, `lib/search-words.ts` and `lib/search-text.ts` put it in words.
+- `server/search/saved-searches.ts`, `saved-actions.ts` and `jobs.ts`: saved searches and their alerts.
 
-- `apps/web/app/page.tsx` (the one map; `app/seller/search/page.tsx` only redirects here)
-- `apps/web/lib/demand-search-href.ts`
-- `apps/web/components/buyer-card.tsx`
-- `apps/web/components/public-buyer-preview-card.tsx`
-- `apps/web/components/search-filter-bar.tsx`
-- `apps/web/components/filter-popover.tsx`
-- `apps/web/components/search-view-toggle.tsx`
-- `apps/web/components/sort-select.tsx`
-- `apps/web/lib/listing-format.ts`
-- `apps/web/components/buyer-map.tsx`
-- `apps/web/components/interactive-buyer-map.tsx`
-- `apps/web/components/static-buyer-map.tsx`
-- `apps/web/server/contracts.ts`
-- `apps/web/server/buyer/read-models.ts`
-- `apps/web/lib/buyer-dtos.ts`
-- `apps/web/server/seller-search-query.ts`
-- `apps/web/server/buyer-preview.ts`
-- `apps/web/server/service-areas.ts`
+## Who sees what
 
-## Invariants
+- Approved sellers and admins get whole cards. Everybody else gets previews: first name and initial, places, a budget rounded to
+  $50,000, the wishes and the badges. No id, no picture, no note, nothing about paying or timing. A guest's card opens "Create
+  account", which leads back to this search. For a seller who waits it opens nothing, and a line above the list says when it will.
+- For previews the search itself counts with the rounded budget, in the filter, the curve and the order, and ignores the filters
+  for paying and timing. So no row of questions finds out more than the card says. Never add a filter for something it hides.
+- A buyer who cannot invite anybody reads one line over the list: what comes next for them (`nextForBuyer()` in
+  `server/invites/next.ts`), why sellers do not find them, or that homes come by invite.
+- Over the list stands what those who fit are like together, as Zillow says it over the homes of a town: the budget in the
+  middle, who can buy within three months, who is new this week (`crowd`). Only for five or more, and for previews without the
+  time, or two searches side by side would tell what a card hides.
+- Guests get the first 4 and no other pages. Signed-in people without approval page through all of them.
+- Nobody meets themselves, people they hid, or anybody on either side of a block.
+- A seller meets at most 500 different buyers a day (`shown.ts`), so nobody copies the directory. The list then ends with the last
+  of them and says so. Admins have no such limit.
 
-- One map at `/` serves every audience with the same location search, filters, sort and map/list layout. Full buyer cards, buyer-profile links and invites require approved seller access (or admin); everyone else gets `searchDemandPreviews`, which runs the same `querySellerSearchIds` filters/sort/blocks and returns only the preview projection (4 cards and no cursor for guests; paged for signed-in viewers, excluding their own profile).
-- Sellers whose access is `PENDING`, `REJECTED`, missing or `SUSPENDED` see that state in one notice under the filter bar and receive the preview projection.
-- Map URLs live at the root: filter, sort and location controls build them with `demandSearchHref`/`demandSearchPath`. Legacy `?area=` links resolve to a canonical `serviceArea` slug; invalid filter combinations reset to the market.
-- Each results page assigns photos with `distinctPropertyPhotos` so no photo repeats while a type has unused ones; map mini-cards use the same assignment.
-- The pre-approval list reuses `getPublicBuyerPreviews`; it must not call `searchBuyers`, serialize buyer routing IDs or identities, or render profile/contact/invite actions.
-- Approved sellers land on a split map and results list built from the same result set. Filters live in the search toolbar: popovers on desktop and one Filters sheet below 1100px. Below 1007px the map stays sticky above a sliding results sheet with a floating List/Map toggle.
-- Filter popovers and the sheet edit a local draft. Only Apply (or "Show matching buyers") pushes a new URL, which keeps `market`, `serviceArea`, and `sort` and drops the cursor.
-- List and map use the same `items` from one paginated query contract; neither consumer performs its own filtering or sorting.
-- Map pins show coarse budget labels for buyer demand signals, not seller listings, identities, or exact buyer locations.
-- Location filtering requires market + service-area routing keys; the selected polygon and buyer list use the same resolved UUID.
-- Seller search matches the buyer's one primary `SELECTED` UUID plus recursively reviewed `SEARCH_ROLLUP` descendants. It does not use ordinary legacy text/bbox fallback.
-- Free-text `area`, city/state, and coordinate/radius values are not search filters. Display labels must be loaded from the canonical `serviceArea` row.
-- Search submit flows may auto-apply only exact service-area resolutions, not single prefix suggestions.
-- Seller map pins use the selected DB service-area center; raw buyer coordinates are not a geography fallback.
-- Budget min/max filters match overlapping buyer budget ranges, not exact prices.
-- Property-fit filters (beds/baths/sqft/condition/amenities Pool/Parking/ADU/Yard/Garage) stay fit-and-trust oriented; no protected-class proxies.
-- Persisted filters and all four sorts execute in SQL before keyset pagination; do not reintroduce a fixed pre-filter cap or post-cap JavaScript matching.
-- Cursors are opaque, filter-bound, snapshot-bound, expire after 30 minutes, reject future snapshots, and are ordered by the SQL sort key plus buyer id. Filter, geography, and sort changes must clear the cursor. The snapshot excludes later inserts but is not a historical copy of profiles edited between page requests.
-- Badge eligibility and verification-based rankings use the current page request
-  time, shared with the seller DTO selection. The first-page snapshot controls
-  only the buyer creation cutoff; it never extends badge validity. Expiring
-  badges can change ordering between pages just like other mutable sort fields.
-- Guest homepage and signed-in seller previews may show only privacy-safe buyer cards; they are not full seller search.
-- Search should explain why a buyer matches where possible.
-- Search/profile-view usage consumes the shared database limiter and remains
-  auditable. Production fails closed when the limiter is unavailable.
-- A seller who also owns an active buyer profile may see that buyer demand in search; self-invite actions stay blocked elsewhere.
-- The seller's own active buyer demand remains in the shared list/map result;
-  its server-derived `canInvite` flag is false.
-- A blocked buyer/seller pair must not regain invite authority through search or
-  profile routes. The server returns `canInvite = false` or omits the result and
-  always rejects the invite with a generic unavailable response.
-- Search rows require an active owning User and use the dedicated seller-search
-  projection/DTO. Client map code receives only the approved canonical-area
-  `mapPoint` and a server-derived `canInvite` flag, never either party's Auth
-  UUID or raw buyer coordinates.
-- Seller search serializes active, unexpired badges only and never criteria or
-  canonical service-area IDs.
-- Validate the reserved `00020` indexes and final query plans against realistic
-  LA-scale data; the synthetic 25K CI plan is only a regression signal.
+## How it counts
 
-## Query contract
+- The filters describe the seller's home. A buyer fits when every wish they named is met; what the home does not say counts
+  against nobody. A close match misses exactly one wish by a little: `matchColumns` says how little, and the card by how much.
+- `?home=<id>` fills the filters from a home of one's own. A value given by hand wins, and "any" leaves one out of the comparison.
+  The home's own place is then the wish; `area` narrows further.
+- What a home of the chosen type does not have is not asked for: land has no bedrooms, a condo no lot. It leaves the address and
+  comes back with the type (`withChange`).
+- "Not invited yet" (`invited=no`) leaves out whom the seller has invited, however that went: with a home chosen for this home at its
+  present address, otherwise for any. Cards and order stay the same.
+- Los Angeles County as a place is the same as no place.
+- One of the chosen ways to pay is enough, but all chosen badges are needed, and one about money only counts up to the price its
+  paper covers. Who is flexible about the time is never too late.
+- The list shows who wants a place on the visible piece of the map (`total` of `all`). Pins depend neither on that nor on the
+  chosen place.
+- Everything is in the address. A part that makes no sense is left out and the page says so. Addresses of the old site are
+  translated by `lib/search-old-address.ts`.
+- "Active" orders by the day, as the cards say it, and then by what stands still. Otherwise whoever comes online while somebody
+  reads the first page would push others onto the second.
+- The same filters are the same saved search, whatever the order or the page (`searchKey`). New in it is who came in or changed
+  since it was last looked at, whom it did not find then and whom the seller never invited. Everybody it shows is written down
+  (`SavedSearchHit`), so the number on the list, the bell and the mail mean the same. The list of saved searches follows an alert
+  by itself, and whoever comes back from one of them sees that nothing is new in it any more.
+- An alert goes out daily from 8:00 in Los Angeles or at most every 15 minutes, and only when a buyer came whom none has told
+  about. Its number counts everybody who is new since the seller was there, because it takes the place of an unread older one.
+- A home that is ready has such a search from the moment of its approval (`watchHome`), daily, and never a second one: whoever has
+  switched it off is not told again after another approval.
+- The menu leads back to the search as it was left, without the piece of the map (`lib/last-search.ts`). It is kept in the browser for
+  one person and goes when somebody else, or nobody, is logged in.
 
-`searchBuyers` returns `{ items, pageInfo }`. `pageInfo` contains `hasMore`, `nextCursor`, `pageSize`, and `snapshotAt`. The seller API returns the same shape. Page size defaults to 24 and is capped at 100; clients follow `nextCursor` rather than constructing offsets.
+## Easy to get wrong
 
-## Agent notes
+- With a buyer open over the map this page stays mounted, and `useSearchParams()` gives the buyer's address. Read it only while the
+  path is `/`.
+- Next.js draws the old page inside its own `popstate` listener, before any of ours runs. What Back has to do is therefore worked out
+  while drawing (`turn` in `use-address.ts`: it closes what lies open over the page) or kept in the step of the history (the place
+  in the list, `use-list-scroll.ts`). Keep `...history.state` when you write there.
+- What is typed counts after a pause, or when its panel closes. That is when the mouse goes down, so the address has it before a link
+  is pressed. After Back it counts no more (`lib/use-later.ts`).
+- Back brings the page as it once came, so `first` may be old. `answers.ts` keeps the later answers, of one person only. Only the
+  newest counts, and a failed one leaves the last good list in place.
+- Somebody else can log in to this browser while the page is open. Every question to `/api/search` says whose page asks, and `ask()`
+  gives null when that is over, or when the account was approved since: `router.refresh()`, and nothing of the answer is shown.
+- The title says what is asked for now, the numbers what the last answer found. While the next one is on its way they stand dimmed
+  for less than a second and then make way; after a failure there are none (`current` and `fading` in `use-answers.ts`).
+- `canMeet()` in `match-sql.ts` says whom somebody can meet. Its buyers are those of the view `app_private.listed_buyers`, written
+  out for speed. Change both.
+- `lib/match.ts` and `match-sql.ts` have to say the same. A test compares them.
 
-The pre-approval seller list is another presentation of the same preview DTO, not an approved-search result. Default approved-seller UX should still lead with the map and keep actionable buyer cards close to it.
+## Speed
 
-Default UX should lead with the map and keep actionable buyer cards close to the map. The public homepage is a separate, limited map teaser (`apps/web/components/public-demand-map.tsx` + `apps/web/server/buyer-preview.ts`) with anonymized, unlabeled pins at approximate locations plus preview cards — do not expose full search, precise pins, or full buyer profiles before signup and approved seller access.
+`SEARCH_SPEED=1 npm run test:database -- server/search/speed` adds 25,000 buyers, takes them back, and fails when a search takes four
+times as long as usual. What is usual stands beside each case: at most 300 ms, and 420 for all homes of a seller with 50 of them. The
+first look at a saved search writes down everybody who fits, after the answer: 0.6 s when that is all 25,000, later 0.1 s.
+
+`npm run journey -- search` walks through all of it, `server/search/*.database.test.ts` hold the rules.

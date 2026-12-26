@@ -1,0 +1,31 @@
+.similar {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+}
+
+/* Two by two where each has room for its budget in one line, one below the other elsewhere. The column has no room for three. */
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+}
+
+.cards > li {
+  display: grid;
+  min-width: 0;
+}
+
+.all {
+  align-items: center;
+  display: inline-flex;
+  justify-self: start;
+  min-height: 44px;
+}
+
+/* A sheet of paper is about one buyer. */
+@media print {
+  :has(> .cards) {
+    display: none;
+  }
+}

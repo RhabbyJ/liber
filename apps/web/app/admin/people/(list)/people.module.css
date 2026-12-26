@@ -1,0 +1,92 @@
+.count {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+}
+
+.person {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.person > :global(.row-text) {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+/* On phones what follows the name stands under it. */
+.person > :is(.roles, .state) {
+  padding-left: 56px;
+}
+
+.person > :is(.roles, .state, .dates) {
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+.state {
+  flex: 1 1 100%;
+  order: 1;
+}
+
+.state:empty {
+  display: none;
+}
+
+.pages {
+  align-items: center;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr auto 1fr;
+  justify-items: start;
+}
+
+.pages > :last-child {
+  justify-self: end;
+}
+
+/* Two lines in every column: name and address, role and state, joined and last here. */
+@media (min-width: 768px) {
+  .person {
+    align-content: center;
+    display: grid;
+    gap: 2px 16px;
+    grid-template: 24px minmax(20px, auto) / auto minmax(0, 1.4fr) minmax(170px, 1fr) 140px;
+  }
+
+  .person > * {
+    grid-row: 1 / span 2;
+  }
+
+  .person > :is(.roles, .state) {
+    align-self: start;
+    grid-column: 3;
+    order: 0;
+    padding-left: 0;
+  }
+
+  .person > .roles {
+    grid-row: 1;
+  }
+
+  .person > .state {
+    grid-row: 2;
+  }
+
+  .dates {
+    align-self: start;
+    display: grid;
+    gap: 2px;
+    grid-column: 4;
+  }
+
+  .person > .roles,
+  .joined {
+    line-height: 1.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .joined {
+    display: none;
+  }
+}

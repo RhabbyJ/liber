@@ -1,0 +1,18 @@
+.notices {
+  margin-bottom: 24px;
+}
+
+.queue {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.more {
+  text-align: center;
+}
+
+.testing {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 16px;
+}

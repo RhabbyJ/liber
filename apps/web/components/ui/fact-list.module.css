@@ -1,0 +1,70 @@
+.list {
+  display: grid;
+  gap: 0 40px;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+/* A line stands between two facts, and before what comes after them, not at the end of a card. */
+.list:last-child {
+  clip-path: inset(0 0 1px);
+  margin-bottom: -12px;
+}
+
+.fact {
+  align-items: baseline;
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
+  padding: 12px 0;
+}
+
+.fact dt {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  gap: 10px;
+}
+
+.fact dt > span {
+  align-self: baseline;
+}
+
+.fact dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Every count has a bar in front. That of whoever comes first in a line lies outside and is cut off. */
+.counts {
+  clip-path: inset(0 0 0 4px);
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-left: -8px;
+}
+
+.counts > span {
+  background: linear-gradient(var(--line-control), var(--line-control)) 0 54% / 1px 0.85em no-repeat;
+  padding: 0 8px;
+}
+
+.counts b {
+  font-weight: 700;
+}
+
+/* Beside a price: the counts large, what they count below. */
+.stats {
+  color: var(--ink-soft);
+  display: flex;
+  gap: 8px 32px;
+  line-height: 1.375rem;
+}
+
+.stats b {
+  color: var(--ink);
+  display: block;
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  letter-spacing: var(--figures);
+  line-height: 2rem;
+}

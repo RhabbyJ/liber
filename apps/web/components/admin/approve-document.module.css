@@ -1,0 +1,10 @@
+.part {
+  align-content: start;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.part > :global(.field) {
+  max-width: 360px;
+}

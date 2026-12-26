@@ -1,0 +1,14 @@
+.at {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The arrow ends where the page ends. */
+.step:last-child {
+  margin-right: -10px;
+}
+
+.step[data-none] {
+  color: var(--line-control);
+  cursor: default;
+  pointer-events: none;
+}

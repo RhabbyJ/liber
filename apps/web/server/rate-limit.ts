@@ -1,66 +1,18 @@
 import { isIP } from "node:net";
 
-export type RateLimitResult = {
-  allowed: boolean;
-  limit: number;
-  retryAfterSeconds: number;
-};
-
-export type RateLimitStore = {
-  consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
-};
-
-export function clientIpFromRequest(request: Request) {
-  return clientIpFromHeaders(request.headers);
-}
-
+/** The visitor's address, only from Vercel's own headers: anybody can send the others. */
 export function clientIpFromHeaders(headers: Pick<Headers, "get">) {
-  // Vercel overwrites these headers. Direct/self-hosted requests have no trusted proxy contract.
   if (process.env.VERCEL !== "1") return "unknown-ip";
-  const value = (headers.get("x-vercel-forwarded-for")
-    ?? headers.get("x-forwarded-for")
-    ?? headers.get("x-real-ip"))?.trim();
+  const value = (headers.get("x-vercel-forwarded-for") ?? headers.get("x-forwarded-for") ?? headers.get("x-real-ip"))?.trim();
   if (!value || value.length > 45 || !isIP(value)) return "unknown-ip";
-  return isIP(value) === 6 ? new URL(`http://[${value}]`).hostname.slice(1, -1) : value;
+  return isIP(value) === 6 ? network(value) : value;
 }
 
-export const postgresRateLimitStore: RateLimitStore = {
-  async consume(key, limit, windowMs) {
-    const { prisma } = await import("@liber/db");
-    const rows = await prisma.$queryRaw<Array<{
-      allowed: boolean;
-      limit_value: number;
-      retry_after_seconds: number;
-    }>>`
-      SELECT *
-      FROM app_private.consume_rate_limit(${key}, ${limit}, ${windowMs})
-    `;
-    const row = rows[0];
-    if (!row) throw new Error("Rate limiter did not return a result.");
-    return {
-      allowed: row.allowed,
-      limit: Number(row.limit_value),
-      retryAfterSeconds: Number(row.retry_after_seconds),
-    };
-  },
-};
-
-export async function checkRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number,
-  store: RateLimitStore = postgresRateLimitStore,
-) {
-  return store.consume(key, limit, windowMs);
-}
-
-export async function assertRateLimit(
-  key: string,
-  limit: number,
-  windowMs: number,
-  store: RateLimitStore = postgresRateLimitStore,
-) {
-  const result = await checkRateLimit(key, limit, windowMs, store);
-  if (!result.allowed) throw new Error("Rate limit reached. Try again later.");
-  return result;
+/** A visitor has a whole /64 network of IPv6 addresses to themselves, so all of those count as one. */
+function network(address: string) {
+  const [start = [], end = []] = new URL(`http://[${address}]`).hostname.slice(1, -1).split("::").map((half) => half.split(":").filter(Boolean));
+  const groups = [...start, ...Array<string>(8 - start.length - end.length).fill("0"), ...end];
+  // An IPv4 address written as IPv6.
+  if (groups.slice(0, 6).join(":") === "0:0:0:0:0:ffff") return groups.slice(6).map((group) => Number.parseInt(group, 16)).flatMap((pair) => [pair >> 8, pair & 255]).join(".");
+  return `${groups.slice(0, 4).join(":")}::/64`;
 }

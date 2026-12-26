@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-export function requestOrigin(request: NextRequest) {
+function requestOrigin(request: NextRequest) {
   return forwardedOrigin(request) ?? new URL(request.url).origin;
 }
 

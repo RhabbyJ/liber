@@ -1,18 +1,13 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
-const databaseUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DIRECT_URL or DATABASE_URL is required.");
-}
-
 export default defineConfig({
   schema: "packages/db/prisma/schema.prisma",
   migrations: {
     path: "packages/db/prisma/migrations",
   },
+  // Making the client and checking the schema need no address. A command that does says so itself.
   datasource: {
-    url: databaseUrl,
+    url: process.env.DIRECT_URL || process.env.DATABASE_URL,
   },
 });

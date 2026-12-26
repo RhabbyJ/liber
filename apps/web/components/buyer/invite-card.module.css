@@ -1,0 +1,78 @@
+.title {
+  font-size: var(--text-lg);
+  line-height: 1.625rem;
+}
+
+.fit {
+  display: grid;
+  gap: 8px;
+}
+
+.fit > strong {
+  font-size: var(--text-lg);
+  line-height: 1.625rem;
+}
+
+.open {
+  display: grid;
+  gap: 4px;
+}
+
+.others {
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.others > ul {
+  display: grid;
+  gap: 12px;
+}
+
+/* The home and how it stands with it are one thing to press. */
+.others li {
+  display: grid;
+  justify-items: start;
+  position: relative;
+}
+
+.others a::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+/* The bar at the bottom of a phone. */
+.about {
+  display: grid;
+  min-width: 0;
+}
+
+.about > strong,
+.parts > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Fits 7 of 8 wishes, 1 not stated": without room for both parts, the second one goes as a whole. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  height: 20px;
+  overflow: hidden;
+}
+
+/* Sometimes there is nothing to press. */
+.action:empty {
+  display: none;
+}
+
+/* On phones the button is in that bar. */
+@media (max-width: 1007.98px) {
+  .action {
+    display: none;
+  }
+}

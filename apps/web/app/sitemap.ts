@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
 import { configuredSiteOrigin } from "../server/site-origin";
+import { testingMode } from "../server/testing-mode";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
-
-/** Public pages only; buyer profiles are never crawlable pages (V1 public preview rules). */
+/** The pages for guests. Nothing about a person or a home is ever listed. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = configuredSiteOrigin();
-  if (!origin) return [];
-  return PUBLIC_PATHS.map((path) => ({ url: new URL(path, origin).toString() }));
+  if (!origin || testingMode()) return [];
+  return ["/", "/how-it-works", "/signup", "/login"].map((path) => ({ url: `${origin}${path}` }));
 }

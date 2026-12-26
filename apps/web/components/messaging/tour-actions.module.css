@@ -1,0 +1,90 @@
+/* One below the other in a card, next to each other where there is room. There are never more than three. */
+.times {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(256px, (100% - 16px) / 3)), 1fr));
+}
+
+.time {
+  align-content: center;
+  display: grid;
+  gap: 0;
+  justify-items: start;
+  padding-block: 8px;
+  text-align: left;
+  white-space: normal;
+}
+
+.times button.time {
+  height: 100%;
+}
+
+/* The spinner of a pressed one. */
+.times button.time::before {
+  place-self: center;
+}
+
+.time small {
+  color: var(--ink-meta);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1rem;
+}
+
+.time small[data-tone="wait"] {
+  color: var(--wait);
+}
+
+/* Times nobody can choose here: the reader's own, or while the conversation is on hold. */
+.times li.time {
+  padding: 0;
+}
+
+.time[data-past] {
+  color: var(--ink-meta);
+  text-decoration: line-through;
+}
+
+/* Easy to hit, and still as close to what stands around them as any other line. */
+.links {
+  --target: 32px;
+
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-block: calc((24px - var(--target)) / 2);
+}
+
+.pair {
+  display: inline-flex;
+  gap: 20px;
+}
+
+.links :global(.link) {
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  min-height: var(--target);
+}
+
+.links :global(.link):global([data-quiet]) {
+  color: var(--ink-soft);
+}
+
+@media (pointer: coarse) {
+  .links {
+    --target: 44px;
+  }
+}
+
+/* On paper nothing can be pressed, and buttons do not print. The times that stand in them do. */
+@media print {
+  .links {
+    display: none;
+  }
+
+  .times li[data-time]::before {
+    content: attr(data-time);
+  }
+}

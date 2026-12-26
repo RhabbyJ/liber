@@ -1,0 +1,54 @@
+.map {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* In the shape of the picture, so that nothing of it is cut off, and there before it is loaded. */
+.picture {
+  aspect-ratio: 5 / 2;
+  background: var(--surface-muted);
+  border-radius: var(--r-lg);
+  display: block;
+  overflow: hidden;
+  width: 100%;
+}
+
+.picture:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.picture img {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.link {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  justify-self: start;
+}
+
+@media (max-width: 639px) {
+  .picture {
+    aspect-ratio: 3 / 2;
+  }
+}
+
+/* Whichever of the two pictures the browser has, whole: it also says whose map this is. */
+@media print {
+  .picture {
+    aspect-ratio: auto;
+    max-width: 560px;
+  }
+
+  .picture img {
+    height: auto;
+  }
+
+  .link {
+    display: none;
+  }
+}

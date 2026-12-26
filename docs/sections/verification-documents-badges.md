@@ -1,66 +1,69 @@
-# Section: Verification Documents and Badges
+# Section: Documents, verified homes and badges
 
-## Purpose
+What people send to prove something, who may open it, and what an admin's yes gives them. Sending is in `server/uploads`, the
+buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the desk around it in `admin-ops.md`.
 
-Owns buyer verification evidence, seller ownership evidence, private document storage, admin document review, and trust badge integrity.
+## Where things are
 
-## Main files
+- `packages/validators/src/admin-rules.ts`: `BUYER_DOCUMENTS` says which document proves which badge and for how long,
+  `HOME_DOCUMENTS` what a home needs. No other place decides that.
+- `server/verification/homes.ts`, `badges.ts`: the decisions. `home-case.ts`, `document-case.ts`: what an admin sees before one.
+  `review-time.ts`: how long the last ones took, as a sentence for whoever has just sent something.
+- `server/verification/jobs.ts`: ends badges, reminds buyers, tidies what nobody could decide, and clears up after testing mode.
+- `server/verification/document-access.ts`: whether private documents can be sent, opened and decided at all right now.
+- `app/api/documents/[documentId]/route.ts`: the only way to open one. `components/admin/paper-view.tsx` shows it in the page.
+- `server/verification/test-homes.ts`: homes that testing mode opens without a check.
 
-- `apps/web/app/buyer/badges/page.tsx`
-- `apps/web/app/admin/documents/page.tsx`
-- `apps/web/app/admin/badges/page.tsx`
-- `apps/web/components/badge-pill.tsx`
-- `apps/web/components/direct-upload-field.tsx` and `apps/web/lib/direct-upload.ts`
-- `apps/web/components/buyer-verification-documents.tsx`
-- `apps/web/components/admin-badge-review-form.tsx`
-- `apps/web/server/verification/buyer-documents.ts` and `badge-review.ts`
-- `apps/web/server/domain/document-review.ts` and `apps/web/server/domain/badges.ts` (exported through the `apps/web/server/contracts.ts` barrel)
-- `apps/web/server/ownership-evidence.ts`
-- `packages/db/prisma/schema.prisma`
-- `packages/db/prisma/migrations/**`
+## Opening a document
 
-## Invariants
+- Only its owner and admins can. Everybody else gets the 404 of an unknown one, and so does an admin once the owner took it back.
+- The bytes come through the route. No link into the storage ever reaches a browser.
+- Each time an admin opens one, that is written down and shows in the history under "Documents opened". So the documents of a
+  decided case stay shut until somebody asks for them.
+- A document is shown inside the page only when the file itself is a PDF or a picture, never because of its name.
 
-- Verification documents are private and immutable evidence.
-- Owners must not overwrite/delete verification document objects.
-- Browser-callable upload actions must return document IDs/status, not raw private storage paths.
-- Browser uploads use signed direct-to-Storage upload sessions followed by server finalization; Server Actions never carry file bodies.
-- Cleanup atomically marks an expired eligible upload session `EXPIRED` before deleting its Storage object. Competing finalization is resolved by the session row lock; `FINALIZED` sessions cannot be deleted by cleanup or regressed by stale expiry/rejection. Failed Storage deletion leaves the session `EXPIRED` for retry.
-- Buyer file selection waits for **Submit for review**. Retry reuses the authorized upload session and completed Storage upload; success requires server finalization. An expired session can be reset by choosing the file again. Seller uploads retain automatic submission on selection.
-- Buyers see their latest 50 submitted verification documents with review status and rejection feedback. The server scopes this metadata to the current buyer and exposes no Storage paths or file URLs.
-- Seller ownership evidence remains `DocumentType.OWNERSHIP`; use `OwnershipEvidenceKind` for government ID versus property address proof.
-- Seller ownership verification can be marked approved only after both required ownership evidence kinds are approved.
-- The explicitly enabled CEO preview has a separate, closed-cohort synthetic property test approval in `/admin/documents`. Its temporary invite-ready state is labeled **Test approval — ownership not verified** in property/invite/chat views, is bound to the current property identity, and permits invites only between the exact designated demo accounts. It does not write evidence, checklists, badges, or a `PropertyVerificationDecision`. Revocation restores the actual evidence state; genuine approval survives only if its current decision and both reviewed evidence records remain valid. See `server/synthetic-property-review.ts` for the cohort and audit actions.
-- Sensitive badges require approved evidence where supported.
-- Badge/evidence compatibility is centralized in `server/verification/evidence-rules.ts`; `OTHER` evidence never supports a financial badge.
-- Cash buyer is derived from cash purchase type and current verified-funds evidence. Earnest-money, completed-transaction, and non-contingent badges are disabled.
-- Pre-approval expires after 90 days.
-- Regranting funds/identity without an explicit expiry clears a previous expiry. The admin badge form only offers compatible approved evidence; expected validation, evidence, and rate-limit failures remain inline.
-- After an admin approves or rejects a document, `/admin/documents?reviewed=approved|rejected&subject=buyer|property` confirms the decision; an approved buyer document shows a **Grant badge** shortcut, since approval alone never grants a badge. Badge grants notify the buyer as `Badge added: <badge>`; rejected buyer documents notify `Verification document not accepted`.
-- Buyer document submission times display in the market time zone (America/Los_Angeles).
-- Badge grants/revokes and document reviews should be audited.
-- Buyer-facing verification copy may explain that approved badges help sellers identify verified buyers, but it must not imply guaranteed invites, financing, or closing.
+## Homes
 
-## Agent notes
+- A home is decided once for both papers, the photo ID and the bill or tax statement: the seller has to be who they say, and the
+  paper has to show this address and the same name.
+- A decision counts for the address as it was (`identityVersion`). After a change of the address the home is decided again, with
+  another bill. The photo ID goes along, as a copy when somebody has looked at it already (`keepPhotoId`).
+- A reason about one paper leaves the other one standing, so only one has to be sent again (`wrongPaper`). That also holds when an
+  approval is taken back or the reason is changed.
+- An address is verified once, on whichever account; the database has a unique key for it. While two wait, each case names the
+  other.
+- When an approval is taken back, the home's invites and chats go on hold until it is verified again.
 
-Confidential uploads/finalization, admin document review/listing and signing
-currently fail closed outside development/test or the explicitly configured
-controlled preview, pending real malware scanning. The UI disables file
-selection with a temporary-unavailability explanation. Vercel production cannot
-enable this path through stale preview flags.
+## Badges
 
-Admin pending documents are paged at 50 and have no eager signed URLs. The
-admin-only document access route signs one pending file for 60 seconds and
-audits access. Reviews conditionally transition only a still-pending document;
-concurrent reviewers cannot overwrite the winning decision.
+- Approving a document gives its badge in the same moment, and rejecting it later ends the badge: there is no badge without its
+  document.
+- A badge counts until the day its document says, which the admin copies from a pre-approval or a photo ID. Without one, and at
+  most, a pre-approval and proof of funds count 90 days and a photo ID a year, from the first approval.
+- A badge about money counts for homes up to the price its document is enough for (`coversBudget`), which the reviewer reads:
+  a lender's letter may name a loan, a statement a down payment. On a profile that is compared with the buyer's highest price,
+  beside a letter with the price of the letter. Above it the badge is simply not there, on cards, pages, in filters and their
+  numbers. `activeBadges()` asks for the price, so nobody forgets it. No seller ever learns the amount, or that a badge is
+  missing. A badge without an amount counts at every price.
+- "It was approved by mistake" is our mistake: the home or the document waits for a decision again as it is, and nobody sends
+  anything again (`isOurMistake`).
+- Only the newest document of a kind can wait or be approved. The badge of an older one counts until then, and is not ended "by
+  mistake": nobody would look at that document again (`canGoBack`).
+- A badge stops counting the minute it expires. The clock writes that down, and has reminded the buyer 14 and 3 days before.
+- A badge says what an admin has seen on paper. No text may promise financing, an invite or a sale because of it.
 
-Upload creation is capped at 8 KiB; finalization is limited to 60/minute/account.
-Signature inspection reads at most 16 bytes with a 5-second timeout and no
-redirects. It validates file type only. Finalization locks and rechecks current
-account status/role. Private response errors never expose provider diagnostics.
+## Testing mode
 
-Do not make verification files public for convenience. Use short-lived signed URLs for admin previews.
+- `testingMode()` is for the time in which only the team uses Liber. Then an admin can open a home for invites with "Test
+  approval", which says everywhere that ownership was not checked and never becomes a verification.
+- Once it is off, everything it gave away ends by itself within a minute (`clearTestApprovals()`, a job): test homes, test badges,
+  and sellers nobody has approved. What rests on them goes on hold and stays readable. Admins are different: `admin-ops.md`.
 
-Before public launch, complete the OPSWAT MetaDefender Cloud v4 paid private-processing integration described in `docs/engineering/UPLOAD_MALWARE_SCANNING.md`. Credentials are intentionally not present yet; do not fake scan success.
+## Easy to get wrong
 
-The enabled CEO demo can display an audit-backed `TEST_PRE_APPROVED` marker from Admin → Badges. Its label is **Test pre-approval — not verified**, with distinct information styling and automatic 24-hour expiry. It is not in supported evidence-backed badge types, is never granted through real badge controls, and cannot satisfy LOI financing or search verification requirements. Test and demo labels never trigger the public preview's verified indicator (`hasVerifiedPreviewBadge`). Revocation, expiry, malformed metadata, or disabling the existing demo gate hides it.
+- Files are not scanned for malware yet. That is why documents are closed on a public site: then nobody can send, open or approve
+  one, and the pages say so. Taking a badge or an approval back still works. `docs/product/production-decisions.md` has the plan.
+- End a badge before its document falls: otherwise the database ends it without a reason and nobody is told (`endNow`).
+- The day until which a badge counts is a day in Los Angeles; the database keeps UTC.
+
+`npm run journey -- admin` decides one of each kind, `server/verification/*.database.test.ts` hold the rules.

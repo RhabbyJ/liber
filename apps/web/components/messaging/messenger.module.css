@@ -1,0 +1,108 @@
+.messenger,
+.start {
+  background: var(--surface);
+  height: calc(100svh - var(--bar-h) - var(--tabbar-h));
+  height: calc(100dvh - var(--bar-h) - var(--tabbar-h));
+  overflow: hidden;
+}
+
+.messenger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.start,
+.start > :global(.stack) {
+  display: flex;
+  flex-direction: column;
+}
+
+.start {
+  overflow-y: auto;
+  padding-inline: var(--gutter);
+}
+
+.start h1 {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+  padding-block: 16px;
+}
+
+/* A note stands under the title, what there is to say in the middle of the rest. */
+.start > :global(.stack) {
+  flex: 1;
+}
+
+.start :global(.empty) {
+  margin-block: auto;
+}
+
+.list,
+.pane {
+  min-height: 0;
+  min-width: 0;
+}
+
+/* One at a time on a phone, also when it lies on its side. Both stay where they are, so the list is found again exactly as it was left. */
+@media (max-width: 767px), (max-width: 1007px) and (max-height: 500px) {
+  .list,
+  .pane {
+    grid-area: 1 / 1;
+  }
+
+  .messenger[data-open] .list,
+  .messenger:not([data-open]) .pane {
+    visibility: hidden;
+  }
+
+  /* Where the keyboard only covers the page instead of making it smaller (iOS), see useKeyboard. */
+  .messenger[data-keyboard] {
+    height: var(--visible-height);
+    inset: 0 env(safe-area-inset-right) auto env(safe-area-inset-left);
+    position: fixed;
+    transform: translateY(var(--visible-top));
+  }
+}
+
+@media (min-width: 1008px), (min-width: 768px) and (min-height: 501px) {
+  .messenger {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .list {
+    border-right: 1px solid var(--line);
+  }
+}
+
+@media (min-width: 1008px) {
+  .messenger {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1400px) {
+  .messenger {
+    grid-template-columns: 352px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1600px) {
+  .messenger {
+    grid-template-columns: 384px minmax(0, 1fr);
+  }
+}
+
+/* On paper: everything of the open chat that is loaded, or the list. */
+@media print {
+  .messenger {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .messenger[data-open] .list,
+  .messenger:not([data-open]) .pane {
+    display: none;
+  }
+}

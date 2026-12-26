@@ -1,0 +1,145 @@
+.panel {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  left: 0;
+  max-height: min(400px, var(--room, 400px));
+  outline: none;
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  width: 320px;
+  z-index: 3;
+}
+
+.head {
+  align-items: start;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex: none;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 12px 8px 12px 16px;
+}
+
+.head > div {
+  display: grid;
+  min-width: 0;
+}
+
+.head strong {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+}
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.body[aria-busy="true"] > ul {
+  opacity: 0.5;
+}
+
+.rows > li {
+  padding: 12px 16px;
+  position: relative;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+/* At once under a finger, and until the page is there. */
+.rows > li:has(a:active, [data-opening]) {
+  background: var(--surface-subtle);
+}
+
+/* As high as the rows that take its place, so the panel stays where it opened. */
+.waiting {
+  display: grid;
+  gap: 25px;
+  padding: 12px 16px;
+}
+
+.words {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+}
+
+.pages {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px 12px;
+}
+
+/* The whole foot is the button, so its words stand under the names. */
+.foot {
+  border-radius: 0;
+  border-width: 1px 0 0;
+  border-color: var(--line-soft);
+  flex: none;
+  justify-content: start;
+  min-height: 44px;
+  padding-inline: 16px;
+  width: 100%;
+}
+
+/* On a phone on its side there is no room for a list of its own between head and foot. */
+@container map (max-height: 239px) {
+  .panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body {
+    overflow: visible;
+  }
+}
+
+/* On phones: a sheet at the bottom of the map, which a finger pulls down again. */
+@container map (max-width: 519px) {
+  .panel {
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    bottom: 0;
+    max-height: 60%;
+    top: auto;
+    transform: none !important;
+    transition: translate var(--dur) var(--ease-out);
+    width: 100%;
+  }
+
+  .head {
+    padding-top: 20px;
+    position: relative;
+  }
+
+  .head::before {
+    background: var(--line);
+    border-radius: var(--r-pill);
+    content: "";
+    height: 4px;
+    left: 50%;
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    width: 36px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rows > li:has(a):hover {
+    background: var(--surface-subtle);
+  }
+}
+
+@media (forced-colors: active) {
+  .panel {
+    border: 1px solid CanvasText;
+  }
+}

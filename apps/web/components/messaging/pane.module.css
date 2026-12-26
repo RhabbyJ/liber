@@ -1,0 +1,94 @@
+.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+.chat {
+  container: chat / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.side {
+  display: none;
+}
+
+.message {
+  align-content: center;
+  display: grid;
+  height: 100%;
+}
+
+.loading {
+  align-content: end;
+  display: grid;
+  gap: 10px;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.loading > :nth-child(odd) {
+  justify-self: start;
+}
+
+.loading > :nth-child(even) {
+  justify-self: end;
+}
+
+/* As high as the head it stands for, which also has the next step in it on a phone. */
+.loadingHead {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  min-height: 61px;
+  padding: 0 4px;
+}
+
+@media (min-width: 1008px), (min-width: 768px) and (min-height: 501px) {
+  .loadingHead {
+    min-height: 65px;
+    padding: 0 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pane[data-chat] {
+    grid-template-columns: minmax(0, 1fr) 336px;
+  }
+
+  .side {
+    border-left: 1px solid var(--line);
+    display: block;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 28px 20px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .pane[data-chat] {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .side {
+    padding-inline: 24px;
+  }
+}
+
+@media print {
+  .pane,
+  .chat {
+    display: block;
+    height: auto;
+  }
+
+  .side {
+    display: none;
+  }
+}

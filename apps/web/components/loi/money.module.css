@@ -1,0 +1,82 @@
+.money {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.total {
+  font-size: var(--text-2xl);
+  letter-spacing: var(--figures);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 2rem;
+}
+
+.how > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: 600;
+  justify-content: space-between;
+  list-style: none;
+  min-height: 44px;
+}
+
+.how > summary::-webkit-details-marker {
+  display: none;
+}
+
+.how > summary > :global(.icon) {
+  color: var(--ink-soft);
+  transition: transform var(--dur) var(--ease);
+}
+
+.how[open] > summary > :global(.icon) {
+  transform: rotate(180deg);
+}
+
+.how > p {
+  margin-top: 8px;
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.lines > div {
+  align-items: baseline;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  line-height: 1.25rem;
+}
+
+.lines dt {
+  color: var(--ink-soft);
+  display: grid;
+  font-size: var(--text-sm);
+  gap: 2px;
+}
+
+.lines dd {
+  flex: none;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0;
+}
+
+.lines .rest :is(dt, dd) {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.own {
+  justify-self: start;
+  margin: -6px 0 -10px;
+  min-height: 44px;
+  text-align: left;
+}

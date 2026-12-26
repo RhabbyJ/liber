@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readBoundedFormData, readBoundedJson } from "./request-body";
+import { readBoundedJson } from "./request-body";
 
 function jsonRequest(body: BodyInit, headers: Record<string, string> = {}) {
   return new Request("https://liber.test/api/test", {
@@ -50,23 +50,5 @@ describe("bounded request parsing", () => {
 
   it("accepts a JSON application subtype", async () => {
     await expect(readBoundedJson(jsonRequest("{}", { "content-type": "application/problem+json; charset=utf-8" }), 16)).resolves.toEqual({});
-  });
-
-  it("parses bounded native HTML login forms", async () => {
-    const request = new Request("https://liber.test/login", {
-      body: new URLSearchParams({ email: "buyer@example.test", password: "private test password" }), method: "POST",
-    });
-    const form = await readBoundedFormData(request, 1024);
-    expect(form.get("email")).toBe("buyer@example.test");
-    expect(form.get("password")).toBe("private test password");
-  });
-
-  it("accepts multipart text fields but rejects uploaded login files", async () => {
-    const form = new FormData();
-    form.set("email", "buyer@example.test");
-    const request = () => new Request("https://liber.test/login", { body: form, method: "POST" });
-    expect((await readBoundedFormData(request(), 2048)).get("email")).toBe("buyer@example.test");
-    form.set("password", new Blob(["private"]), "secret.txt");
-    await expect(readBoundedFormData(request(), 2048)).rejects.toMatchObject({ status: 400 });
   });
 });

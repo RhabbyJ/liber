@@ -71,5 +71,8 @@ function guardRelease(client: pg.PoolClient) {
 }
 
 export function createDatabasePool(env: DatabaseEnvironment = process.env) {
-  return new TransactionSafePool(databasePoolConfig(env));
+  const pool = new TransactionSafePool(databasePoolConfig(env));
+  // Every copy of the client (see client.ts) listens for errors on this one pool, and in development each edit adds a copy.
+  pool.setMaxListeners(0);
+  return pool;
 }

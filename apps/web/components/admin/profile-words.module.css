@@ -1,0 +1,52 @@
+.text {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.changes {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.changes > div {
+  display: grid;
+  gap: 8px 24px;
+  padding: 16px;
+}
+
+.changes > div + div {
+  border-top: 1px solid var(--line-soft);
+}
+
+.changes h3 {
+  font-size: var(--text-md);
+  line-height: 1.5rem;
+}
+
+.changes dl {
+  display: grid;
+  gap: 12px 24px;
+}
+
+.changes dt {
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+.changes dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.before {
+  color: var(--ink-soft);
+}
+
+/* Beside each other, so that two texts can be compared line by line. */
+@media (min-width: 640px) {
+  .changes dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

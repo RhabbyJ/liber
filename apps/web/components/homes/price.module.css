@@ -1,0 +1,90 @@
+.shared {
+  color: var(--ink-soft);
+  margin-top: -16px;
+}
+
+/* The box and what it does stand beside the bars, on a phone above them. */
+.asking {
+  align-items: start;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* As wide as a price. */
+.box {
+  max-width: 320px;
+}
+
+.said {
+  font-variant-numeric: tabular-nums;
+}
+
+.said strong,
+.highest strong {
+  color: var(--ink);
+}
+
+.said a strong {
+  color: inherit;
+}
+
+.highest {
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+  margin-bottom: 8px;
+}
+
+/* Nobody at any price. */
+.demand:empty {
+  display: none;
+}
+
+/* The bars are nearly always here before a grey box would be more than a flash. Their place is kept from the start. */
+.coming {
+  animation: coming 0s 500ms backwards;
+}
+
+@keyframes coming {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 479px) {
+  .box {
+    max-width: none;
+  }
+}
+
+@media (max-width: 639px) {
+  /* The line below the box has its place before there is a price, so the bars stay under the finger that presses one. */
+  .asking:has(> .demand:not(:empty)) > :global(.field) {
+    align-content: start;
+    min-height: 96px;
+  }
+}
+
+@media (min-width: 640px) {
+  .asking:has(> .demand:not(:empty)) {
+    gap: 40px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+}
+
+/* Whoever scrolls past with a finger on the rail changes nothing: only the handle takes hold, and a tap goes to the bars. */
+@media (pointer: coarse) {
+  .demand :global(.slider) {
+    pointer-events: none;
+  }
+
+  .demand input[type="range"]::-webkit-slider-thumb {
+    pointer-events: auto;
+  }
+
+  .demand input[type="range"]::-moz-range-thumb {
+    pointer-events: auto;
+  }
+}

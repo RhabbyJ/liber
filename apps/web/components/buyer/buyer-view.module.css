@@ -1,0 +1,184 @@
+/* Also in a narrow preview beside a form, so its own width counts and not the one of the window. */
+.top {
+  container-type: inline-size;
+  display: grid;
+  gap: 20px;
+}
+
+/* What a buyer said, and at the right the way to change it. */
+.line {
+  align-items: baseline;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+/* The same, with the way to change it right behind it. */
+.beside {
+  align-items: baseline;
+  display: flex;
+  gap: 16px;
+}
+
+/* The budget and below it what for, and the counts at the right, like the price of a home on Zillow. */
+.wants {
+  align-items: start;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  justify-content: space-between;
+  padding-top: 20px;
+}
+
+.budget {
+  font-size: var(--text-3xl);
+  font-weight: 750;
+  letter-spacing: var(--figures);
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.want {
+  color: var(--ink-soft);
+  display: flex;
+  gap: 8px;
+  line-height: 1.625rem;
+}
+
+.want svg {
+  color: var(--ink-meta);
+  flex: none;
+  margin-top: 4px;
+}
+
+.person {
+  align-items: center;
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.who strong {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.75rem;
+}
+
+.who > div {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.badges {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+}
+
+.who strong {
+  overflow-wrap: anywhere;
+}
+
+.title {
+  overflow-wrap: anywhere;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.group {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+/* Three facts with long values: one below the other, like the comparison with a home. */
+.paying > dl {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What a home has to have, as short as a shopping list. */
+.features {
+  display: grid;
+  gap: 8px 40px;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+
+.features li {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.features[data-tone="nice"] svg {
+  color: var(--ink-meta);
+}
+
+.checks {
+  display: grid;
+  gap: 16px;
+}
+
+.checks li {
+  align-items: start;
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.checks svg {
+  color: var(--ink-meta);
+  margin-top: 2px;
+}
+
+.checks strong {
+  font-weight: 600;
+}
+
+.checks p {
+  color: var(--ink-soft);
+  grid-column: 2;
+}
+
+.words {
+  max-width: 68ch;
+  white-space: pre-line;
+}
+
+/* Trust stands where the eye is already: at the right of the name. */
+@container (min-width: 600px) {
+  .person:has(.badges) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .badges {
+    grid-column: 3;
+    margin-top: 0;
+  }
+
+  .badges > :global(.cluster) {
+    align-items: end;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@container (max-width: 479.98px) {
+  .budget {
+    font-size: 1.625rem;
+  }
+
+  /* So that "$900,000 to $1,250,000" stays in one line beside the way to change it. */
+  .budget:not(:last-child) {
+    font-size: 1.375rem;
+  }
+}

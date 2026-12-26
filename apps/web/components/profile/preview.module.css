@@ -1,0 +1,26 @@
+.beside {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+/* A page inside the page: it scrolls by itself, and with the words under it everything fits the window. */
+.page {
+  margin: -4px -8px;
+  max-height: calc(100svh - 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 8px; /* for the shadows of its cards */
+}
+
+:global(.dialog) .page {
+  margin: 0;
+  max-height: none;
+  padding: 0;
+  scroll-margin-bottom: 20px;
+}

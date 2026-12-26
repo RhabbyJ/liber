@@ -1,0 +1,53 @@
+.details {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.person {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.person h2 {
+  font-size: var(--text-lg);
+  line-height: 1.625rem;
+  margin-top: 8px;
+}
+
+.section {
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-top: 20px;
+}
+
+.section h3 {
+  font-size: var(--text-md);
+}
+
+.head {
+  width: 100%;
+}
+
+.head :global(.link) {
+  font-size: var(--text-sm);
+  margin-block: -12px;
+  padding-block: 12px;
+}
+
+.home {
+  border-radius: var(--r-md);
+  width: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

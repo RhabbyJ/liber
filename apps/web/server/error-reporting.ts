@@ -58,7 +58,9 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
   const nextjs = event.contexts?.nextjs;
   if (nextjs && typeof nextjs.request_path === "string") nextjs.request_path = withoutQuery(nextjs.request_path);
   for (const exception of event.exception?.values ?? []) {
-    if (exception.value) exception.value = redactErrorMessage(exception.value);
+    // This one repeats the question with everything somebody typed. The log leaves it out as well.
+    if (exception.type === "PrismaClientValidationError") exception.value = "Prisma rejected the query arguments.";
+    else if (exception.value) exception.value = redactErrorMessage(exception.value);
     for (const frame of exception.stacktrace?.frames ?? []) delete frame.vars;
   }
   for (const thread of event.threads?.values ?? []) {

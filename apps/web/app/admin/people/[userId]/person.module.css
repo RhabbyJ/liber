@@ -1,0 +1,67 @@
+.notices {
+  margin-bottom: 24px;
+}
+
+.home {
+  justify-content: space-between;
+}
+
+@media (max-width: 479px) {
+  .home {
+    align-items: start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Under the words, not under the picture. */
+  .home > :global(.status) {
+    padding-left: 86px;
+  }
+}
+
+/* On a phone what it is stands above, how it stands and the way to end it below. */
+@media (max-width: 639px) {
+  .deal {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .deal > :global(.row-text) {
+    flex-basis: 100%;
+  }
+
+  .deal > :global(.status) {
+    margin-right: auto;
+  }
+}
+
+/* As high as a heading with a button beside it, so both columns begin on one line. */
+.account h2,
+.parts h2 {
+  line-height: 2.25rem;
+}
+
+.account dl {
+  display: grid;
+}
+
+.account dl > div {
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.account dl > div:first-child {
+  padding-top: 0;
+}
+
+.account dt {
+  color: var(--ink-soft);
+}
+
+.account dd {
+  font-weight: 600;
+  text-align: right;
+}

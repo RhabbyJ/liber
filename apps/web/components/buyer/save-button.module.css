@@ -1,0 +1,58 @@
+.save svg {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.save[aria-pressed="true"] path {
+  fill: var(--green);
+}
+
+/* The heart answers the press before the server does. */
+.save:active svg {
+  transform: scale(0.8);
+}
+
+.save[data-beat]:not(:active) svg {
+  animation: beat var(--dur-slow) var(--ease-out);
+}
+
+.labelled {
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  gap: 6px;
+  padding: 0 10px;
+  width: auto;
+}
+
+/* As wide as the longer word, so nothing beside it moves. */
+.word {
+  text-align: left;
+}
+
+.word::after {
+  content: "Saved";
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
+@keyframes beat {
+  40% { transform: scale(1.25); }
+}
+
+@media (max-width: 639px) {
+  .labelled {
+    border-radius: 50%;
+    padding: 0;
+    width: 40px;
+  }
+
+  .word {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+}

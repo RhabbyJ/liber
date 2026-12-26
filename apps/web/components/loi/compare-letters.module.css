@@ -1,0 +1,263 @@
+/* One column per letter. On phones the name of a row stands above it, so that two letters fit side by side. */
+.compare {
+  --least: 148px;
+  --columns: repeat(var(--letters), minmax(var(--least), 1fr));
+
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A card like every other list. Positioned, so that hidden words inside cannot widen the page. */
+.box {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow-x: auto;
+  position: relative;
+  scrollbar-width: thin;
+}
+
+.box :is(table, thead, tbody) {
+  display: block;
+}
+
+.box tr {
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: var(--columns);
+  min-width: calc(var(--letters) * var(--least));
+  padding: 12px 0;
+}
+
+.box thead tr {
+  border-bottom-color: var(--line);
+}
+
+.box tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.box :is(th, td) {
+  min-width: 0;
+  padding: 0 16px 0 0;
+  text-align: left;
+}
+
+.corner {
+  display: none;
+}
+
+.head {
+  align-items: start;
+  display: flex;
+  flex-direction: column;
+  font-weight: 400;
+  gap: 8px;
+}
+
+/* The buttons of all letters stand on one line. */
+.head > :global(.button) {
+  margin-top: auto;
+}
+
+.who {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 10px;
+  line-height: 1.25rem;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.standing {
+  display: grid;
+  justify-items: start;
+}
+
+/* Longer words take two lines here. The dot belongs to the first. */
+.standing > :global(.status) {
+  align-items: start;
+  white-space: normal;
+}
+
+.standing > :global(.status)::before {
+  margin-top: 6px;
+}
+
+.box tbody th {
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  grid-column: 1 / -1;
+  line-height: 1.25rem;
+  padding-bottom: 4px;
+}
+
+/* Stays in view while the letters move sideways under it. */
+.box tbody th > span {
+  display: inline-block;
+  left: 0;
+  position: sticky;
+}
+
+.box td {
+  align-content: start;
+  display: grid;
+  font-weight: 600;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* A condition can be as long as people like. The letter has all of it. */
+.box td > span:first-child {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.box td > :global(.meta) {
+  font-weight: 400;
+}
+
+.box tr[data-strong] td > span:first-child {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+
+/* Nothing to decide by. */
+.box tr[data-same] td > span:first-child {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* Phones: what moves sideways goes to the edge of the screen. */
+@media (max-width: 767.98px) {
+  .box {
+    border-radius: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+}
+
+@media (min-width: 768px) {
+  /* Three letters fit on a tablet, four on a small laptop. */
+  .compare {
+    --label: 172px;
+    --least: 176px;
+    --columns: var(--label) repeat(var(--letters), minmax(var(--least), 1fr));
+  }
+
+  .box tr {
+    min-width: calc(var(--label) + var(--letters) * var(--least));
+    padding: 0;
+  }
+
+  .box :is(th, td) {
+    padding: 14px 24px 14px 0;
+  }
+
+  .box thead :is(th, td) {
+    padding-top: 20px;
+  }
+
+  .corner {
+    display: block;
+  }
+
+  .box tbody th {
+    font-size: var(--text-md);
+    grid-column: auto;
+    line-height: 1.5rem;
+    padding-bottom: 14px;
+  }
+
+  .box :is(tbody th, .corner) {
+    background: var(--surface);
+    left: 0;
+    padding-left: 24px;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .box tr[data-strong] th {
+    padding-top: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .compare {
+    --label: 208px;
+    --least: 200px;
+  }
+}
+
+/* Paper cannot scroll: all letters share the width of the sheet, and what does not fit any more goes to the next one. */
+@media print {
+  .compare {
+    --least: 0px;
+
+    display: block;
+  }
+
+  .box {
+    overflow: visible;
+  }
+
+  /* The names stand on top of every sheet. */
+  .box table {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .box thead {
+    display: table-header-group;
+  }
+
+  .box tbody {
+    display: table-row-group;
+  }
+
+  .box :is(tbody th, .corner) {
+    background: none;
+  }
+
+  .compare > p {
+    margin-top: 8px;
+  }
+
+  .box tr {
+    break-inside: avoid;
+  }
+
+  .box :is(th, td) {
+    padding-right: 12px;
+  }
+
+  .who,
+  .box :is(tbody th, td),
+  .box tr[data-strong] td > span:first-child {
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+  }
+
+  /* Eight letters fit across a sheet, but only just. */
+  .who > :global(.avatar),
+  .box td svg {
+    display: none;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,31 @@
+.text {
+  line-height: 1.625rem;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.text[data-short] {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.more {
+  min-height: 44px;
+}
+
+/* On paper there is nothing to press. */
+@media print {
+  .text[data-short] {
+    display: block;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+
+  .more {
+    display: none;
+  }
+}

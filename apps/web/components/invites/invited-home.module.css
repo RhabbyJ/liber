@@ -1,0 +1,139 @@
+/* One column where there is little room, also in a dialog on a wide screen; with room, `aside` stands beside the text. */
+.room {
+  container-type: inline-size;
+}
+
+.home {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.head {
+  gap: 8px;
+}
+
+/* The price and the address, and the counts at the right, like the top of a listing on Zillow. */
+.first {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  justify-content: space-between;
+}
+
+.price {
+  font-size: var(--text-3xl);
+  font-weight: 750;
+  letter-spacing: var(--figures);
+  line-height: 2.5rem;
+}
+
+.address {
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.jump {
+  margin-top: 8px;
+}
+
+.jump > a {
+  position: relative;
+}
+
+/* Alone in its line, so a thumb gets more than the letters. */
+.jump > a::after {
+  content: "";
+  inset: -11px -8px;
+  position: absolute;
+}
+
+.body {
+  min-width: 0;
+}
+
+.features {
+  display: grid;
+  gap: 8px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.features li {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.features svg {
+  flex: none;
+}
+
+@container (min-width: 900px) {
+  .home[data-aside] {
+    column-gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 368px;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .home[data-aside] > * {
+    grid-column: 1;
+  }
+
+  .home[data-aside] > .gallery:not([data-single]) {
+    grid-column: 1 / -1;
+  }
+
+  .home[data-aside] > .aside {
+    align-self: start;
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    top: min(var(--above, 0px) + 24px, 100dvh - var(--height, 0px) - 24px);
+  }
+
+  .home[data-aside] > .gallery:not([data-single]) ~ .aside {
+    grid-row: 2 / span 2;
+  }
+
+  .home[data-aside] .jump {
+    display: none;
+  }
+}
+
+/* A sheet to take along to a tour. */
+@media print {
+  .home {
+    gap: 16px;
+  }
+
+  .jump {
+    display: none;
+  }
+
+  .body > .whole {
+    break-inside: avoid;
+  }
+}
+
+/* On phones the photos reach both edges of the screen, and the bar above them. */
+@media screen and (max-width: 767px) {
+  .gallery {
+    --r-lg: 0px;
+
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  :global(.detail-bar) ~ .room .gallery {
+    margin-top: -24px;
+  }
+
+  .home {
+    gap: 12px;
+  }
+}

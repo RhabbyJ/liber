@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRecoveryPolling, MESSAGING_CONNECTED_POLL_MS, MESSAGING_FALLBACK_POLL_MS } from "./recovery-polling";
+import { createRecoveryPolling } from "./recovery-polling";
 
 describe("messaging recovery polling", () => {
   beforeEach(() => {
@@ -16,7 +16,7 @@ describe("messaging recovery polling", () => {
     const refresh = vi.fn(async () => true);
     const poll = createRecoveryPolling({
       canRefresh: () => true,
-      intervalMs: () => connected ? MESSAGING_CONNECTED_POLL_MS : MESSAGING_FALLBACK_POLL_MS,
+      intervalMs: () => connected ? 30_000 : 5_000,
       refresh,
     });
     await vi.advanceTimersByTimeAsync(60_000);
@@ -56,11 +56,10 @@ describe("messaging recovery polling", () => {
     poll.dispose();
   });
 
-  it("never stacks timer or focus requests behind a slow in-flight refresh", async () => {
+  it("never stacks timer requests behind a slow in-flight refresh", async () => {
     let finish!: (success: boolean) => void;
     const refresh = vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve; }));
     const poll = createRecoveryPolling({ canRefresh: () => true, intervalMs: () => 5_000, refresh });
-    poll.recover();
     poll.recover();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refresh).toHaveBeenCalledOnce();
@@ -73,21 +72,38 @@ describe("messaging recovery polling", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("backs a failing 15-second sidecar off to a minute and resumes its cadence after recovery", async () => {
-    const refresh = vi.fn(async () => false);
-    const poll = createRecoveryPolling({ canRefresh: () => true, intervalMs: () => 15_000, refresh });
-    await vi.advanceTimersByTimeAsync(15_000 + 30_000 + 60_000);
-    expect(refresh).toHaveBeenCalledTimes(3);
-    await vi.advanceTimersByTimeAsync(59_999);
-    expect(refresh).toHaveBeenCalledTimes(3);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(refresh).toHaveBeenCalledTimes(4);
-    refresh.mockResolvedValue(true);
+  it("asks once more when something happened while an answer was under way", async () => {
+    let finish!: (success: boolean) => void;
+    const refresh = vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+    const poll = createRecoveryPolling({ canRefresh: () => true, intervalMs: () => 30_000, refresh });
     poll.recover();
-    expect(refresh).toHaveBeenCalledTimes(5);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(refresh).toHaveBeenCalledTimes(6);
+    // What the server read for this answer was read before these three things happened.
+    for (let happened = 0; happened < 3; happened += 1) poll.recover();
+    expect(refresh).toHaveBeenCalledOnce();
+    finish(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    finish(true);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refresh).toHaveBeenCalledTimes(3);
     poll.dispose();
+  });
+
+  it("counts a new interval from now, without asking at once", async () => {
+    let interval = 30_000;
+    const refresh = vi.fn(async () => true);
+    const poll = createRecoveryPolling({ canRefresh: () => true, intervalMs: () => interval, refresh });
+    interval = 5_000;
+    poll.replan();
+    expect(refresh).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(refresh).toHaveBeenCalledOnce();
+    poll.dispose();
+    poll.replan();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("jitters each interval to spread simultaneous clients", async () => {

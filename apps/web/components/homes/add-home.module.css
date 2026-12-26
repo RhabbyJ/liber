@@ -1,0 +1,114 @@
+.search {
+  max-width: 560px;
+}
+
+.form {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 640px;
+}
+
+.chosen {
+  align-items: center;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 14px 8px 14px 16px;
+}
+
+/* It is only read out: there is nothing to press but the button in it. */
+.chosen:focus {
+  box-shadow: none;
+}
+
+.chosen > div {
+  display: grid;
+  min-width: 0;
+}
+
+.chosen strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.unit input {
+  max-width: 200px;
+}
+
+.foot {
+  display: flex;
+  gap: 12px;
+}
+
+/* No home yet ------------------------------------------------------------------ */
+
+.start {
+  align-items: start;
+  display: grid;
+  gap: 32px 56px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.words {
+  display: grid;
+  gap: 12px;
+}
+
+.words h1 {
+  font-size: var(--text-3xl);
+  line-height: 2.5rem;
+}
+
+.words h2 {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+}
+
+.words > div {
+  margin-top: 8px;
+}
+
+.picture {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  position: relative;
+}
+
+@media (max-width: 767px) {
+  .words h1 {
+    font-size: var(--text-2xl);
+    line-height: 2rem;
+  }
+
+  .foot > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 1008px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 60svh;
+  }
+
+  /* The heading stays where it is when the box becomes a form. */
+  .words {
+    padding-top: min(9svh, 96px);
+  }
+
+  .picture {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .chosen {
+    border: 1px solid CanvasText;
+  }
+}

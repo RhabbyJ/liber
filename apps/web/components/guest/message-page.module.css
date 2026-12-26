@@ -1,0 +1,57 @@
+.page {
+  align-content: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  margin-inline: auto;
+  min-height: calc(100svh - var(--bar-h) - var(--tabbar-h));
+  text-align: center;
+}
+
+.page > :last-child {
+  margin-top: 12px;
+}
+
+/* On a phone on its side it leaves room for the words. */
+.picture {
+  aspect-ratio: 16 / 9;
+  background: var(--surface-band);
+  border-radius: var(--r-lg);
+  margin-bottom: 20px;
+  max-height: 40svh;
+  overflow: hidden;
+  position: relative;
+  width: min(100%, 520px);
+}
+
+.picture img {
+  object-fit: cover;
+}
+
+.text {
+  color: var(--ink-soft);
+  display: grid;
+  gap: 8px;
+  text-wrap: pretty;
+}
+
+.who {
+  overflow-wrap: anywhere;
+}
+
+/* An address moves to the next line as a whole, if it fits there. */
+.who strong {
+  display: inline-block;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+/* Runs on in the sentence, and is large enough for a thumb. */
+.who form {
+  display: inline-block;
+}
+
+.who button {
+  margin: -12px 0;
+  padding: 12px 0;
+}

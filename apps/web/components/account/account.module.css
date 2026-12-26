@@ -1,0 +1,103 @@
+.group {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  /* A link to it stops below the bar. */
+  scroll-margin-top: calc(var(--bar-h) + 16px);
+}
+
+.group > h2 {
+  font-size: var(--text-lg);
+}
+
+.value {
+  overflow-wrap: anywhere;
+}
+
+/* Its words end where the switches end, with room around them for the focus ring. */
+.change {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  margin-right: -8px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  margin: -2px -4px -2px 0;
+}
+
+.swatches label {
+  cursor: pointer;
+  display: grid;
+  height: 44px;
+  place-items: center;
+  position: relative;
+}
+
+.swatches input {
+  appearance: none;
+  border: 0;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.swatches :global(.avatar) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--dur) var(--ease);
+}
+
+.swatches label:hover :global(.avatar) {
+  outline-color: var(--line-control);
+}
+
+.swatches label:has(:checked) :global(.avatar) {
+  outline-color: var(--ink);
+}
+
+.swatches label:has(:focus-visible) :global(.avatar) {
+  outline-color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  .swatches {
+    grid-template-columns: repeat(8, 44px);
+  }
+}
+
+/* The names of the groups beside them, so the rows keep a length one can read across. */
+@media (min-width: 1008px) {
+  .group {
+    column-gap: 40px;
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  /* On one line with the first row. */
+  .group > h2 {
+    line-height: 1.5rem;
+    padding-top: 15px;
+  }
+}
+
+/* Here the colors themselves are to be chosen. */
+@media (forced-colors: active) {
+  .swatches :global(.avatar) {
+    forced-color-adjust: none;
+  }
+
+  .swatches label:has(:checked) :global(.avatar) {
+    outline-color: Highlight;
+  }
+
+  .swatches label:has(:focus-visible) :global(.avatar) {
+    outline-color: CanvasText;
+  }
+}

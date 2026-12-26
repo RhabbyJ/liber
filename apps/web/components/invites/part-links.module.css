@@ -1,0 +1,44 @@
+.tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: space-between;
+}
+
+/* With very large letters the parts do not fit beside each other: they scroll in a strip of their own. */
+.strip {
+  margin: -2px calc(-1 * var(--gutter));
+  max-width: calc(100% + 2 * var(--gutter));
+  padding: 2px var(--gutter);
+}
+
+.count {
+  color: var(--ink-meta);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.tools > select {
+  flex: 0 1 240px;
+}
+
+/* The next list is on its way: what was pressed looks chosen, and the old list steps back. */
+.tools:has([data-loading]) ~ * {
+  opacity: 0.6;
+  transition: opacity var(--dur) var(--ease) 0.2s;
+}
+
+.parts:has([data-loading]) > a:not(:focus-visible) {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.parts > a:not(:focus-visible):has([data-loading]) {
+  background: var(--green-tint-strong);
+  border-color: transparent;
+  box-shadow: 0 0 0 1px var(--ink);
+  z-index: 1;
+}

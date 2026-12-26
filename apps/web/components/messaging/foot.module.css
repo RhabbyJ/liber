@@ -1,0 +1,241 @@
+.foot {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 12px calc(8px + env(safe-area-inset-bottom));
+}
+
+/* The box grows with the words up to a third of the screen, then it scrolls. */
+.writer {
+  align-items: end;
+  display: flex;
+  gap: 6px;
+}
+
+.writer > :global(.icon-button),
+.add {
+  flex: none;
+}
+
+.add {
+  display: flex;
+  height: 44px;
+  align-items: center;
+}
+
+.what {
+  display: block;
+}
+
+.field {
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: 22px;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+/* It has the cursor nearly all the time, so a full focus ring would only be noise. */
+.field:focus-within {
+  border-color: var(--ink);
+}
+
+.field[data-wrong] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+
+.field textarea {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  display: block;
+  field-sizing: content;
+  flex: 1;
+  font-size: var(--text-md);
+  line-height: 1.375rem;
+  max-height: 33dvh;
+  min-height: 42px;
+  min-width: 0;
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 4px 10px 16px;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+.field textarea::placeholder {
+  color: var(--ink-meta);
+  opacity: 1;
+}
+
+.send {
+  align-self: end;
+  background: var(--green);
+  border-radius: 50%;
+  color: var(--on-green);
+  flex: none;
+  height: 34px;
+  margin: 4px;
+  position: relative;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  width: 34px;
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.send:not([data-empty]) > :global(.icon) {
+  stroke-width: 2.1;
+}
+
+.send::after {
+  content: "";
+  inset: -5px;
+  position: absolute;
+}
+
+.send[data-empty] {
+  background: var(--surface-muted);
+  color: var(--ink-meta);
+}
+
+.send:not([data-empty]):active {
+  background: var(--green-hover);
+}
+
+.under {
+  color: var(--ink-meta);
+  display: flex;
+  font-size: var(--text-xs);
+  gap: 12px;
+  justify-content: space-between;
+  line-height: 1rem;
+  margin-top: -2px;
+  padding: 0 4px 0 50px;
+}
+
+.under [data-wrong] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* Words begin where the messages above them do. */
+.reply {
+  align-items: start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding-inline: 4px;
+}
+
+.reply :global(.link) {
+  flex: none;
+}
+
+.toured {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-inline: 4px;
+}
+
+.toured > p {
+  font-weight: 600;
+  margin-right: auto;
+}
+
+/* With two answers the question has a line of its own where they don't fit beside it. */
+@container chat (max-width: 599px) {
+  .toured:has(> :global(.button)) > p {
+    flex-basis: 100%;
+  }
+}
+
+.quick {
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 2px 16px;
+}
+
+.closed {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  padding: 6px 4px;
+}
+
+.closed > div {
+  flex: 1 1 240px;
+}
+
+/* What somebody had written when it ended. */
+.closed > .unsent {
+  align-items: baseline;
+  display: flex;
+  flex: 1 0 100%;
+  gap: 16px;
+}
+
+.unsent p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .send:not([data-empty]):hover {
+    background: var(--green-hover);
+  }
+}
+
+@media (max-width: 767px) {
+  .under {
+    justify-content: center;
+    padding: 0;
+    text-align: center;
+  }
+
+  .under:has([data-count]) {
+    justify-content: space-between;
+  }
+}
+
+/* A phone on its side. What is left out here stands in the "+" menu or in the head. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .foot {
+    gap: 6px;
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .quick,
+  .toured,
+  .under > :first-child,
+  .under:not(:has([data-count])) {
+    display: none;
+  }
+}
+
+@media (min-width: 1008px) {
+  .foot {
+    padding: 14px 20px 12px;
+  }
+}
+
+@media print {
+  .foot {
+    display: none;
+  }
+}

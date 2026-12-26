@@ -1,5 +1,6 @@
 node_modules/
 .next/
+next-env.d.ts
 dist/
 coverage/
 .env
@@ -9,6 +10,7 @@ coverage/
 *.tsbuildinfo
 prisma/dev.db
 packages/db/src/generated/
+packages/db/prisma/current-baseline/
 apps/web/.data/
 .artifacts/
 
@@ -17,3 +19,8 @@ apps/web/.data/
 *.zip
 Figma Images/
 verceldeploy.txt
+
+.claude/settings.local.json
+.claude/worktrees/
+scripts/local/supabase/.branches/
+scripts/local/supabase/.temp/

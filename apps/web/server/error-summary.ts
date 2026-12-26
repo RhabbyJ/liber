@@ -35,25 +35,6 @@ const REDACTIONS: Array<[RegExp, string]> = [
   [/\b\d{7,}\b/g, "[number]"],
 ];
 
-const IDENTIFIER_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[\w-]{20,})$/i;
-
-/**
- * Route label for logs: a route template as given, or a request's path with
- * identifier segments replaced and the query string dropped.
- */
-export function routeLabel(route?: string | { url: string }) {
-  if (!route) return "unspecified";
-  if (typeof route === "string") return route;
-  try {
-    return new URL(route.url).pathname
-      .split("/")
-      .map((segment) => (IDENTIFIER_SEGMENT.test(segment) ? ":id" : segment))
-      .join("/");
-  } catch {
-    return "unspecified";
-  }
-}
-
 export function redactErrorMessage(message: string) {
   let redacted = message.replace(/\s+/g, " ").trim();
   for (const [pattern, replacement] of REDACTIONS) {

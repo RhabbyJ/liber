@@ -1,0 +1,56 @@
+.row {
+  gap: 8px;
+  /* A link to one row leaves some air above it. */
+  scroll-margin-top: calc(var(--above) + 16px);
+}
+
+:global(.alert) + .row {
+  margin-top: 16px;
+}
+
+/* On a phone the state always stands under the title: beside it there is only room for the short ones. */
+.head {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+@media (min-width: 640px) {
+  .head {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+  }
+}
+
+/* Gets the focus after an upload, so that the new state is read out. It is no control, so it shows no ring. */
+.head h2 {
+  box-shadow: none;
+  font-size: var(--text-lg);
+  outline: none;
+}
+
+.row > p {
+  text-wrap: pretty;
+}
+
+.row > :is(p, .head) + div {
+  margin-top: 8px;
+}
+
+.test {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.test > :global(.meta) {
+  flex: 1 1 260px;
+}
+
+.date {
+  white-space: nowrap;
+}

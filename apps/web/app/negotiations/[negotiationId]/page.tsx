@@ -1,22 +1,33 @@
+import { uuid } from "@liber/validators";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LoiWorkspace } from "../../../components/loi/loi-workspace";
-import { LoiError } from "../../../server/loi/errors";
-import { getLoiNegotiation } from "../../../server/loi/service";
-import { getSessionUser } from "../../../server/session";
+import { cache } from "react";
+import { LetterPage } from "../../../components/loi/letter-page";
+import { AppError } from "../../../server/core/errors";
+import { readExchange } from "../../../server/loi/read";
+import { requireUser } from "../../../server/session";
 
-// A fixed title keeps names and addresses out of tabs and browser history.
-export const metadata: Metadata = { title: "Letter of intent" };
+type Route = { params: Promise<{ negotiationId: string }>; searchParams: Promise<{ version?: string | string[] }> };
 
-export default async function LoiNegotiationPage({ params }: { params: Promise<{ negotiationId: string }> }) {
-  const { negotiationId } = await params;
-  let negotiation: Awaited<ReturnType<typeof getLoiNegotiation>>;
-  try {
-    negotiation = await getLoiNegotiation(negotiationId);
-  } catch (error) {
-    if (error instanceof LoiError && ["NOT_FOUND", "UNAVAILABLE"].includes(error.code)) notFound();
+/** Read once for the title and the page. Every letter of an exchange leads to the whole exchange. */
+const read = cache(async (letterId: string, version: number) => {
+  const user = await requireUser(`/negotiations/${encodeURIComponent(letterId)}`);
+  if (!uuid.safeParse(letterId).success) notFound();
+  return readExchange(user.id, letterId, version).catch((error: unknown) => {
+    if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
-  }
-  const user = await getSessionUser();
-  return <LoiWorkspace initialNegotiation={negotiation} templateOwnerId={user?.id} />;
+  });
+});
+const asked = async ({ params, searchParams }: Route) => read((await params).negotiationId, Number((await searchParams).version));
+
+export async function generateMetadata(route: Route): Promise<Metadata> {
+  return { title: `LOI for ${(await asked(route)).home.name}` };
+}
+
+export default async function Negotiation(route: Route) {
+  const letter = await asked(route);
+  const { buyerProfile } = await requireUser(`/negotiations/${letter.letterId}`);
+  // Nobody can switch a draft on, or a profile the team has hidden.
+  const findable = !buyerProfile || buyerProfile.hidden || buyerProfile.status === "DRAFT" ? null : buyerProfile.status === "ACTIVE";
+  return <LetterPage findable={findable} letter={letter} />;
 }

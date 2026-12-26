@@ -3,23 +3,28 @@ import { confidentialDocumentAccessEnabled, requireConfidentialDocumentAccess } 
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("unscanned confidential document launch gate", () => {
-  it.each([{}, { NODE_ENV: "production" }, {
-    NODE_ENV: "production", VERCEL_ENV: "production", LIBER_CEO_PREVIEW_TARGET: "ceo-preview", LIBER_CEO_PREVIEW_SELLER_SELF_APPROVAL: "true",
-  }, {
-    NODE_ENV: "test", VERCEL_ENV: "production", LIBER_CEO_PREVIEW_TARGET: "ceo-preview", LIBER_CEO_PREVIEW_SELLER_SELF_APPROVAL: "true",
-  }, { NODE_ENV: "production", VERCEL_ENV: "preview" }])("denies unscanned documents on public/unknown targets: %j", (env) => {
+const testing = { LIBER_PRODUCTION_TESTING_MODE: "enabled-until-launch" };
+const built = { NODE_ENV: "production" };
+
+describe("private documents, which nothing checks for malware yet", () => {
+  it.each([
+    {}, built, { ...built, SITE_URL: "" }, { ...built, SITE_URL: "https://liber.example" }, { ...built, SITE_URL: "https://localhost.example" },
+    { ...built, LIBER_PRODUCTION_TESTING_MODE: "true" }, { ...built, VERCEL_ENV: "production" }, { ...built, VERCEL_ENV: "preview" },
+    { ...built, SITE_URL: "http://localhost:3000", VERCEL: "1" }, { NODE_ENV: "test", VERCEL_ENV: "production" },
+  ])("stay closed on a site for the public: %j", (env) => {
     expect(confidentialDocumentAccessEnabled(env)).toBe(false);
   });
 
-  it.each([{ NODE_ENV: "development" }, { NODE_ENV: "test" }, {
-    NODE_ENV: "production", VERCEL_ENV: "preview", LIBER_CEO_PREVIEW_TARGET: "ceo-preview", LIBER_CEO_PREVIEW_SELLER_SELF_APPROVAL: "true",
-  }])("permits synthetic review in explicit controlled environments: %j", (env) => {
+  it.each([
+    { NODE_ENV: "development" }, { NODE_ENV: "test" }, { ...built, SITE_URL: "http://127.0.0.1:3005" }, { ...built, SITE_URL: "http://localhost:3005" },
+    { ...built, ...testing, VERCEL_ENV: "production" },
+  ])("open on a developer's computer and while only the team tests: %j", (env) => {
     expect(confidentialDocumentAccessEnabled(env)).toBe(true);
   });
 
-  it("returns a safe unavailable error for a runtime denied target", () => {
+  it("are refused in words, as something that may come back", () => {
+    expect(() => requireConfidentialDocumentAccess()).not.toThrow();
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(() => requireConfidentialDocumentAccess()).toThrow("temporarily unavailable");
+    expect(() => requireConfidentialDocumentAccess()).toThrow(expect.objectContaining({ code: "UNAVAILABLE", status: 503 }));
   });
 });

@@ -1,0 +1,27 @@
+.quote {
+  background: var(--surface-muted);
+  border-radius: var(--r-xl);
+  justify-self: start;
+  margin: 0;
+  max-width: 100%;
+  padding: 8px 14px;
+}
+
+/* Not on the quote itself: a sheet that is full would squeeze whatever hides what does not fit. */
+.quote p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.reasons {
+  display: grid;
+}
+
+.reasons label,
+.block {
+  padding-block: 8px;
+}

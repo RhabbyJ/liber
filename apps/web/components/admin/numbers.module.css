@@ -1,0 +1,99 @@
+.list {
+  display: grid;
+}
+
+.row {
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(48px, auto);
+  padding: 10px 0;
+}
+
+.words {
+  display: grid;
+  line-height: 1.375rem;
+}
+
+.number {
+  font-size: var(--text-xl);
+  line-height: 1.75rem;
+  text-align: right;
+}
+
+.period {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25rem;
+  margin: 4px 0 -8px;
+}
+
+/* Its words begin where the others do. */
+.all {
+  justify-self: start;
+  margin-left: -15px;
+}
+
+.line {
+  cursor: crosshair;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  touch-action: pan-y;
+}
+
+.line path {
+  stroke: var(--line-control);
+}
+
+.line path[data-latest] {
+  stroke: var(--ink);
+}
+
+.line circle {
+  fill: var(--ink);
+  stroke: var(--surface);
+}
+
+.table {
+  width: 100%;
+}
+
+.table :is(th, td) {
+  border-bottom: 1px solid var(--line-soft);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  padding: 12px 0 12px 12px;
+  text-align: right;
+  vertical-align: top;
+}
+
+.table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table thead th {
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+  padding-top: 0;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.table tbody td:last-child {
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .table [data-early] {
+    display: none;
+  }
+}

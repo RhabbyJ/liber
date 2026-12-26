@@ -1,0 +1,61 @@
+.list {
+  container-type: inline-size;
+}
+
+/* The same columns in every row, so that prices and states stand under each other. */
+.row {
+  display: grid;
+  gap: 8px 24px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 168px;
+}
+
+.who {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+}
+
+.terms {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.terms > strong {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+}
+
+/* A tablet: the terms stand under the name. */
+@container (max-width: 799px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .terms {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@container (max-width: 519px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .terms {
+    grid-column: auto;
+  }
+
+  .state {
+    align-items: baseline;
+    display: flex;
+    gap: 12px;
+  }
+}

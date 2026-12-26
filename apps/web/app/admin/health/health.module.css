@@ -1,0 +1,68 @@
+/* Two jobs side by side where there is room, so that one look is enough. What is wrong gets the whole width. */
+@media (min-width: 768px) {
+  .jobs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Each row draws the lines above and beside it. Those at the edge lie under the frame. */
+  .jobs > li {
+    border: 0 solid var(--line-soft);
+    border-width: 1px 0 0 1px;
+    margin: -1px 0 0 -1px;
+  }
+
+  .jobs > .bad {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Three numbers side by side, also on a phone. */
+.numbers {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 160px));
+}
+
+.numbers dt {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+
+.numbers dd {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 2rem;
+}
+
+/* A row whose text can be long keeps its word or button at the top. */
+.row {
+  align-items: start;
+  min-height: 0;
+}
+
+/* On a phone the button goes under the text instead of squeezing it. */
+@media (max-width: 639px) {
+  .lost {
+    flex-wrap: wrap;
+  }
+}
+
+/* As high as the first line beside it. */
+.state {
+  align-items: center;
+  display: flex;
+  flex: none;
+  height: 24px;
+}
+
+.reason {
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin-bottom: 32px;
+}

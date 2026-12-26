@@ -1,0 +1,46 @@
+/* The bars stand on the slider's rail, which has 20px above it and 12px free at each side. */
+.chart {
+  margin: 0 12px -20px;
+}
+
+.bars {
+  cursor: pointer;
+  display: block;
+  height: 96px;
+  overflow: visible;
+  touch-action: pan-y;
+  transition: opacity var(--dur) var(--ease);
+  width: 100%;
+}
+
+.bars[data-old] {
+  opacity: 0.4;
+}
+
+.bars > rect {
+  fill: var(--green-line);
+  transition: fill var(--dur-fast) var(--ease);
+}
+
+.bars > [data-chosen] {
+  fill: var(--green);
+}
+
+.bars > .ground {
+  fill: transparent;
+}
+
+.axis {
+  color: var(--ink-meta);
+  font-size: var(--text-xs);
+  height: 16px;
+  line-height: 1rem;
+  margin: -6px 12px 0; /* clear of the handle and its ring */
+  position: relative;
+}
+
+.axis > span {
+  left: var(--at);
+  position: absolute;
+  transform: translateX(-50%);
+}

@@ -1,0 +1,74 @@
+.answer {
+  display: grid;
+  gap: 8px;
+}
+
+.buttons {
+  display: grid;
+  gap: 8px;
+}
+
+.due {
+  font-weight: 600;
+}
+
+/* The end itself goes to the next line in one piece. */
+.due > span {
+  display: inline-block;
+}
+
+.news {
+  display: grid;
+  gap: 8px;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+/* The headline above jumps here: not under the bar. */
+.fit {
+  scroll-margin-top: calc(var(--above) + 24px);
+}
+
+/* The time stands above the two buttons. */
+.bar {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.bar > time {
+  flex: 1 0 100%;
+  text-align: center;
+}
+
+/* A phone on its side has the room beside them. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .bar {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .bar > time {
+    flex: 1 1 auto;
+    text-align: start;
+  }
+
+  .bar > button {
+    flex: 0 1 180px;
+  }
+}
+
+@media print {
+  .buttons {
+    display: none;
+  }
+}
+
+/* On phones these are in that bar. */
+@media screen and (max-width: 1007.98px) {
+  .answer:has(.buttons) > time,
+  .buttons {
+    display: none;
+  }
+}

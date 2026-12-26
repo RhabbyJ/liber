@@ -1,0 +1,61 @@
+.gist {
+  display: grid;
+  gap: 2px;
+}
+
+.gist strong {
+  font-size: var(--text-2xl);
+  letter-spacing: var(--figures);
+  line-height: 2rem;
+}
+
+.next {
+  gap: 12px;
+}
+
+.next ol {
+  counter-reset: step;
+  display: grid;
+  gap: 12px;
+}
+
+.next li {
+  counter-increment: step;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  line-height: 1.5rem;
+}
+
+.next li::before {
+  color: var(--ink-soft);
+  content: counter(step);
+  font-weight: 700;
+}
+
+.found {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 16px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.seller > :global(.button) {
+  margin-top: 12px;
+}
+
+@media (min-width: 768px) {
+  .seller > :global(.button) {
+    justify-self: start;
+  }
+}
+
+@media print {
+  .ask,
+  .next {
+    display: none;
+  }
+}

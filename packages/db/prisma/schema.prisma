@@ -25,18 +25,6 @@ enum SellerAccessStatus {
   SUSPENDED
 }
 
-enum BuyerVisibilityStatus {
-  DRAFT
-  ACTIVE
-  HIDDEN
-  SUSPENDED
-}
-
-// V1 uses one broad property category with allowlisted property subtypes.
-enum PropertyCategory {
-  HOME
-}
-
 enum PropertySubtype {
   HOME
   CONDO
@@ -47,19 +35,13 @@ enum PropertySubtype {
 
 enum BadgeType {
   PRE_APPROVED
-  EARNEST_MONEY_DEPOSITED
-  CASH_BUYER
-  NON_CONTINGENT
-  VERIFIED_IDENTITY
   VERIFIED_FUNDS
-  COMPLETED_TRANSACTION
+  VERIFIED_IDENTITY
 }
 
 enum BadgeStatus {
-  PENDING
   ACTIVE
   EXPIRED
-  REJECTED
   REVOKED
 }
 
@@ -68,13 +50,6 @@ enum PropertyVerificationStatus {
   PENDING
   APPROVED
   REJECTED
-}
-
-enum PropertyStatus {
-  DRAFT
-  READY_FOR_REVIEW
-  READY_FOR_INVITES
-  ARCHIVED
 }
 
 enum DocumentType {
@@ -89,39 +64,12 @@ enum DocumentStatus {
   PENDING
   APPROVED
   REJECTED
+  WITHDRAWN
 }
 
 enum OwnershipEvidenceKind {
   GOVERNMENT_ID
   PROPERTY_ADDRESS_PROOF
-}
-
-enum InviteStatus {
-  SENT
-  VIEWED
-  ACCEPTED
-  DECLINED
-  EXPIRED
-  WITHDRAWN
-}
-
-enum ConversationStatus {
-  AWAITING_BUYER
-  ACTIVE
-  READ_ONLY
-  BLOCKED
-}
-
-enum ConversationClosedReason {
-  INVITE_DECLINED
-  INVITE_EXPIRED
-  INVITE_WITHDRAWN
-  PROPERTY_IDENTITY_CHANGED
-  PROPERTY_INELIGIBLE
-  SELLER_INELIGIBLE
-  BUYER_INELIGIBLE
-  USER_SUSPENDED
-  USER_BLOCKED
 }
 
 enum ConversationParticipantRole {
@@ -235,12 +183,6 @@ enum AuthOperationStatus {
   FAILED
 }
 
-enum BuyerDesiredServiceAreaSource {
-  SELECTED
-  DERIVED
-  MIGRATED
-}
-
 enum ServiceAreaRelationType {
   CONTAINS
   OVERLAPS
@@ -248,28 +190,116 @@ enum ServiceAreaRelationType {
   SEARCH_ROLLUP
 }
 
-model User {
-  id            String     @id @db.Uuid
-  email         String     @unique
-  name          String?
-  avatarVariant String     @default(dbgenerated("'avatarka:animals:' || floor(random() * 32)::integer::text"))
-  roles         UserRole[] @default([])
-  status        UserStatus @default(ACTIVE)
-  suspendedAt   DateTime?
+// What the buyer chose. An admin hide and a suspension are separate facts, so they never overwrite it.
+enum BuyerProfileStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
 
-  buyerProfile             BuyerProfile?
+enum Financing {
+  CASH
+  CONVENTIONAL
+  OTHER
+}
+
+enum BuyingTimeline {
+  ASAP
+  THREE_MONTHS
+  SIX_MONTHS
+  YEAR
+  FLEXIBLE
+}
+
+enum HomeCondition {
+  MOVE_IN_READY
+  MILD_FIXER
+  FIXER
+}
+
+// Why an invite and everything that hangs on it is over. A block is never named to the other person.
+enum InviteEndReason {
+  DECLINED
+  EXPIRED
+  WITHDRAWN
+  CLOSED_BY_BUYER
+  CLOSED_BY_SELLER
+  BLOCKED
+  HOME_CHANGED
+  HOME_ARCHIVED
+  ADMIN
+  UNAVAILABLE
+}
+
+// What a SYSTEM line in a conversation reports. The page words it for whoever is reading.
+enum MessageEvent {
+  INVITE_ACCEPTED
+  DEAL_ENDED
+  TOUR_PROPOSED
+  TOUR_CONFIRMED
+  TOUR_DECLINED
+  TOUR_CANCELLED
+  LOI_SUBMITTED
+  LOI_COUNTERED
+  LOI_CORRECTED
+  LOI_AGREED
+  LOI_DECLINED
+  LOI_WITHDRAWN
+  LOI_EXPIRED
+  PRICE_CHANGED
+}
+
+enum TourStatus {
+  PROPOSED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  REPLACED
+  DONE
+}
+
+enum AlertFrequency {
+  OFF
+  DAILY
+  INSTANT
+}
+
+model User {
+  id                String     @id @db.Uuid
+  email             String     @unique
+  name              String?
+  avatarVariant     String     @default(dbgenerated("('avatarka:animals:'::text || ((floor((random() * (32)::double precision)))::integer)::text)"))
+  roles             UserRole[] @default([])
+  status            UserStatus @default(ACTIVE)
+  suspendedAt       DateTime?
+  suspendedByUserId String?    @db.Uuid
+  suspendedBy       User?      @relation("UserSuspender", fields: [suspendedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  suspendedReason   String?
+  // Moved forward at most once an hour while the person uses the site.
+  lastActiveAt      DateTime?
+
+  buyerProfile             BuyerProfile?                  @relation("BuyerProfileOwner")
+  notificationPreference   NotificationPreference?
   sellerProperties         SellerProperty[]               @relation("SellerProperties")
   sellerInvites            Invite[]                       @relation("SellerInvites")
+  invitesEnded             Invite[]                       @relation("InviteEnder")
   sellerAccess             SellerAccess?                  @relation("SellerAccessUser")
   sellerAccessReviews      SellerAccess[]                 @relation("SellerAccessReviewer")
+  buyerMarks               SellerBuyerMark[]
+  savedSearches            SavedSearch[]
+  buyersShown              BuyersShown[]
   notifications            Notification[]
+  emails                   EmailOutbox[]
   documents                VerificationDocument[]         @relation("UserDocuments")
   documentsUploaded        VerificationDocument[]         @relation("DocumentUploader")
   badgesGranted            BuyerBadge[]                   @relation("BadgeGranter")
+  badgesEnded              BuyerBadge[]                   @relation("BadgeEnder")
   documentsReviewed        VerificationDocument[]         @relation("DocumentReviewer")
   auditLogs                AdminAuditLog[]                @relation("AuditActor")
   authorityAttestations    SellerProperty[]               @relation("PropertyAuthorityAttester")
   propertyDecisions        PropertyVerificationDecision[] @relation("PropertyDecisionReviewer")
+  profilesHidden           BuyerProfile[]                 @relation("ProfileHider")
+  suspensions              User[]                         @relation("UserSuspender")
   uploadSessions           UploadSession[]
   authOperations           AuthOperation[]
   conversationParticipants ConversationParticipant[]
@@ -278,17 +308,31 @@ model User {
   messageReportsFiled      MessageReport[]                @relation("MessageReportReporter")
   messageReportsReceived   MessageReport[]                @relation("MessageReportReportedUser")
   messageReportsReviewed   MessageReport[]                @relation("MessageReportReviewer")
-  messageOutboxJobs        EmailOutbox[]                  @relation("MessageOutboxRecipient")
   loiDrafts                LoiDraft[]
+  loiOwnCosts              LoiOwnCosts[]
   loiEvents                LoiEvent[]
   loiRevisions             LoiRevision[]
-  loiNegotiationsAsBuyer   LoiNegotiation[]              @relation("LoiBuyer")
-  loiNegotiationsAsSeller  LoiNegotiation[]              @relation("LoiSeller")
-  loiOutboxJobs            EmailOutbox[]                  @relation("LoiOutboxRecipient")
-  tourOutboxJobs           EmailOutbox[]                  @relation("TourOutboxRecipient")
+  loiNegotiationsAsBuyer   LoiNegotiation[]               @relation("LoiBuyer")
+  loiNegotiationsAsSeller  LoiNegotiation[]               @relation("LoiSeller")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([suspendedByUserId])
+}
+
+// No row means every e-mail is on. In-app notifications always arrive.
+model NotificationPreference {
+  userId        String   @id @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  emailInvites  Boolean  @default(true)
+  emailMessages Boolean  @default(true)
+  emailTours    Boolean  @default(true)
+  emailLetters  Boolean  @default(true)
+  emailSearches Boolean  @default(true)
+  emailAccount  Boolean  @default(true)
+  emailAdmin    Boolean  @default(true)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 }
 
 model SellerAccess {
@@ -296,6 +340,8 @@ model SellerAccess {
   userId           String             @unique @db.Uuid
   user             User               @relation("SellerAccessUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   status           SellerAccessStatus @default(PENDING)
+  // Shown to the seller. Internal notes belong in the audit log.
+  reason           String?
   reviewedByUserId String?            @db.Uuid
   reviewedBy       User?              @relation("SellerAccessReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   reviewedAt       DateTime?
@@ -307,43 +353,63 @@ model SellerAccess {
   @@index([reviewedByUserId])
 }
 
+// Who a seller can find: app_private.listed_buyers. Areas: BuyerDesiredServiceArea.
 model BuyerProfile {
   id     String @id @default(cuid())
   userId String @unique @db.Uuid
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  user   User   @relation("BuyerProfileOwner", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
-  displayName         String
-  buyerType           String?
-  bio                 String?
-  buyingPurpose       String?
-  desiredLocationText String?
-  desiredCity         String?
-  desiredNeighborhood String?
-  desiredPostalCode   String?
-  desiredState        String?
-  desiredLat          Decimal?              @db.Decimal(10, 7)
-  desiredLng          Decimal?              @db.Decimal(10, 7)
-  budgetMin           Decimal?              @db.Decimal(12, 2)
-  budgetMax           Decimal?              @db.Decimal(12, 2)
-  downPaymentMin      Decimal?              @db.Decimal(12, 2)
-  downPaymentMax      Decimal?              @db.Decimal(12, 2)
-  visibilityStatus    BuyerVisibilityStatus @default(DRAFT)
-  profileCompleteness Int                   @default(0)
-  lastRefreshedAt     DateTime?
+  status            BuyerProfileStatus @default(DRAFT)
+  // Since when sellers can find it. A pause of less than a week does not count.
+  publishedAt       DateTime?
+  // Since when it is paused.
+  pausedAt          DateTime?
+  // Last change that can alter which searches find it. Saved-search alerts read this.
+  criteriaChangedAt DateTime           @default(now())
+  // Last time the buyer saved or confirmed it.
+  lastRefreshedAt   DateTime           @default(now())
+  hiddenAt          DateTime?
+  hiddenByUserId    String?            @db.Uuid
+  hiddenBy          User?              @relation("ProfileHider", fields: [hiddenByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  // Shown to the buyer.
+  hiddenReason      String?
+  // What it said when it was hidden, so that whoever shows it again sees what the buyer has changed.
+  hiddenAs          Json?
 
-  criteria            BuyerCriteria[]
+  bio           String?
+  financing     Financing?
+  timeline      BuyingTimeline?
+  budgetMin     Decimal?          @db.Decimal(12, 2)
+  budgetMax     Decimal?          @db.Decimal(12, 2)
+  downPayment   Decimal?          @db.Decimal(12, 2)
+  homeTypes     PropertySubtype[] @default([])
+  bedroomsMin   Int?
+  bathroomsMin  Decimal?          @db.Decimal(3, 1)
+  squareFeetMin Int?
+  squareFeetMax Int?
+  lotSizeMin    Int?
+  lotSizeMax    Int?
+  yearBuiltMin  Int?
+  // Any of these is fine. Empty means any condition.
+  conditions    HomeCondition[]   @default([])
+  // Codes from HOME_FEATURES in packages/validators.
+  mustHaves     String[]          @default([])
+  niceToHaves   String[]          @default([])
+
   badges              BuyerBadge[]
   invites             Invite[]
+  marks               SellerBuyerMark[]
+  savedSearchHits     SavedSearchHit[]
   documents           VerificationDocument[]
   desiredServiceAreas BuyerDesiredServiceArea[]
-  geographyQuarantine ServiceAreaMigrationQuarantine?
   uploadSessions      UploadSession[]
+  reports             MessageReport[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([visibilityStatus])
-  @@index([budgetMin, budgetMax])
+  // Alerts also use the SQL-only index BuyerProfile_changed_idx.
+  @@index([hiddenByUserId])
 }
 
 model Market {
@@ -364,8 +430,8 @@ model Market {
   bboxEast                 Float    @map("bbox_east")
   bboxNorth                Float    @map("bbox_north")
   active                   Boolean  @default(false)
-  createdAt                DateTime @default(now()) @map("created_at")
-  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at")
+  createdAt                DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   activationSnapshots     GeographyActivationSnapshot[]
   boundaryVersions        MarketBoundaryVersion[]        @relation("MarketBoundaryVersions")
@@ -391,8 +457,13 @@ model ServiceArea {
   city               String?
   county             String?
   state              String
+  // What is in a ZIP code, as people say it: "Echo Park and Silver Lake".
+  liesIn             String?   @map("lies_in")
   centerLat          Float     @map("center_lat")
   centerLng          Float     @map("center_lng")
+  // Where the pin stands. The stored center is only some point inside.
+  middleLat          Float?    @map("middle_lat")
+  middleLng          Float?    @map("middle_lng")
   bboxWest           Float     @map("bbox_west")
   bboxSouth          Float     @map("bbox_south")
   bboxEast           Float     @map("bbox_east")
@@ -410,15 +481,18 @@ model ServiceArea {
   searchTerms        String[]  @default([]) @map("search_terms")
   active             Boolean   @default(false)
   isPilot            Boolean   @default(false) @map("is_pilot")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   buyerDesiredAreas   BuyerDesiredServiceArea[]
   childRelationships  ServiceAreaRelationship[]    @relation("ServiceAreaRelationshipChild")
   currentGeometry     ServiceAreaGeometryVersion?  @relation("CurrentServiceAreaGeometry", fields: [currentGeometryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   geometryVersions    ServiceAreaGeometryVersion[] @relation("ServiceAreaGeometryVersions")
+  overlaps            ServiceAreaOverlap[]         @relation("ServiceAreaOverlapArea")
+  overlappedBy        ServiceAreaOverlap[]         @relation("ServiceAreaOverlapOther")
   parentRelationships ServiceAreaRelationship[]    @relation("ServiceAreaRelationshipParent")
   reviewedSearchTerms ServiceAreaSearchTerm[]
+  shape               ServiceAreaShape?
 
   @@unique([marketId, slug])
   @@unique([marketId, postalCode])
@@ -442,7 +516,7 @@ model MarketBoundaryVersion {
   sourceUrl          String   @map("source_url")
   sourceRetrievalUrl String   @map("source_retrieval_url")
   sourceRetrievedAt  DateTime @map("source_retrieved_at") @db.Date
-  createdAt          DateTime @default(now()) @map("created_at")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   currentFor     Market?                   @relation("CurrentMarketBoundary")
   datasetRecords GeographyDatasetVersion[]
@@ -460,7 +534,7 @@ model MarketDisplayGeometryVersion {
   geojson        Json
   sha256         String
   sourceManifest Json     @map("source_manifest")
-  createdAt      DateTime @default(now()) @map("created_at")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   currentFor     Market?                   @relation("CurrentMarketDisplayGeometry")
   datasetRecords GeographyDatasetVersion[]
@@ -484,13 +558,12 @@ model ServiceAreaGeometryVersion {
   sourceUrl          String   @map("source_url")
   sourceRetrievalUrl String   @map("source_retrieval_url")
   sourceRetrievedAt  DateTime @map("source_retrieved_at") @db.Date
-  createdAt          DateTime @default(now()) @map("created_at")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   currentFor  ServiceArea? @relation("CurrentServiceAreaGeometry")
   serviceArea ServiceArea  @relation("ServiceAreaGeometryVersions", fields: [serviceAreaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  @@unique([serviceAreaId, datasetVersion])
-  @@index([serviceAreaId, sha256], map: "service_area_geometry_versions_area_sha_idx")
+  @@unique([serviceAreaId, datasetVersion], map: "service_area_geometry_version_service_area_id_dataset_versi_key")
   @@index([serviceAreaId, createdAt(sort: Desc)], map: "service_area_geometry_versions_area_created_idx")
   @@map("service_area_geometry_versions")
 }
@@ -500,10 +573,12 @@ model ServiceAreaSearchTerm {
   marketId       String   @map("market_id") @db.Uuid
   serviceAreaId  String   @map("service_area_id") @db.Uuid
   termNormalized String   @map("term_normalized")
+  // As people write it, when it is the name of only a part of the place: "Belmont Shore" in 90803.
+  partName       String?  @map("part_name")
   termKind       String   @map("term_kind")
   source         String
-  reviewedAt     DateTime @map("reviewed_at")
-  createdAt      DateTime @default(now()) @map("created_at")
+  reviewedAt     DateTime @map("reviewed_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   market      Market      @relation(fields: [marketId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   serviceArea ServiceArea @relation(fields: [serviceAreaId, marketId], references: [id, marketId], onDelete: Cascade, onUpdate: Restrict)
@@ -523,7 +598,7 @@ model GeographyDatasetVersion {
   relationshipsSha256            String   @map("relationships_sha256")
   manifest                       Json
   relationships                  Json
-  stagedAt                       DateTime @default(now()) @map("staged_at")
+  stagedAt                       DateTime @default(now()) @map("staged_at") @db.Timestamptz(6)
 
   market                Market                        @relation(fields: [marketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   marketBoundary        MarketBoundaryVersion         @relation(fields: [marketBoundaryVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -540,8 +615,8 @@ model GeographyActivationSnapshot {
   datasetVersion String    @unique @map("dataset_version")
   marketId       String    @map("market_id") @db.Uuid
   snapshot       Json
-  activatedAt    DateTime  @default(now()) @map("activated_at")
-  rolledBackAt   DateTime? @map("rolled_back_at")
+  activatedAt    DateTime  @default(now()) @map("activated_at") @db.Timestamptz(6)
+  rolledBackAt   DateTime? @map("rolled_back_at") @db.Timestamptz(6)
 
   market Market @relation(fields: [marketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -554,85 +629,135 @@ model ServiceAreaRelationship {
   childServiceAreaId  String                  @map("child_service_area_id") @db.Uuid
   relationType        ServiceAreaRelationType @default(DISPLAY_PARENT) @map("relation_type")
   source              String
-  reviewedAt          DateTime?               @map("reviewed_at")
-  createdAt           DateTime                @default(now()) @map("created_at")
-  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at")
+  reviewedAt          DateTime?               @map("reviewed_at") @db.Timestamptz(6)
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   parentServiceArea ServiceArea @relation("ServiceAreaRelationshipParent", fields: [parentServiceAreaId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   childServiceArea  ServiceArea @relation("ServiceAreaRelationshipChild", fields: [childServiceAreaId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@id([parentServiceAreaId, childServiceAreaId, relationType])
-  @@index([childServiceAreaId, relationType, reviewedAt])
-  @@index([parentServiceAreaId, relationType, reviewedAt])
+  @@index([childServiceAreaId, relationType, reviewedAt], map: "service_area_relationships_child_type_reviewed_idx")
+  @@index([parentServiceAreaId, relationType, reviewedAt], map: "service_area_relationships_parent_type_reviewed_idx")
   @@map("service_area_relationships")
 }
 
+/// The current shape of every open area, indexed for "which areas lie here". Filled by
+/// geography_admin.refresh_service_area_shapes(), which also fills ServiceAreaOverlap.
+model ServiceAreaShape {
+  serviceAreaId String                                      @id @map("service_area_id") @db.Uuid
+  shape         Unsupported("geometry(MultiPolygon, 4326)")
+  serviceArea   ServiceArea                                 @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([shape], type: Gist)
+  @@map("service_area_shapes")
+}
+
+/// How much of the smaller of two areas lies in both, stored in both directions. An area overlaps itself fully.
+model ServiceAreaOverlap {
+  areaId  String @map("area_id") @db.Uuid
+  otherId String @map("other_id") @db.Uuid
+  share   Float  @db.Real
+
+  area  ServiceArea @relation("ServiceAreaOverlapArea", fields: [areaId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  other ServiceArea @relation("ServiceAreaOverlapOther", fields: [otherId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([areaId, otherId])
+  @@index([otherId])
+  @@map("service_area_overlaps")
+}
+
+// The places a buyer wants, in their order: up to five, from position 0. While one of them is open, sellers can find the buyer.
 model BuyerDesiredServiceArea {
-  buyerProfileId String                        @map("buyer_profile_id")
-  serviceAreaId  String                        @map("service_area_id") @db.Uuid
-  source         BuyerDesiredServiceAreaSource @default(SELECTED)
-  isPrimary      Boolean                       @default(true) @map("is_primary")
-  createdAt      DateTime                      @default(now()) @map("created_at")
-  updatedAt      DateTime                      @default(now()) @updatedAt @map("updated_at")
+  buyerProfileId String   @map("buyer_profile_id")
+  serviceAreaId  String   @map("service_area_id") @db.Uuid
+  position       Int      @default(0) @db.SmallInt
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   buyerProfile BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   serviceArea  ServiceArea  @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@id([buyerProfileId, serviceAreaId])
-  @@unique([buyerProfileId])
-  @@index([serviceAreaId, buyerProfileId])
+  @@unique([buyerProfileId, position])
+  @@index([serviceAreaId, buyerProfileId], map: "buyer_desired_service_areas_service_area_id_buyer_profile_id_id")
   @@map("buyer_desired_service_areas")
 }
 
-model ServiceAreaMigrationQuarantine {
-  id                      String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  buyerProfileId          String       @unique @map("buyer_profile_id")
-  buyerProfile            BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-  reason                  String
-  candidateServiceAreaIds Json         @default("[]") @map("candidate_service_area_ids")
-  legacyLocation          Json         @default("{}") @map("legacy_location")
-  resolution              Json?
-  resolvedAt              DateTime?    @map("resolved_at")
-  createdAt               DateTime     @default(now()) @map("created_at")
-  updatedAt               DateTime     @default(now()) @updatedAt @map("updated_at")
+// What one seller did with one buyer: saved, hid, looked at, wrote down.
+model SellerBuyerMark {
+  sellerId       String       @db.Uuid
+  seller         User         @relation(fields: [sellerId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  buyerProfileId String
+  buyerProfile   BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  savedAt        DateTime?    @db.Timestamptz(3)
+  hiddenAt       DateTime?    @db.Timestamptz(3)
+  lastViewedAt   DateTime?    @db.Timestamptz(3)
+  // What the buyer wanted when the seller last looked, to say what has changed since. No budget: nobody knows.
+  seenBudgetMax  Int?
+  seenAreas      String[]     @default([]) @db.Uuid
+  note           String?
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
 
-  @@index([reason, resolvedAt])
-  @@map("service_area_migration_quarantine")
+  @@id([sellerId, buyerProfileId])
+  @@index([sellerId, savedAt(sort: Desc)])
+  @@index([buyerProfileId, lastViewedAt])
 }
 
-model BuyerCriteria {
-  id             String       @id @default(cuid())
-  buyerProfileId String       @unique
-  buyerProfile   BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade)
+model SavedSearch {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String          @db.Uuid
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  name       String
+  // The map page's own query string, in canonical order and without paging.
+  query      String
+  propertyId String?
+  property   SellerProperty? @relation(fields: [propertyId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  alert      AlertFrequency  @default(DAILY)
+  // Buyers whose criteria changed after this have not been reported yet.
+  checkedAt  DateTime        @default(now()) @db.Timestamptz(3)
+  viewedAt   DateTime        @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
 
-  propertyCategory PropertyCategory
-  propertySubtype  PropertySubtype
-  priceMin         Decimal?         @db.Decimal(12, 2)
-  priceMax         Decimal?         @db.Decimal(12, 2)
-  squareFeetMin    Int?
-  squareFeetMax    Int?
-  lotSizeMin       Int?
-  lotSizeMax       Int?
-  bedroomsMin      Int?
-  bathroomsMin     Int?
-  yearBuiltMin     Int?
-  condition        String?
-  features         String[]         @default([])
+  hits SavedSearchHit[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([propertyCategory, propertySubtype])
-  @@index([priceMin, priceMax])
+  @@unique([userId, query])
+  @@index([propertyId])
 }
 
+// The buyers a saved search has already reported, so that nobody is reported twice.
+model SavedSearchHit {
+  savedSearchId  String       @db.Uuid
+  savedSearch    SavedSearch  @relation(fields: [savedSearchId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  buyerProfileId String
+  buyerProfile   BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  foundAt        DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@id([savedSearchId, buyerProfileId])
+  @@index([buyerProfileId])
+}
+
+// The different buyers a seller was shown on one day in Los Angeles. The daily limit counts these, not page loads.
+model BuyersShown {
+  sellerId String   @db.Uuid
+  seller   User     @relation(fields: [sellerId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  day      DateTime @db.Date
+  ids      String[] @default([])
+
+  @@id([sellerId, day])
+}
+
+// One row per grant. A buyer has at most one ACTIVE badge of a type (SQL-only index BuyerBadge_active_key).
 model BuyerBadge {
   id             String       @id @default(cuid())
   buyerProfileId String
   buyerProfile   BuyerProfile @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade)
 
   badgeType          BadgeType
-  status             BadgeStatus           @default(PENDING)
+  status             BadgeStatus           @default(ACTIVE)
+  // Granted by an admin in testing mode without evidence. Always labelled, and ignored outside testing mode.
+  isTest             Boolean               @default(false)
   issuedAt           DateTime?
   expiresAt          DateTime?
   grantedByUserId    String?               @db.Uuid
@@ -642,51 +767,71 @@ model BuyerBadge {
   evidenceDocument   VerificationDocument? @relation("BadgeEvidence", fields: [evidenceDocumentId], references: [id], onDelete: SetNull)
   source             String?
   notes              String?
+  endedAt            DateTime?
+  endedByUserId      String?               @db.Uuid
+  endedBy            User?                 @relation("BadgeEnder", fields: [endedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  // Shown to the buyer when an admin revokes it.
+  endedReason        String?
+  // The highest price its paper is good for, as the reviewer read it. Above that the badge doesn't count. Only the buyer and admins see it.
+  coversBudget       Decimal?              @db.Decimal(12, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([buyerProfileId, badgeType])
-  @@index([buyerProfileId])
-  @@index([badgeType, status])
-  @@index([expiresAt])
+  @@index([buyerProfileId, badgeType])
   @@index([grantedByUserId])
+  @@index([endedByUserId])
   @@index([evidenceDocumentId])
 }
 
+// Whether it can back an invite: app_private.ready_homes.
 model SellerProperty {
   id          String @id @default(cuid())
   ownerUserId String @db.Uuid
   owner       User   @relation("SellerProperties", fields: [ownerUserId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
-  addressLine1                     String?
-  addressLine2                     String?
-  city                             String?
-  state                            String?
-  zip                              String?
-  lat                              Decimal?                   @db.Decimal(10, 7)
-  lng                              Decimal?                   @db.Decimal(10, 7)
-  propertyType                     PropertySubtype
-  bedrooms                         Int?
-  bathrooms                        Int?
-  garageArea                       Int?
-  squareFeet                       Int?
-  lotSize                          Int?
-  condition                        String?
-  features                         String[]                   @default([])
-  description                      String?
-  price                            Decimal?                   @db.Decimal(12, 2)
-  ownershipVerificationStatus      PropertyVerificationStatus @default(NOT_SUBMITTED)
-  status                           PropertyStatus             @default(DRAFT)
-  identityVersion                  Int                        @default(1)
-  addressFingerprint               String?
-  providerPropertyId               String?
+  addressLine1  String?
+  addressLine2  String?
+  city          String?
+  state         String?
+  zip           String?
+  lat           Decimal?        @db.Decimal(10, 7)
+  lng           Decimal?        @db.Decimal(10, 7)
+  // When the address lookup last answered about this address, also when it knew no place for it. Null: never asked, or it was down.
+  locatedAt     DateTime?
+  propertyType  PropertySubtype
+  bedrooms      Int?
+  bathrooms     Decimal?        @db.Decimal(3, 1)
+  squareFeet    Int?
+  lotSize       Int?
+  yearBuilt     Int?
+  stories       Int?
+  parkingSpaces Int?
+  hoaMonthly    Decimal?        @db.Decimal(10, 2)
+  condition     HomeCondition?
+  // Codes from HOME_FEATURES in packages/validators.
+  features      String[]        @default([])
+  description   String?
+  price         Decimal?        @db.Decimal(12, 2)
+
+  ownershipVerificationStatus PropertyVerificationStatus @default(NOT_SUBMITTED)
+  // Grows only when the normalised address changes (app_private.address_key). That resets ownership and attestation.
+  identityVersion             Int                        @default(1)
+  addressFingerprint          String?
+  providerPropertyId          String?
+  // The version an admin approved in testing mode without evidence.
+  testApprovedVersion         Int?
+
   authorityAttestedAt              DateTime?
-  authorityAttestedByUserId        String?                    @db.Uuid
-  authorityAttestedBy              User?                      @relation("PropertyAuthorityAttester", fields: [authorityAttestedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  authorityAttestedByUserId        String?   @db.Uuid
+  authorityAttestedBy              User?     @relation("PropertyAuthorityAttester", fields: [authorityAttestedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   attestationVersion               String?
   authorityAttestedIdentityVersion Int?
-  flaggedForReviewAt               DateTime?
+  archivedAt                       DateTime?
+  // Whether it may back an invite. The database computes it (app_private.ready_homes), so never write it.
+  ready                            Boolean?  @default(dbgenerated())
+  // Last change to something a buyer can see.
+  changedAt                        DateTime  @default(now())
 
   images                PropertyImage[]
   invites               Invite[]
@@ -694,14 +839,15 @@ model SellerProperty {
   verificationDecisions PropertyVerificationDecision[]
   uploadSessions        UploadSession[]
   loiNegotiations       LoiNegotiation[]
+  loiOwnCosts           LoiOwnCosts[]
+  savedSearches         SavedSearch[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([ownerUserId])
-  @@index([city, state])
-  @@index([propertyType])
-  @@index([status])
+  // One home has one verified seller: SQL-only index SellerProperty_verified_address_key.
+  @@index([ownerUserId, archivedAt])
+  @@index([addressFingerprint])
   @@index([authorityAttestedByUserId])
 }
 
@@ -709,14 +855,19 @@ model PropertyImage {
   id                      String         @id @default(cuid())
   propertyId              String
   property                SellerProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  // With widths: a folder holding "<width>.webp" files. Without: the one uploaded file.
   storagePath             String         @unique
+  widths                  Int[]          @default([])
+  width                   Int?
+  height                  Int?
+  // A tiny data: URL shown while the photo loads.
+  placeholder             String?
   propertyIdentityVersion Int
-  altText                 String?
+  caption                 String?
   sortOrder               Int            @default(0)
   createdAt               DateTime       @default(now())
 
-  @@index([propertyId])
-  @@index([propertyId, propertyIdentityVersion])
+  @@index([propertyId, propertyIdentityVersion, sortOrder])
 }
 
 model VerificationDocument {
@@ -742,8 +893,6 @@ model VerificationDocument {
   reviewedByUserId        String?                @db.Uuid
   reviewedBy              User?                  @relation("DocumentReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   reviewedAt              DateTime?
-  reviewNotes             String?
-  reviewChecklist         Json?
   rejectionReason         String?
   ownershipEvidenceKind   OwnershipEvidenceKind?
   propertyIdentityVersion Int?
@@ -759,13 +908,12 @@ model VerificationDocument {
   @@index([userId])
   @@index([uploadedByUserId])
   @@index([buyerProfileId])
-  @@index([propertyId])
-  @@index([propertyId, ownershipEvidenceKind])
-  @@index([propertyId, propertyIdentityVersion, reviewStatus])
+  @@index([propertyId, propertyIdentityVersion, reviewStatus], map: "VerificationDocument_propertyId_propertyIdentityVersion_reviewS")
   @@index([reviewedByUserId])
   @@index([reviewStatus])
 }
 
+// Facts only. The state it is in: app_private.deals.
 model Invite {
   id                      String         @id @default(cuid())
   sellerId                String         @db.Uuid
@@ -776,97 +924,107 @@ model Invite {
   property                SellerProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   propertyIdentityVersion Int
 
-  title                  String
   message                String
   openingTemplateKey     String?
   openingTemplateVersion Int?
   openingNote            String?
-  status                 InviteStatus @default(SENT)
-  sentAt                 DateTime     @default(now())
+  sentAt                 DateTime         @default(now())
   viewedAt               DateTime?
-  respondedAt            DateTime?
+  acceptedAt             DateTime?
   expiresAt              DateTime
+  endedAt                DateTime?
+  endReason              InviteEndReason?
+  endedByUserId          String?          @db.Uuid
+  endedBy                User?            @relation("InviteEnder", fields: [endedByUserId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  // The buyer let it run out or said no, and took that back. Once for each invite, for 30 days.
+  stillInterestedAt      DateTime?
+  // What the buyer wrote down about the home for themselves. Nobody else ever reads it, neither the seller nor an admin.
+  buyerNote              String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  emailOutbox    EmailOutbox[]
-  conversation   Conversation?
-  loiNegotiation LoiNegotiation?
+  conversation    Conversation?
+  loiNegotiations LoiNegotiation[]
 
-  @@index([sellerId])
-  @@index([buyerProfileId])
+  // One open invite per seller, buyer and home: SQL-only index Invite_open_key.
+  @@index([sellerId, sentAt(sort: Desc)])
+  @@index([buyerProfileId, sentAt(sort: Desc)])
   @@index([propertyId])
-  @@index([propertyId, propertyIdentityVersion])
-  @@index([status])
+  @@index([endedByUserId])
 }
 
 model Conversation {
-  id                  String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  inviteId            String                    @unique
-  invite              Invite                    @relation(fields: [inviteId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  status              ConversationStatus        @default(AWAITING_BUYER)
-  closedReason        ConversationClosedReason?
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inviteId            String    @unique
+  invite              Invite    @relation(fields: [inviteId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   propertySnapshot    Json
+  // The number of the newest line. The database counts it up when a line is added.
+  lastSeq             Int       @default(0)
   lastMessageAt       DateTime
   moderationUpdatedAt DateTime?
 
-  participants   ConversationParticipant[]
-  messages       Message[]
-  reports        MessageReport[]
-  tourSchedule   TourSchedule?
-  emailOutbox    EmailOutbox[]
-  loiNegotiation LoiNegotiation?
+  participants    ConversationParticipant[]
+  messages        Message[]
+  reports         MessageReport[]
+  tours           Tour[]
+  loiNegotiations LoiNegotiation[]
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 
-  @@index([status, lastMessageAt])
   @@index([lastMessageAt, id])
 }
 
 model ConversationParticipant {
-  conversationId    String                      @db.Uuid
-  conversation      Conversation                @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  userId            String                      @db.Uuid
-  user              User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  role              ConversationParticipantRole
-  lastReadMessageId String?                     @db.Uuid
-  lastReadMessage   Message?                    @relation("ConversationParticipantLastReadMessage", fields: [conversationId, lastReadMessageId], references: [conversationId, id], onDelete: Restrict, onUpdate: Restrict)
-  lastReadAt        DateTime?
-  mutedAt           DateTime?
-  sentMessages      Message[]                   @relation("MessageSender")
-  proposedTours     TourSchedule[]              @relation("TourProposer")
-  changedTours      TourSchedule[]              @relation("TourActor")
-  createdAt         DateTime                    @default(now())
+  conversationId String                      @db.Uuid
+  conversation   Conversation                @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  userId         String                      @db.Uuid
+  user           User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role           ConversationParticipantRole
+  // Everything up to this line has been on their screen, or was written by them.
+  lastReadSeq    Int                         @default(0)
+  // The newest line the other person caused. Unread while it lies after lastReadSeq. Set by the database.
+  newsSeq        Int                         @default(0)
+  lastReadAt     DateTime?
+  mutedAt        DateTime?
+  // Put away at this line. It comes back with the next one that either of them causes.
+  archivedSeq    Int?
+  sentMessages   Message[]                   @relation("MessageSender")
+  proposedTours  Tour[]                      @relation("TourProposer")
+  createdAt      DateTime                    @default(now())
 
   @@id([conversationId, userId])
   @@unique([conversationId, role])
   @@index([userId, conversationId])
-  @@index([conversationId, lastReadMessageId])
 }
 
 model Message {
   id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   conversationId   String                   @db.Uuid
   conversation     Conversation             @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // 1, 2, 3 … within the conversation. Set by the database; never pass it.
+  seq              Int                      @default(0)
   senderUserId     String?                  @db.Uuid
-  sender           ConversationParticipant? @relation("MessageSender", fields: [conversationId, senderUserId], references: [conversationId, userId], onDelete: Restrict, onUpdate: Restrict)
+  sender           ConversationParticipant? @relation("MessageSender", fields: [conversationId, senderUserId], references: [conversationId, userId], onDelete: Restrict, onUpdate: Restrict, map: "Message_sender_participant_fkey")
   kind             MessageKind
   templateKey      String?
   templateVersion  Int?
   body             String
+  // SYSTEM lines only: what happened, who did it, and what it is about: the id of a tour or a letter, or a home's new price.
+  event            MessageEvent?
+  actorUserId      String?                  @db.Uuid
+  refId            String?
   clientMessageId  String                   @db.Uuid
   moderationStatus MessageModerationStatus  @default(ALLOWED)
   createdAt        DateTime                 @default(now())
 
-  lastReadBy ConversationParticipant[] @relation("ConversationParticipantLastReadMessage")
-  reports    MessageReport[]
+  reports MessageReport[]
 
   @@unique([conversationId, clientMessageId])
   @@unique([conversationId, id])
+  @@unique([conversationId, seq])
   @@index([conversationId, senderUserId])
-  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([senderUserId, createdAt])
 }
 
@@ -882,19 +1040,48 @@ model UserBlock {
   @@index([blockedUserId, blockerUserId])
 }
 
+// One row per proposal, so the agreed time stands until a new one is accepted.
+// At most one PROPOSED and one CONFIRMED per conversation (SQL-only indexes).
+model Tour {
+  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId   String                  @db.Uuid
+  conversation     Conversation            @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proposedByUserId String                  @db.Uuid
+  proposedBy       ConversationParticipant @relation("TourProposer", fields: [conversationId, proposedByUserId], references: [conversationId, userId], onDelete: Restrict, onUpdate: Restrict, map: "Tour_proposer_fkey")
+  status           TourStatus              @default(PROPOSED)
+  // One to three start times. startsAt is the one that was accepted.
+  slots            DateTime[]              @db.Timestamptz(3)
+  startsAt         DateTime?               @db.Timestamptz(3)
+  durationMinutes  Int
+  clientActionId   String                  @db.Uuid
+  decidedAt        DateTime?               @db.Timestamptz(3)
+  decidedByUserId  String?                 @db.Uuid
+  createdAt        DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@unique([conversationId, clientActionId])
+  @@index([conversationId, proposedByUserId])
+  @@index([conversationId, createdAt])
+}
+
+// Somebody tells the admins about a message, or about a buyer's page: never both (SQL-only check MessageReport_about_check), and at
+// most one waiting report about a buyer from one seller (SQL-only index MessageReport_waiting_profile_key).
 model MessageReport {
   id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   reporterUserId       String                @db.Uuid
   reporter             User                  @relation("MessageReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reportedUserId       String                @db.Uuid
   reportedUser         User                  @relation("MessageReportReportedUser", fields: [reportedUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  conversationId       String                @db.Uuid
-  conversation         Conversation          @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  messageId            String                @db.Uuid
-  message              Message               @relation(fields: [conversationId, messageId], references: [conversationId, id], onDelete: Restrict, onUpdate: Restrict)
+  conversationId       String?               @db.Uuid
+  conversation         Conversation?         @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  messageId            String?               @db.Uuid
+  message              Message?              @relation(fields: [conversationId, messageId], references: [conversationId, id], onDelete: Restrict, onUpdate: Restrict, map: "MessageReport_message_fkey")
+  buyerProfileId       String?
+  buyerProfile         BuyerProfile?         @relation(fields: [buyerProfileId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   category             MessageReportCategory
   details              String?
-  evidenceBodySnapshot String
+  evidenceBodySnapshot String?
+  // The lines around the message, or what the buyer's page said.
   evidenceContext      Json
   status               MessageReportStatus   @default(OPEN)
   reviewedByUserId     String?               @db.Uuid
@@ -902,9 +1089,10 @@ model MessageReport {
   reviewedAt           DateTime?
   resolution           String?
   createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  updatedAt            DateTime              @default(now()) @updatedAt
 
   @@unique([reporterUserId, messageId])
+  @@index([buyerProfileId])
   @@index([conversationId, messageId])
   @@index([conversationId, createdAt])
   @@index([messageId])
@@ -913,11 +1101,13 @@ model MessageReport {
   @@index([status, createdAt])
 }
 
+// One row per attempt. A conversation has at most one that is still open (SQL-only index LoiNegotiation_open_key).
 model LoiNegotiation {
   id                      String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  inviteId                String               @unique
+  attempt                 Int                  @default(1)
+  inviteId                String
   invite                  Invite               @relation(fields: [inviteId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  conversationId          String               @unique @db.Uuid
+  conversationId          String               @db.Uuid
   conversation            Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   buyerUserId             String               @db.Uuid
   buyer                   User                 @relation("LoiBuyer", fields: [buyerUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -934,13 +1124,16 @@ model LoiNegotiation {
   createdAt               DateTime             @default(now())
   updatedAt               DateTime             @updatedAt
   closedAt                DateTime?
+  // Once terms are aligned: how to reach the seller, for whoever prepares the agreement. Null until they say so.
+  sellerContact           Json?
 
   currentRevision LoiRevision?  @relation("LoiCurrentRevision", fields: [currentRevisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   drafts          LoiDraft[]
   events          LoiEvent[]
-  outboxJobs      EmailOutbox[]
   revisions       LoiRevision[] @relation("LoiNegotiationRevisions")
 
+  @@unique([conversationId, attempt])
+  @@index([inviteId])
   @@index([buyerUserId, status, updatedAt])
   @@index([sellerUserId, status, updatedAt])
   @@index([propertyId, propertyIdentityVersion])
@@ -959,13 +1152,26 @@ model LoiDraft {
   schemaVersion      Int
   calculationVersion Int
   terms              Json
-  draftVersion       Int                @default(1)
+  draftVersion       Int                @default(autoincrement())
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
   @@unique([negotiationId, ownerUserId])
   @@index([ownerUserId, updatedAt])
   @@index([basedOnRevisionId])
+}
+
+// What somebody adds to a letter's costs for themselves, kept with the home and never part of a letter.
+model LoiOwnCosts {
+  userId     String         @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  propertyId String
+  property   SellerProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  costs      Json
+  updatedAt  DateTime       @updatedAt
+
+  @@id([userId, propertyId])
+  @@index([propertyId])
 }
 
 model LoiRevision {
@@ -989,8 +1195,7 @@ model LoiRevision {
   responseDeadline      DateTime
   submittedAt           DateTime           @default(now())
 
-  events     LoiEvent[]
-  outboxJobs EmailOutbox[]
+  events LoiEvent[]
 
   @@unique([negotiationId, sequence])
   @@index([parentRevisionId])
@@ -1009,7 +1214,7 @@ model LoiEvent {
   actorRole      LoiParticipantRole?
   type           LoiEventType
   clientActionId String              @db.Uuid
-  metadata       Json
+  metadata       Json                @default("{}")
   createdAt      DateTime            @default(now())
 
   @@unique([negotiationId, clientActionId])
@@ -1025,12 +1230,18 @@ model Notification {
   type     String
   title    String
   body     String
+  // The page it leads to. Opening that page marks it read.
+  href     String    @default("/")
   readAt   DateTime?
-  metadata Json?
+  // Names the event, so telling the same person twice about it does nothing.
+  eventKey String?
+  // What it is about: the id of a chat or a home, or a badge's place. A newer line takes the place of unread older ones about the same.
+  about    String?
 
   createdAt DateTime @default(now())
 
-  @@index([userId, readAt])
+  // The unread count uses the SQL-only partial index Notification_unread_idx.
+  @@unique([userId, eventKey])
   @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
 }
 
@@ -1049,84 +1260,34 @@ model AdminAuditLog {
   @@index([createdAt])
 }
 
-model TourSchedule {
-  id               String                  @id @default(uuid()) @db.Uuid
-  conversationId   String                  @unique @db.Uuid
-  conversation     Conversation            @relation(fields: [conversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  proposedByUserId String                  @db.Uuid
-  proposedBy       ConversationParticipant @relation("TourProposer", fields: [conversationId, proposedByUserId], references: [conversationId, userId], onDelete: Restrict, onUpdate: Restrict, map: "TourSchedule_proposer_fkey")
-  lastActorUserId  String                  @db.Uuid
-  lastActor        ConversationParticipant @relation("TourActor", fields: [conversationId, lastActorUserId], references: [conversationId, userId], onDelete: Restrict, onUpdate: Restrict, map: "TourSchedule_actor_fkey")
-  lastActionId     String                  @db.Uuid
-  revision         Int                     @default(1)
-  status           String
-  startsAt         DateTime
-  timeZone         String
-  durationMinutes  Int
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt
-  outboxJobs       EmailOutbox[]
-
-  @@index([conversationId, proposedByUserId])
-  @@index([conversationId, lastActorUserId])
-  @@index([status, startsAt])
-}
-
+// Says who gets which kind of e-mail about what. Its words name nobody. It is not sent if the reason is gone by then.
 model EmailOutbox {
-  id                     String            @id @default(cuid())
-  type                   String
-  to                     String
-  subject                String?
-  templateName           String?
-  payload                Json
-  status                 EmailOutboxStatus @default(PENDING)
-  attempts               Int               @default(0)
-  lastError              String?
-  nextAttemptAt          DateTime?
-  sentAt                 DateTime?
-  lockedAt               DateTime?
-  leaseUntil             DateTime?
-  workerId               String?
-  providerMessageId      String?
-  idempotencyKey         String            @unique
-  inviteId               String?
-  invite                 Invite?           @relation(fields: [inviteId], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  messageConversationId  String?           @db.Uuid
-  messageConversation    Conversation?     @relation(fields: [messageConversationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  messageRecipientUserId String?           @db.Uuid
-  messageRecipient       User?             @relation("MessageOutboxRecipient", fields: [messageRecipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  loiNegotiationId       String?           @db.Uuid
-  loiNegotiation         LoiNegotiation?   @relation(fields: [loiNegotiationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  loiRevisionId          String?           @db.Uuid
-  loiRevision            LoiRevision?      @relation(fields: [loiRevisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  loiRecipientUserId     String?           @db.Uuid
-  loiRecipient           User?             @relation("LoiOutboxRecipient", fields: [loiRecipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tourScheduleId         String?           @db.Uuid
-  tourSchedule           TourSchedule?     @relation(fields: [tourScheduleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tourRevision           Int?
-  tourRecipientUserId    String?           @db.Uuid
-  tourRecipient          User?             @relation("TourOutboxRecipient", fields: [tourRecipientUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tourEvent              String?
+  id                String            @id @default(cuid())
+  kind              String
+  userId            String?           @db.Uuid
+  user              User?             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  subjectId         String?
+  data              Json              @default("{}")
+  status            EmailOutboxStatus @default(PENDING)
+  attempts          Int               @default(0)
+  lastError         String?
+  nextAttemptAt     DateTime?
+  sentAt            DateTime?
+  lockedAt          DateTime?
+  leaseUntil        DateTime?
+  workerId          String?
+  providerMessageId String?
+  idempotencyKey    String            @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Worker claims also use the SQL-only partial index
-  // "EmailOutbox_claimable_createdAt_idx" (migration 20261016050000).
-  @@index([status, nextAttemptAt])
   @@index([status, leaseUntil])
   @@index([createdAt])
-  @@index([inviteId])
-  @@index([messageConversationId])
-  @@index([messageRecipientUserId])
-  @@index([messageConversationId, messageRecipientUserId, status, nextAttemptAt])
-  @@index([loiNegotiationId, loiRecipientUserId, status, nextAttemptAt], map: "EmailOutbox_loi_delivery_idx")
-  @@index([loiRevisionId])
-  @@index([loiRecipientUserId])
-  @@index([tourScheduleId, tourRevision, status])
-  @@index([tourRecipientUserId])
+  @@index([userId, kind, subjectId])
 }
 
+// Every decision is kept. The newest one for a version counts.
 model PropertyVerificationDecision {
   id                        String                     @id @default(cuid())
   propertyId                String
@@ -1144,7 +1305,7 @@ model PropertyVerificationDecision {
   reviewedAt                DateTime                   @default(now())
   createdAt                 DateTime                   @default(now())
 
-  @@unique([propertyId, propertyIdentityVersion])
+  @@index([propertyId, propertyIdentityVersion, reviewedAt(sort: Desc)])
   @@index([governmentIdDocumentId])
   @@index([addressEvidenceDocumentId])
   @@index([reviewerUserId])
@@ -1162,7 +1323,8 @@ model UploadSession {
   expectedSizeBytes       Int
   expectedMimeType        String
   propertyId              String?
-  property                SellerProperty?        @relation(fields: [propertyId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  // Null once the home is gone: the upload stays until its file is removed.
+  property                SellerProperty?        @relation(fields: [propertyId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   buyerProfileId          String?
   buyerProfile            BuyerProfile?          @relation(fields: [buyerProfileId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   documentType            DocumentType?
@@ -1173,7 +1335,7 @@ model UploadSession {
   expiresAt               DateTime
   rejectionReason         String?
   createdAt               DateTime               @default(now())
-  updatedAt               DateTime               @updatedAt
+  updatedAt               DateTime               @default(now()) @updatedAt
 
   @@index([ownerUserId, status, expiresAt])
   @@index([propertyId])
@@ -1195,25 +1357,21 @@ model AuthOperation {
   completedAt    DateTime?
   idempotencyKey String              @unique
   createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  updatedAt      DateTime            @default(now()) @updatedAt
 
   @@index([status, nextAttemptAt, leaseUntil])
   @@index([userId])
 }
 
-model RateLimitBucket {
-  key         String   @id
-  count       Int
-  windowStart DateTime
-  expiresAt   DateTime
-  updatedAt   DateTime @updatedAt
+// One row per run of a background job. Kept for 30 days, one that did nothing for a day.
+model JobRun {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  job        String
+  startedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime? @db.Timestamptz(3)
+  ok         Boolean?
+  result     Json?
+  error      String?
 
-  @@index([expiresAt])
-}
-
-model WorkerHeartbeat {
-  worker    String   @id
-  lastRunAt DateTime
-  metadata  Json?
-  updatedAt DateTime @updatedAt
+  @@index([job, startedAt(sort: Desc)])
 }

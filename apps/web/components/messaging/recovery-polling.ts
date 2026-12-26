@@ -1,7 +1,10 @@
-export const MESSAGING_FALLBACK_POLL_MS = 5_000;
-export const MESSAGING_CONNECTED_POLL_MS = 30_000;
 const MAX_RETRY_DELAY_MS = 60_000;
 
+/**
+ * Asks again and again, one request at a time, and slower while it fails. `recover()` asks now; while an answer is still
+ * under way, once more after it, because that answer may be older than what happened. `replan()` only counts the interval
+ * from now, for when it has become another one.
+ */
 export function createRecoveryPolling({
   canRefresh,
   intervalMs,
@@ -13,6 +16,7 @@ export function createRecoveryPolling({
 }) {
   let disposed = false;
   let inFlight = false;
+  let again = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -34,19 +38,26 @@ export function createRecoveryPolling({
       failures = await refresh() ? 0 : Math.min(failures + 1, 6);
     } catch {
       failures = Math.min(failures + 1, 6);
-    } finally {
-      inFlight = false;
-      schedule();
     }
+    inFlight = false;
+    if (again) recover();
+    else schedule();
+  }
+
+  function recover() {
+    if (disposed) return;
+    again = inFlight;
+    if (again) return;
+    failures = 0;
+    clearTimeout(timer);
+    void run();
   }
 
   schedule();
   return {
-    recover() {
-      if (disposed) return;
-      failures = 0;
-      clearTimeout(timer);
-      void run();
+    recover,
+    replan() {
+      if (!inFlight) schedule();
     },
     dispose() {
       disposed = true;

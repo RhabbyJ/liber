@@ -1,0 +1,107 @@
+.homes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Its text begins where the text around it does. */
+.homes > button {
+  justify-self: start;
+  margin-left: -18px;
+}
+
+.choice {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+/* A button to choose with is only there when there is something to choose. */
+.choice:has(> label > input:not([class]):checked) {
+  background: var(--green-tint);
+}
+
+.choice > label {
+  cursor: pointer;
+}
+
+.choice > label:has(:focus-visible) {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.choice > label > input {
+  flex: none;
+  height: 20px;
+  margin: 0;
+  width: 20px;
+}
+
+.choice > label > input:focus-visible {
+  box-shadow: none;
+  outline: 0;
+}
+
+.choice > label > :nth-child(2),
+.not > :first-child {
+  flex: 1 1 auto;
+}
+
+.fit {
+  flex: none;
+  font-weight: 600;
+}
+
+/* Under the address: past the photo (72) and the space between (14), and from tablets on past the button (20 + 16). */
+.about {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px 102px;
+}
+
+@media (min-width: 768px) {
+  .choice > label:has(> input:not([class])) + .about {
+    padding-left: 138px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:not(:has(:checked)):hover {
+    background: var(--surface-subtle);
+  }
+}
+
+/* On phones the text needs the whole row: the button goes beside the price, and what follows stands under the address. */
+@media (max-width: 767px) {
+  .choice > label,
+  .not {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .choice > label {
+    position: relative;
+  }
+
+  .choice > label > input:not([class]) {
+    position: absolute;
+    right: 16px;
+    top: 14px;
+  }
+
+  .choice > label > :nth-child(2),
+  .not > :first-child {
+    flex-basis: 100%;
+  }
+
+  .fit,
+  .not > a {
+    margin-left: 86px;
+  }
+
+  .not > a {
+    margin-top: 8px;
+  }
+
+  /* The comparison takes the whole width. */
+  .about:has(table) {
+    padding-left: 16px;
+  }
+}

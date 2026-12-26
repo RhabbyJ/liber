@@ -1,0 +1,49 @@
+# Supabase for the local test stack (see ../stack.mjs). Only the differences from the CLI
+# defaults are listed. Never link this folder to the live project.
+project_id = "liber-local"
+
+[api]
+port = 55321
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[db.pooler]
+port = 55329
+
+[auth]
+site_url = "http://localhost:3004"
+additional_redirect_urls = ["http://localhost:3004/**", "http://localhost:3005/**"]
+
+[auth.email]
+otp_length = 8
+
+# As on the live site: whoever asks Supabase directly is refused. Nobody passes with this published test key, and our server
+# does not need to. See docs/sections/auth-access.md.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "2x0000000000000000000000000000000AA"
+
+# Checks sign many test people in at once.
+[auth.rate_limit]
+sign_in_sign_ups = 10000
+token_refresh = 10000
+token_verifications = 10000
+
+[studio]
+enabled = false
+port = 55323
+
+[local_smtp]
+enabled = false
+port = 55324
+
+[analytics]
+enabled = false
+port = 55327
+
+[edge_runtime]
+enabled = false

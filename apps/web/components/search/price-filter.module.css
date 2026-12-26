@@ -1,0 +1,16 @@
+.price {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.said {
+  font-size: var(--text-lg);
+  line-height: 1.625rem;
+  min-height: 52px;
+}
+
+.said strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

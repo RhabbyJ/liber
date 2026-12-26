@@ -1,18 +1,6 @@
-import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import settings from "./prisma.config";
+import { writeBaseline } from "./scripts/generate-current-baseline.mjs";
 
-const databaseUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DIRECT_URL or DATABASE_URL is required.");
-}
-
-export default defineConfig({
-  schema: "packages/db/prisma/schema.prisma",
-  migrations: {
-    path: "packages/db/prisma/current-baseline/migrations",
-  },
-  datasource: {
-    url: databaseUrl,
-  },
-});
+/** For a brand-new database: one file that stands for the older migrations, then the newer ones. */
+export default defineConfig({ ...settings, migrations: { path: writeBaseline() } });

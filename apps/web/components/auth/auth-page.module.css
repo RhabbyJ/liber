@@ -1,0 +1,92 @@
+.page {
+  background: var(--surface);
+  display: grid;
+  min-height: 100svh;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px var(--gutter) 40px;
+}
+
+.brand {
+  align-self: start;
+}
+
+.body {
+  margin: 0 auto;
+  max-width: 400px;
+  padding-top: 20px;
+  width: 100%;
+}
+
+.head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+/* On most days there is no reason to give. */
+.head p:empty {
+  display: none;
+}
+
+/* An address moves to the next line as a whole, and breaks only when it is longer than that. */
+.head strong {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.head p,
+.body p,
+.over p {
+  text-wrap: pretty;
+}
+
+/* In a dialog the title stands beside the cross, on one line with it. */
+.over .head {
+  margin: -6px 40px 20px 0;
+}
+
+.over h1 {
+  font-size: var(--text-2xl);
+  line-height: 2rem;
+}
+
+.photo {
+  display: none;
+}
+
+.photo > div {
+  height: 100%;
+  position: relative;
+}
+
+@media (min-width: 1008px), (min-width: 768px) and (min-height: 501px) {
+  .page {
+    grid-template-columns: minmax(424px, 42%) minmax(0, 1fr);
+  }
+
+  .side {
+    padding: 24px 32px 48px;
+  }
+
+  .body {
+    padding-top: clamp(16px, 9svh, 104px);
+  }
+
+  .photo {
+    background: var(--surface-band);
+    display: block;
+    height: 100svh;
+    position: sticky;
+    top: 0;
+  }
+
+  .photo img {
+    object-fit: cover;
+  }
+}

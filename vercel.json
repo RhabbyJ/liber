@@ -6,11 +6,7 @@
   "outputDirectory": "apps/web/.next",
   "crons": [
     {
-      "path": "/api/maintenance/outbox",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/maintenance/expire",
+      "path": "/api/maintenance/run",
       "schedule": "* * * * *"
     }
   ]

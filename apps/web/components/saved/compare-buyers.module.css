@@ -1,0 +1,36 @@
+.compare {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.top {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.only {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-left: auto;
+  min-height: 44px;
+}
+
+/* A long name of a home is cut before the switch has to go to another line. */
+@media (max-width: 767.98px) {
+  .top > :first-child:not(.only) {
+    flex: 1 1 140px;
+  }
+}
+
+@media print {
+  .only {
+    display: none;
+  }
+}

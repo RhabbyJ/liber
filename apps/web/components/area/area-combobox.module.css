@@ -1,0 +1,97 @@
+/* Weighs nothing, so that whoever places it decides how wide it is, in whatever order the files are loaded. */
+:where(.root) {
+  min-width: 0;
+  position: relative;
+}
+
+.box[data-size="lg"] {
+  min-height: var(--h-lg);
+}
+
+.box > :global(.icon-button) {
+  flex: none;
+}
+
+.box > :global(.spinner) {
+  flex: none;
+  margin-right: 12px;
+  padding: 0;
+}
+
+.panel {
+  min-width: 280px;
+  padding: 8px 0;
+}
+
+.panel:not(:popover-open) {
+  display: none;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  padding: 4px 16px;
+}
+
+.note[data-attention] {
+  color: var(--ink);
+}
+
+.option {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 16px;
+}
+
+.option > svg {
+  color: var(--ink-soft);
+  flex: none;
+}
+
+.option > span:not([aria-hidden]) {
+  display: grid;
+  line-height: 1.25rem;
+  min-width: 0;
+}
+
+.here {
+  font-weight: 600;
+}
+
+:is(.option[data-chosen], .here) > svg {
+  color: var(--ink);
+}
+
+/* As wide as the icon it stands for. */
+.here > :global(.spinner) {
+  flex: none;
+  height: 20px;
+  padding: 0;
+  width: 20px;
+}
+
+.option[aria-selected="true"] {
+  background: var(--surface-muted);
+}
+
+.name mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .option[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* The browser has colors of its own for marked words. */
+  .name mark {
+    background: Canvas;
+    color: CanvasText;
+  }
+}

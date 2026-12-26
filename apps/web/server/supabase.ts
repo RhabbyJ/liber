@@ -1,47 +1,32 @@
-import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { authOf, fetchBegunWithin, fetchWithin } from "./auth-client";
 
-export async function createSupabaseServerClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+/** Files are larger than sign-in answers. */
+const STORAGE_TIMEOUT_MS = 20_000;
 
-  if (!supabaseUrl || !publishableKey) return null;
-
-  const cookieStore = await cookies();
-
-  return createServerClient(supabaseUrl, publishableKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          try {
-            (cookieStore as { set: (name: string, value: string, options?: object) => void }).set(
-              name,
-              value,
-              options,
-            );
-          } catch {
-            // Server components cannot set cookies; middleware/actions can.
-          }
-        });
-      },
+/** The person in this browser, for signing in and out only: every table is read through Prisma. Null while Supabase is not set up. */
+export async function sessionAuth() {
+  const [store, visitor] = await Promise.all([cookies(), headers()]);
+  return authOf(visitor, {
+    getAll: () => store.getAll(),
+    setAll(changes) {
+      try {
+        for (const { name, options, value } of changes) store.set(name, value, options);
+      } catch {
+        // A page cannot set cookies. proxy.ts has already renewed the session for this request.
+      }
     },
   });
 }
 
-export function createSupabaseAdminClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceRoleKey) return null;
-
-  return createClient(supabaseUrl, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+/** The service role: private files and account administration. It passes every database rule, so check the person first. `streams`: for a file that is handed on while it comes. */
+export function createSupabaseAdminClient({ streams = false } = {}) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: (streams ? fetchBegunWithin : fetchWithin)(STORAGE_TIMEOUT_MS) },
   });
 }

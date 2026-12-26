@@ -1,0 +1,17 @@
+.note textarea {
+  min-height: var(--h-md);
+}
+
+/* What happens to the text stands beside the hint, so nothing moves while somebody types. */
+.below {
+  display: flex;
+  gap: 12px;
+}
+
+.below > :first-child {
+  flex: 1;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}

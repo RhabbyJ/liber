@@ -42,6 +42,9 @@ describe("Sentry event scrubbing", () => {
           type: "Error",
           value: "Resend rejected buyer@example.test",
           stacktrace: { frames: [{ function: "send", vars: { to: "buyer@example.test" } }] },
+        }, {
+          type: "PrismaClientValidationError",
+          value: 'Invalid `prisma.user.findMany()` invocation: { where: { name: { in: [ "Maya Rivera" ] } } }',
         }],
       },
       extra: { body: "private message body" },
@@ -63,7 +66,7 @@ describe("Sentry event scrubbing", () => {
 
     expect(scrubbed.request).toEqual({ method: "POST", url: "https://liber.example/api/loi/negotiations/abc/submit" });
     expect(scrubbed.contexts?.nextjs).toEqual({ request_path: "/api/loi/negotiations/abc/submit", route_type: "route" });
-    expect(scrubbed.exception?.values?.[0]?.value).toBe("Resend rejected [email]");
+    expect(scrubbed.exception?.values?.map(({ value }) => value)).toEqual(["Resend rejected [email]", "Prisma rejected the query arguments."]);
     expect(scrubbed.message).toBe("Failed for [email]");
     expect(scrubbed.transaction).toBe("POST /api/loi/negotiations/[negotiationId]/submit");
     expect(scrubbed).not.toHaveProperty("user");

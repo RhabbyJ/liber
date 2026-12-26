@@ -1,0 +1,230 @@
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-width: 0;
+  padding: 16px;
+  position: relative;
+  transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.card:has(.open:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/* Who it is ------------------------------------------------------------------------ */
+
+/* The heart and the menu stand beside the name. What is said under it goes on below them, and so stays in one line. */
+.person {
+  align-items: center;
+  column-gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.person > :first-child {
+  grid-row: 1 / span 2;
+}
+
+.person:has(> .actions) > .who {
+  display: contents;
+}
+
+.who {
+  display: grid;
+  gap: 1px;
+  grid-row: 1 / span 2;
+  min-width: 0;
+}
+
+.name {
+  align-self: end;
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.014em;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* The whole card opens the buyer. */
+.open::after {
+  border-radius: var(--r-lg);
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.open:focus-visible {
+  box-shadow: none;
+}
+
+.lately {
+  align-self: start;
+  color: var(--ink-meta);
+  column-gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  grid-column: 2 / -1;
+  line-height: 1.25rem;
+}
+
+.lately > :global(.status) {
+  color: var(--ink);
+}
+
+/* Both are larger to press than they look. */
+.actions {
+  align-self: end;
+  display: flex;
+  grid-area: 1 / 3;
+  margin: -10px -10px -10px -8px;
+  position: relative;
+  z-index: 1;
+}
+
+/* What they want ------------------------------------------------------------------- */
+
+.wishes {
+  display: grid;
+  gap: 4px;
+}
+
+.budget {
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  letter-spacing: var(--figures);
+  line-height: 2rem;
+}
+
+.wish {
+  align-items: start;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 8px;
+  line-height: 1.25rem;
+}
+
+.wish > svg {
+  color: var(--ink-meta);
+  flex: none;
+  margin-top: 1px;
+}
+
+.fit {
+  align-items: start;
+  display: flex;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  gap: 8px;
+  line-height: 1.25rem;
+}
+
+.fit > svg {
+  color: var(--wait);
+  flex: none;
+  margin-top: 1px;
+}
+
+.fit[data-mild] > svg {
+  color: var(--ink-meta);
+}
+
+.fit[data-fits] > svg {
+  color: var(--ink);
+}
+
+/* How sure and how soon ------------------------------------------------------------- */
+
+.foot {
+  align-items: center;
+  border-top: 1px solid var(--line-soft);
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  gap: 4px 16px;
+  line-height: 1.25rem;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.foot :global(.mark) {
+  color: var(--ink);
+}
+
+.when {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.when > svg {
+  color: var(--ink-meta);
+}
+
+.note {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 6px;
+  line-height: 1.25rem;
+}
+
+.note > svg {
+  flex: none;
+}
+
+.note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+/* A long address may take a second line. */
+.invited > :global(.status) {
+  align-items: baseline;
+  white-space: normal;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:not([data-flat]):hover {
+    box-shadow: var(--shadow-raised);
+  }
+}
+
+/* At once under a finger, and until the page is there. */
+.card:has(.open:active, [data-opening]) {
+  background: var(--surface-muted);
+  transition-duration: 0s;
+}
+
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* On paper a line is clearer than a shadow, and no card is cut in two. */
+@media print {
+  .card {
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  :global(li):has(> .card) {
+    break-inside: avoid;
+  }
+}

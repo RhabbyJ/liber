@@ -1,52 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AuthShell } from "../../components/auth-shell";
-import { ForgotPasswordForm } from "../../components/password-forms";
+import { AuthPage } from "../../components/auth/auth-page";
+import { ForgotForm } from "../../components/auth/forgot-form";
+import { safeInternalPath } from "../../lib/redirect";
+import { getSessionUser } from "../../server/session";
 
-type ForgotPasswordSearchParams = { status?: string };
+export const metadata: Metadata = {
+  alternates: { canonical: "/forgot-password" },
+  description: "Choose a new password for your Liber account with a code we email you.",
+  title: "Forgot password",
+};
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<ForgotPasswordSearchParams>;
-}): Promise<Metadata> {
-  const { status } = await searchParams;
-  return { title: status === "sent" ? "Check your email" : "Reset your password" };
-}
-
-export default async function ForgotPasswordPage({
-  searchParams,
-}: {
-  searchParams: Promise<ForgotPasswordSearchParams>;
-}) {
-  const { status = "" } = await searchParams;
-
-  // The same confirmation for every address, so the page never reveals which have accounts.
-  if (status === "sent") {
-    return (
-      <AuthShell
-        context="If a Liber account uses that email address, we sent it a link to reset your password."
-        title="Check your email"
-      >
-        <div className="auth-form">
-          <Link className="button primary block lg" href="/login">Back to log in</Link>
-          <p className="auth-switch">
-            No email? <Link href="/forgot-password">Send another link</Link>
-          </p>
-          <p className="auth-fineprint">
-            Check spam or promotions too. Reset links expire and work once, so open the newest one in this browser.
-          </p>
-        </div>
-      </AuthShell>
-    );
-  }
-
+/** Open to signed-in people too: they may not remember the one they would need to change it. */
+export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const [{ next }, user] = await Promise.all([searchParams, getSessionUser().catch(() => null)]);
   return (
-    <AuthShell
-      context="Enter the email address you use for Liber and we’ll email you a link to choose a new password."
-      title="Reset your password"
-    >
-      <ForgotPasswordForm status={status} />
-    </AuthShell>
+    <AuthPage description="We'll email you a code to choose a new one." title="Forgot your password?">
+      <ForgotForm email={user?.email} next={safeInternalPath(next, "")} />
+    </AuthPage>
   );
 }

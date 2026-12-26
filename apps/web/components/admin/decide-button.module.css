@@ -1,0 +1,59 @@
+.choices label {
+  align-items: start;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  line-height: 1.5rem;
+  padding: 10px 0;
+}
+
+.hint {
+  display: block;
+}
+
+/* What is missing stands above a long list, where it is seen, and not below the last answer. */
+:global(.field):has(> .choices) > :not(:global(.field-label)) {
+  order: 1;
+}
+
+:global(.field):has(> .choices) > :global(.field-error) {
+  order: 0;
+}
+
+.words.words {
+  max-height: 30svh;
+  min-height: 72px;
+}
+
+/* One below the other also in two columns, because the arrow keys go that way. */
+@media (min-width: 640px) {
+  .choices {
+    column-gap: 32px;
+    columns: 2;
+  }
+
+  .choices[data-few] {
+    columns: 1;
+  }
+
+  .choices label {
+    break-inside: avoid;
+  }
+
+  /* Beside the steps there is room for one. */
+  :global(.field) + :global(.field) > .choices {
+    columns: 1;
+  }
+}
+
+@media (min-width: 1008px) {
+  .choices label {
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+    padding: 6px 0;
+  }
+
+  .choices input {
+    margin-top: 0;
+  }
+}

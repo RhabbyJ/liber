@@ -18,26 +18,6 @@ export async function readBoundedJson(request: Request, maxBytes: number): Promi
   }
 }
 
-export async function readBoundedFormData(request: Request, maxBytes: number) {
-  const type = mediaType(request);
-  if (type !== "application/x-www-form-urlencoded" && type !== "multipart/form-data") {
-    throw new RequestBodyError("Request must use form data.", 415);
-  }
-  const text = await readBoundedText(request, maxBytes);
-  try {
-    const form = await new Response(text, {
-      headers: { "Content-Type": request.headers.get("content-type")! },
-    }).formData();
-    if ([...form.values()].some((value) => typeof value !== "string")) {
-      throw new RequestBodyError("File fields are not supported.", 400);
-    }
-    return form;
-  } catch (error) {
-    if (error instanceof RequestBodyError) throw error;
-    throw new RequestBodyError("Invalid request body.", 400);
-  }
-}
-
 async function readBoundedText(request: Request, maxBytes: number) {
   const declared = request.headers.get("content-length");
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes)) {

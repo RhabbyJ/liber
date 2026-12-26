@@ -1,0 +1,10 @@
+.from {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.words {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

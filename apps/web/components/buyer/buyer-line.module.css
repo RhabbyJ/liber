@@ -1,0 +1,20 @@
+.line {
+  align-items: flex-start;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text strong {
+  font-weight: 600;
+}
+
+.budget {
+  font-weight: 700;
+}

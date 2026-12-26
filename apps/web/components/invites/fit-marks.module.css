@@ -1,0 +1,20 @@
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.marks li {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.marks svg {
+  color: var(--ink-meta);
+  flex: none;
+}
+
+.marks [data-result="misses"] svg {
+  color: var(--bad);
+}

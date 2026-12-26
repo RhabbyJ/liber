@@ -1,0 +1,41 @@
+/* Not so wide that a button stands far from the name it belongs to. */
+.list {
+  max-width: 800px;
+}
+
+.row {
+  justify-content: space-between;
+}
+
+.note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The whole row opens the buyer; the button lies on top. */
+.open {
+  inset: 0;
+  position: absolute;
+}
+
+.open:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.row:has(.open:active) {
+  background: var(--surface-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+@media (max-width: 479px) {
+  .row {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

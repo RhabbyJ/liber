@@ -1,0 +1,182 @@
+/* What is happening comes first on a phone, and stands beside the profile on a wide screen. */
+:global(.alert) + .columns {
+  margin-top: 24px;
+}
+
+.columns {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rail {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  outline: none;
+  padding: 4px 20px;
+}
+
+.rail > * + * {
+  border-top: 1px solid var(--line-soft);
+}
+
+.pretty,
+.rail :global(.meta) {
+  text-wrap: pretty;
+}
+
+.view {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.switch {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.switch strong {
+  font-size: var(--text-lg);
+}
+
+.switch + p {
+  margin-bottom: 12px;
+}
+
+/* A sentence that starts a new line rather than being broken in two. */
+.whole {
+  display: inline-block;
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px 0;
+}
+
+.block:first-child > strong {
+  font-size: var(--text-lg);
+}
+
+.problem {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.problem + .problem {
+  margin-top: 8px;
+}
+
+.news {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 10px 0;
+}
+
+.news strong {
+  font-weight: 600;
+}
+
+.news svg {
+  color: var(--ink-meta);
+  flex: none;
+}
+
+.reason {
+  display: block;
+  margin: 4px 0;
+}
+
+.edit {
+  margin-right: -14px;
+}
+
+/* On a phone on its side the buttons lie over the end of the form. */
+.form :global(.field-error) {
+  scroll-margin-bottom: 72px;
+}
+
+.leaving {
+  align-self: center;
+  flex: 1 1 100%;
+}
+
+@media (min-width: 640px) {
+  .leaving {
+    flex: 1 1 auto;
+  }
+}
+
+@media (min-width: 1008px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 368px;
+  }
+
+  /* As high as the first card at the left, below the line that says what it is. */
+  .rail {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 28px;
+    padding: 6px 24px;
+    position: sticky;
+    top: calc(var(--above) + 24px);
+  }
+
+  .view {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* Just published ------------------------------------------------------------- */
+
+.done {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.done h1 + p {
+  margin-top: 4px;
+  text-wrap: pretty;
+}
+
+.card {
+  max-width: 400px;
+}
+
+.next {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  padding-top: 24px;
+}
+
+.next h2 {
+  font-size: var(--text-xl);
+}
+
+.next :global(.cluster) {
+  margin-top: 12px;
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .rail {
+    border: 1px solid CanvasText;
+  }
+}

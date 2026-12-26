@@ -1,13 +1,35 @@
 export type AppRole = "BUYER" | "SELLER" | "ADMIN";
+export type SellerStatus = "APPROVED" | "PENDING" | "REJECTED" | "SUSPENDED";
 
 export type SessionUser = {
-  avatarVariant?: string | null;
-  email?: string;
+  avatarVariant: string | null;
+  /** Their own buyer profile, once they have started one. */
+  buyerProfile: { hidden: boolean; id: string; status: "ACTIVE" | "DRAFT" | "PAUSED" } | null;
+  email: string;
   id: string;
-  name?: string | null;
+  name: string | null;
   roles: AppRole[];
+  /** Null for people who do not sell. */
+  sellerStatus: SellerStatus | null;
 };
 
-export function hasRole(user: SessionUser, role: AppRole) {
+export function hasRole(user: Pick<SessionUser, "roles">, role: AppRole) {
   return user.roles.includes(role);
+}
+
+export function isApprovedSeller(user: Pick<SessionUser, "roles" | "sellerStatus">) {
+  return hasRole(user, "SELLER") && user.sellerStatus === "APPROVED";
+}
+
+/**
+ * Who may compare buyers with their own homes. Before the account is approved it is the safe preview, by the same rounded
+ * figures; an account on hold hears nothing.
+ */
+export function comparesHomes(user: Pick<SessionUser, "roles" | "sellerStatus">) {
+  return seesBuyers(user) || (hasRole(user, "SELLER") && user.sellerStatus !== "SUSPENDED");
+}
+
+/** Approved sellers and admins see whole buyer profiles; everybody else sees the safe preview. */
+export function seesBuyers(user: Pick<SessionUser, "roles" | "sellerStatus">) {
+  return hasRole(user, "ADMIN") || isApprovedSeller(user);
 }

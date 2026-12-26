@@ -1,0 +1,54 @@
+.filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+
+.search {
+  grid-column: 1 / -1;
+  position: relative;
+}
+
+/* One alone takes the whole line. */
+.filters > select:nth-child(2):last-child {
+  grid-column: 1 / -1;
+}
+
+.search > :global(.icon) {
+  color: var(--ink-soft);
+  left: 14px;
+  pointer-events: none;
+  position: absolute;
+  top: 12px;
+}
+
+.search input {
+  padding-left: 44px;
+}
+
+/* The list below is an answer to the last question while the next one is on its way. */
+.filters[data-loading] ~ * {
+  opacity: 0.6;
+  transition: opacity var(--dur) var(--ease) 0.2s;
+}
+
+@media (min-width: 768px) {
+  .filters {
+    display: flex;
+  }
+
+  .search {
+    flex: 0 1 420px;
+  }
+
+  .filters > select {
+    flex: 0 0 180px;
+  }
+}
+
+@media (min-width: 1008px) {
+  .filters > select {
+    flex-basis: 220px;
+  }
+}

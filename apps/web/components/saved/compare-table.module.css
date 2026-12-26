@@ -1,0 +1,323 @@
+/* The names and the rows are two boxes with the same columns, see follow(). On phones the label of a row stands above it. */
+.table {
+  --label: 0px;
+  /* Wide enough for "Open chat" with the cross beside it. */
+  --least: 156px;
+  --columns: repeat(var(--count), minmax(var(--least), 1fr));
+
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+  overflow: clip; /* cuts the corners, and the names still stick to the top of the page */
+}
+
+.head {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: var(--columns);
+  overflow-x: auto;
+  position: sticky;
+  scrollbar-width: none;
+  top: var(--bar-h);
+  z-index: var(--z-sticky);
+}
+
+/* The names start on one line, and the buttons stand on one line, however long a name is. */
+.head > li {
+  align-content: space-between;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  min-width: 0;
+  padding: 8px 12px 8px 0;
+}
+
+/* The cross stands beside the button, so that the name has the whole width. */
+.who {
+  align-items: center;
+  border-radius: var(--r-md);
+  display: flex;
+  flex: 1 1 100%;
+  font-weight: 600;
+  gap: 8px;
+  line-height: 1.25rem;
+  min-height: 44px;
+  min-width: 0;
+}
+
+/* Without a button it stands beside the name, unless a long word needs the room. */
+.who:has(+ .out) {
+  flex: 1 1 0;
+  max-width: 100%;
+  min-width: min-content;
+}
+
+.who > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.who small {
+  display: block;
+  font-weight: 400;
+}
+
+.out {
+  margin-left: auto;
+}
+
+/* The ring would be cut off at the edge of the scrolling box. */
+.who:focus-visible,
+.head > li > :global(.button):focus-visible,
+.out:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .who:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Positioned, so that hidden words inside cannot widen the page. */
+.box {
+  overflow-x: auto;
+  position: relative;
+  scrollbar-width: thin;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.box[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.box table,
+.box tbody {
+  display: block;
+}
+
+.box tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.box tbody tr {
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: var(--columns);
+  min-width: calc(var(--label) + var(--count) * var(--least));
+  padding: 12px 0;
+}
+
+.box th {
+  color: var(--ink-meta);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  grid-column: 1 / -1;
+  line-height: 1.25rem;
+  padding-bottom: 4px;
+  text-align: left;
+}
+
+/* Stays in view while the columns move sideways under it. */
+.box th > span {
+  display: inline-block;
+  left: 0;
+  position: sticky;
+}
+
+.box th small {
+  color: var(--ink);
+  font-size: inherit;
+  margin-left: 8px;
+}
+
+.box td {
+  display: flex;
+  font-weight: 600;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-right: 12px;
+  white-space: pre-line;
+}
+
+.box td small {
+  color: var(--ink-soft);
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.box td > :global(.icon) {
+  color: var(--ink-meta);
+  margin-top: 3px;
+}
+
+.box td[data-mark="check"] > :global(.icon) {
+  color: var(--ink);
+}
+
+.box td[data-mark="close"] > :global(.icon) {
+  color: var(--bad);
+}
+
+/* Nothing to decide by. */
+.box tr[data-same] td {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.box .sum td {
+  font-weight: 700;
+}
+
+/* The row of large photos needs no words, and no line above the first fact. */
+.box .photos {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.box .photos th {
+  padding: 0;
+}
+
+.box .photos th > span {
+  position: absolute;
+}
+
+.box .photos td {
+  display: block;
+}
+
+/* The same rows before anything is there. */
+.waiting {
+  border-bottom: 1px solid var(--line-soft);
+  display: grid;
+  gap: 4px 0;
+  grid-template-columns: var(--columns);
+  overflow: hidden;
+  padding: 12px 0;
+}
+
+.waiting > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* Phones: what moves sideways goes to the edge of the screen. */
+@media (max-width: 767.98px) {
+  .table {
+    border-radius: 0;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  .head,
+  .box,
+  .waiting {
+    padding-inline: var(--gutter);
+  }
+}
+
+/* A phone on its side: of the head only the names stay. The buttons stand above them and scroll away. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .head:has(:global(.button)) {
+    top: -56px;
+  }
+
+  .table .head > li {
+    align-content: end;
+    padding-block: 8px;
+  }
+
+  .who {
+    order: 1;
+  }
+}
+
+@media (min-width: 768px) {
+  /* Three of them fit beside the labels on a tablet held upright. */
+  .table {
+    --label: 176px;
+    --least: 164px;
+    --columns: var(--label) repeat(var(--count), minmax(var(--least), 1fr));
+  }
+
+  .head::before {
+    background: var(--surface);
+    content: "";
+    left: 0;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .head > li {
+    padding: 12px 16px 12px 0;
+  }
+
+  .box tbody tr {
+    padding: 0;
+  }
+
+  .box :is(th, td) {
+    padding: 14px 16px 14px 0;
+  }
+
+  .box th {
+    padding-left: 24px;
+  }
+
+  .waiting {
+    padding: 16px 0 16px 24px;
+  }
+
+  .waiting > :first-child {
+    grid-column: auto;
+  }
+
+  .box th {
+    background: var(--surface);
+    font-size: var(--text-md);
+    grid-column: auto;
+    left: 0;
+    line-height: 1.5rem;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .box th small {
+    display: block;
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+    margin: 0;
+  }
+
+  .box .sum td {
+    font-size: var(--text-lg);
+  }
+}
+
+@media print {
+  .head {
+    position: static;
+  }
+
+  .table,
+  .head,
+  .box {
+    overflow: visible;
+  }
+
+  .box tbody tr {
+    break-inside: avoid;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) {
+  .table {
+    border: 1px solid CanvasText;
+  }
+}

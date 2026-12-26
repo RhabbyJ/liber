@@ -1,0 +1,112 @@
+.turn {
+  display: grid;
+  gap: 2px;
+}
+
+.turn > p + p {
+  margin-top: 4px;
+}
+
+.left {
+  font-weight: 600;
+}
+
+.answers,
+.main {
+  display: grid;
+  gap: 8px;
+}
+
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.quiet > :global(.button) {
+  padding-inline: 0;
+}
+
+.answers > .only {
+  justify-self: start;
+  margin: -4px 0 -8px;
+  padding-inline: 0;
+}
+
+/* "Agree to terms", and under it what for. */
+.main :global(.button) small,
+.bar :global(.button) small {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.bar {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.now {
+  align-items: center;
+  display: flex;
+  flex: 1 0 100%;
+  gap: 16px;
+  justify-content: space-between;
+  line-height: 1.5rem;
+}
+
+.sum {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  justify-content: space-between;
+  margin: -10px 0;
+  min-height: 44px;
+}
+
+/* Beside something else in the same line. */
+.sum:not(:only-child) {
+  flex: 0 1 auto;
+  gap: 8px;
+}
+
+.sum > span {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.sum :global(.icon) {
+  color: var(--ink-soft);
+}
+
+.now > :global(.link) {
+  margin: -10px 0;
+  min-height: 44px;
+}
+
+/* On a phone on its side everything has room in one row, and the letter needs the height. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .bar {
+    flex-wrap: nowrap;
+  }
+
+  .now {
+    flex: 1 1 auto;
+  }
+}
+
+/* What the bar at the bottom has on phones stands in the card only where there is no bar. */
+@media (max-width: 1007.98px) {
+  .main,
+  .beside,
+  .answers:has(> .main:only-child) {
+    display: none;
+  }
+
+  .quiet {
+    margin: -4px 0 -8px;
+  }
+}

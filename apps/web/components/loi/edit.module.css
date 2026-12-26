@@ -1,0 +1,131 @@
+/* The controls that change one line of a letter, in the letter or in the steps of a first one. */
+.edit {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pair {
+  align-items: start;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The lender's letter, under the lines about the money. */
+.paper {
+  margin-top: 16px;
+}
+
+.ready {
+  align-items: start;
+  display: flex;
+  gap: 8px;
+}
+
+.ready > :global(.icon) {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* The one number a step is about. */
+.edit input[data-large] {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 2rem;
+  min-height: 54px;
+}
+
+.edit :global(.input-group):has([data-large]) {
+  max-width: 360px;
+}
+
+.edit :global(.input-group):has([data-large]) > span {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+/* A number does not need the whole width; what is said about it may have it. */
+.short :global(:is(.input-group, .input-group .input)),
+.short > :global(.field > .input) {
+  max-width: 280px;
+}
+
+/* The field, and the usual answers one press away. */
+.beside {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.beside > :first-child {
+  flex: none;
+  width: 104px;
+}
+
+.sum .beside > :first-child {
+  width: 180px;
+}
+
+.payers :global(.segments) {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 640px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pair > :global(.full) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Side by side, the longest answers would not fit on a phone. */
+@media (max-width: 539px) {
+  .payers :global(.segments) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .payers :global(.segments) > * {
+    border-left: 0;
+    border-radius: 0;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .payers :global(.segments) > :nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+
+  .payers :global(.segments) > :nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .payers :global(.segments) > :has(:checked) {
+    border-color: transparent;
+  }
+
+  .payers :global(.segments) > :first-child {
+    border-top-left-radius: 11px;
+  }
+
+  .payers :global(.segments) > :nth-child(2) {
+    border-top-right-radius: 11px;
+  }
+
+  .payers :global(.segments) > :last-child {
+    border-bottom-right-radius: 11px;
+  }
+
+  .payers :global(.segments) > :nth-child(odd):nth-last-child(-n + 2) {
+    border-bottom-left-radius: 11px;
+  }
+
+  .payers :global(.segments) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { dayKey } from "../../lib/format";
+import { getSessionUser } from "../../server/session";
+
+/** Not "Log in": the one in the bar on top knows where to lead back to. */
+const guestLinks = [
+  { href: "/", label: "Map" },
+  { href: "/how-it-works#buyers", label: "For buyers" },
+  { href: "/how-it-works#sellers", label: "For sellers" },
+];
+
+/** At the end of every page made with <Page>. Signed-in people have the navigation, so they get the legal line only. */
+export async function SiteFooter() {
+  // It says nothing that depends on who is asking, so it does not break when nobody can tell.
+  const user = await getSessionUser().catch(() => null);
+  return (
+    <footer className="footer">
+      {user ? null : (
+        <nav aria-label="Footer" className="footer-links">
+          {guestLinks.map((link) => <Link href={link.href} key={link.label}>{link.label}</Link>)}
+        </nav>
+      )}
+      <p>
+        Liber is a private directory of home buyers. Properties stay private and people decide every step themselves.
+        Liber is not an escrow, lender or transaction execution service. Invites are not offers, escrow instructions,
+        funds custody or automated transactions.
+      </p>
+      <p>© {dayKey(new Date()).slice(0, 4)} Liber</p>
+    </footer>
+  );
+}

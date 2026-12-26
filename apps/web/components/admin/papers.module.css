@@ -1,0 +1,9 @@
+/* As a document looks that is not on the page. */
+.shut {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+}

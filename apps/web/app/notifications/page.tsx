@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { NotificationList } from "../../components/notification-list";
-import { PageTitle } from "../../components/page-title";
-import { listNotifications } from "../../server/contracts";
-import { getSessionUser } from "../../server/session";
+import { NotificationBar, NotificationFeed } from "../../components/notifications/feed";
+import { Page } from "../../components/ui/page";
+import { readNotificationPage, unreadNotificationCount } from "../../server/notifications";
+import { requireUser } from "../../server/session";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-/** Notifications for accounts without a buyer or seller workspace (for example admin-only). */
-export default async function NotificationsPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/login?next=%2Fnotifications");
-  if (user.roles.includes("BUYER")) redirect("/buyer/notifications");
-  if (user.roles.includes("SELLER")) redirect("/seller/notifications");
-  const { data: notifications } = await listNotifications();
-  const unread = notifications.filter((notification) => !notification.read).length;
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
+  const user = await requireUser("/notifications");
+  const unreadOnly = (await searchParams).show === "unread";
+  const [first, unread] = await Promise.all([readNotificationPage(user, { unreadOnly }), unreadNotificationCount(user)]);
 
   return (
-    <div className="page stack loose">
-      <PageTitle title="Notifications">{unread ? `${unread} unread` : "You’re all caught up"}</PageTitle>
-      <NotificationList items={notifications} now={new Date().toISOString()} />
-    </div>
+    <Page tabs={<NotificationBar nothing={!first.items.length && !unreadOnly} unread={unread} />} title="Notifications" width="narrow">
+      <NotificationFeed first={first} key={String(unreadOnly)} unread={unread} unreadOnly={unreadOnly} />
+    </Page>
   );
 }

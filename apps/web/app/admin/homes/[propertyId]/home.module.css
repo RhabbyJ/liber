@@ -1,0 +1,53 @@
+.photo {
+  border-radius: var(--r-md);
+  flex: none;
+  height: 72px;
+  overflow: hidden;
+  width: 96px;
+}
+
+.notices {
+  margin-bottom: 24px;
+}
+
+/* Both papers, their heads and the decision fit into the window: nobody scrolls to compare a name. */
+.papers {
+  --paper-height: clamp(360px, calc(100svh - var(--bar-h) - 424px), 900px);
+
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.about {
+  margin-top: 24px;
+}
+
+.words {
+  max-width: 720px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (min-width: 1008px) {
+  .papers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .papers {
+    gap: 12px;
+  }
+
+  .about {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .photo {
+    height: 60px;
+    width: 80px;
+  }
+}

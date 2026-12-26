@@ -1,0 +1,36 @@
+/* As high as the photos will be, see components/home/gallery.module.css. */
+.photos {
+  height: clamp(320px, 34vw, 440px);
+}
+
+/* As high as a card with a line or two from the seller, see received-card.module.css. */
+.card {
+  height: 255px;
+}
+
+/* Three rows of sent-list.module.css. */
+.rows {
+  height: 306px;
+}
+
+@media (max-width: 1007px) and (max-height: 500px) {
+  .photos {
+    height: min(320px, 74svh);
+  }
+}
+
+@media (max-width: 767px) {
+  .photos {
+    aspect-ratio: 4 / 3;
+    height: auto;
+    max-height: 38svh;
+  }
+
+  .card {
+    height: 510px;
+  }
+
+  .rows {
+    height: 624px;
+  }
+}

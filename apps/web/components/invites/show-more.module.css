@@ -1,0 +1,5 @@
+.more {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}

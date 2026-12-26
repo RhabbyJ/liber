@@ -25,6 +25,15 @@ describe("canonical site origin", () => {
     expect(configuredSiteOrigin()).toBeNull();
   });
 
+  it("takes a local address from a build on somebody's own computer, never where the site is hosted", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SITE_URL", "http://localhost:3005");
+    vi.stubEnv("VERCEL", "");
+    expect(configuredSiteOrigin()).toBe("http://localhost:3005");
+    vi.stubEnv("VERCEL", "1");
+    expect(configuredSiteOrigin()).toBeNull();
+  });
+
   it("keeps the localhost fallback for development and tests", () => {
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("SITE_URL", "");

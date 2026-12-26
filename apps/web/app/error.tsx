@@ -1,25 +1,23 @@
 "use client";
 
-/**
- * Route error boundary. `retry` (stable since Next 16.3) refetches the segment and re-renders
- * it; `reset` would only re-render the failed payload. A thrown value may not be an Error, so
- * the digest is read only after narrowing.
- */
-export default function ErrorPage({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
-  const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
+import Link from "next/link";
+import { explain, useAnotherTry } from "../components/guest/failure";
+import { MessagePage } from "../components/guest/message-page";
 
+/** In the place of a page that failed, with the navigation still around it. */
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  const { again, isOnline, isTrying } = useAnotherTry(error, retry);
+  const { reference, text, title, unexpected } = explain(error, isOnline);
   return (
-    <div className="page narrow status-page">
-      <h1>Something went wrong</h1>
-      <p>We couldn’t complete that request. If you were sending an invite, check Sent invites before trying again. If it keeps happening, send an admin this page and what you were doing.</p>
-      {digest ? <p className="small muted">Support reference: {digest}</p> : null}
-      <button className="button primary" onClick={() => retry()} type="button">Try again</button>
-    </div>
+    <MessagePage
+      action={<button aria-disabled={isTrying || undefined} className="button" data-busy={isTrying ? "" : undefined} onClick={again} type="button">Try again</button>}
+      live
+      title={title}
+    >
+      <p>{text}</p>
+      {unexpected ? (
+        <p className="meta">If it happens again, <Link className="link" href="/how-it-works#help">write to us</Link>{reference ? ` and mention ${reference}` : null}.</p>
+      ) : null}
+    </MessagePage>
   );
 }

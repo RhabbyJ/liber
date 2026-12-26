@@ -1,0 +1,72 @@
+.frame {
+  container-type: inline-size;
+}
+
+/* Only holds boxes together: they stand in the grid as if it was not there. */
+.only {
+  display: contents;
+}
+
+.only[hidden] {
+  display: none;
+}
+
+/* Short numbers stand beside each other, on phones too. */
+.facts {
+  align-items: start;
+  display: grid;
+  gap: 20px 16px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.facts [data-field] {
+  grid-column: span 6;
+}
+
+.facts [data-field="lotSize"] {
+  grid-column: 1 / -1;
+}
+
+/* "Move-in ready" needs a little more than half of a phone. */
+.facts [data-field="hoaMonthly"] {
+  grid-column: span 5;
+}
+
+.facts [data-field="condition"] {
+  grid-column: span 7;
+}
+
+.lot {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+}
+
+@container (min-width: 520px) {
+  .facts [data-field] {
+    grid-column: span 4;
+  }
+
+  .facts [data-field="lotSize"] {
+    grid-column: span 5;
+  }
+
+  .facts [data-field="hoaMonthly"] {
+    grid-column: span 3;
+  }
+}
+
+/* With room, each box is as wide as what goes in: two full rows for a house. */
+@container (min-width: 740px) {
+  .facts [data-field] {
+    grid-column: span 2;
+  }
+
+  .facts :is([data-field="squareFeet"], [data-field="lotSize"]) {
+    grid-column: span 4;
+  }
+
+  .facts :is([data-field="hoaMonthly"], [data-field="condition"]) {
+    grid-column: span 3;
+  }
+}

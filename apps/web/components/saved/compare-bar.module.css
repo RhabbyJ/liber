@@ -1,0 +1,65 @@
+/* On top of the shared bar for phones: here it is wanted at every width. */
+.bar {
+  align-items: center;
+  box-shadow: var(--shadow-raised);
+}
+
+.bar > * {
+  flex: none;
+}
+
+.chosen {
+  display: flex;
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+}
+
+.one {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-sm);
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 12px 5px 5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .one:hover {
+    border-color: var(--ink);
+  }
+}
+
+@media (max-width: 1007.98px) {
+  .name,
+  .hint[data-quiet] {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .one {
+    border: 0;
+    gap: 2px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 1008px) {
+  .bar {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    bottom: 16px;
+    display: flex;
+    margin: 24px 0 0;
+    padding: 12px 16px;
+  }
+}

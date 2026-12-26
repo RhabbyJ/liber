@@ -1,0 +1,37 @@
+.types {
+  display: grid;
+  margin: -8px -12px;
+}
+
+.type {
+  align-items: center;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.type > input {
+  margin: 0 0 0 auto;
+  order: 1;
+}
+
+.type > :global(.icon) {
+  color: var(--ink-soft);
+}
+
+.type > span:first-of-type {
+  font-weight: 400;
+}
+
+.type:has(:checked) {
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .type:hover {
+    background: var(--surface-muted);
+  }
+}

@@ -1,0 +1,484 @@
+/* The frame around every page.
+   From 1008px one bar on top: logo and links on the left, what is one's own on the right. Below that a slim bar, and
+   signed-in people have their links as tabs at the bottom. --bar-h and --tabbar-h tell pages what is covered. */
+@layer ui {
+  .shell {
+    --bar-h: 56px;
+
+    min-height: 100svh;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); /* beside the camera of a phone on its side */
+  }
+
+  .shell-bar {
+    align-items: center;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    border-image: linear-gradient(var(--surface) calc(100% - 1px), var(--line) 0) fill 0 / 0 / 0 100vmax; /* also beside the camera of a phone on its side */
+    display: flex;
+    gap: 8px;
+    height: var(--bar-h);
+    padding: 0 8px 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: var(--z-bar);
+  }
+
+  .brand {
+    align-items: center;
+    display: inline-flex;
+    font-size: 23px;
+    font-weight: 800;
+    gap: 7px;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    min-height: 44px;
+  }
+
+  .brand-mark {
+    fill: var(--green);
+    height: auto;
+    width: 1.35em;
+  }
+
+  .shell-actions {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .shell-main {
+    min-width: 0;
+    padding-bottom: var(--tabbar-h);
+  }
+
+  /* Tabs at the bottom of a phone, words in the bar of a desktop: the same links. A green line marks the open one. */
+  .shell-nav {
+    display: flex;
+  }
+
+  .shell-tab {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    position: relative;
+  }
+
+  .shell-tab::after {
+    background: transparent;
+    content: "";
+    height: 3px;
+    position: absolute;
+  }
+
+  .shell-tab[aria-current]::after {
+    background: var(--green);
+  }
+
+  .shell-tab:focus-visible {
+    box-shadow: var(--focus-ring-inset);
+  }
+
+  @media (max-width: 1007px) {
+    .shell[data-user] {
+      --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+    }
+
+    .shell[data-user] .shell-nav {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      bottom: 0;
+      height: var(--tabbar-h);
+      left: 0;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      position: fixed;
+      right: 0;
+      z-index: var(--z-bar);
+    }
+
+    .shell-tab {
+      color: var(--ink-meta);
+      flex: 1 1 0;
+      flex-direction: column;
+      font-size: 11px;
+      font-weight: 550;
+      gap: 3px;
+      line-height: 0.875rem;
+    }
+
+    .shell-tab[aria-current] {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .shell-tab::after {
+      border-radius: 0 0 3px 3px;
+      left: 50%;
+      top: -1px;
+      transform: translateX(-50%);
+      width: 40px;
+    }
+
+    .shell-tab-icon {
+      display: inline-flex;
+      position: relative;
+    }
+
+    .shell-tab .count {
+      box-shadow: 0 0 0 2px var(--surface);
+      left: calc(100% - 9px);
+      position: absolute;
+      top: -5px;
+    }
+
+    .shell-tab[data-extra] {
+      display: none;
+    }
+
+    /* A long form with its own bar at the bottom takes the place of the tabs. */
+    .shell[data-user]:has([data-immersive]:not([data-immersive="phone"])) {
+      --tabbar-h: 0px;
+    }
+
+    .shell[data-user]:has([data-immersive]:not([data-immersive="phone"])) .shell-nav {
+      display: none;
+    }
+  }
+
+  /* An open chat has a top row of its own too, so on a phone it takes the whole screen. From 768 it stands beside the list. */
+  @media (max-width: 767px), (max-width: 1007px) and (max-height: 500px) {
+    .shell[data-user]:has([data-immersive="phone"]) {
+      --bar-h: 0px;
+      --tabbar-h: 0px;
+    }
+
+    .shell[data-user]:has([data-immersive="phone"]) :is(.shell-bar, .shell-nav) {
+      display: none;
+    }
+  }
+
+  /* Paper can be that wide, but nothing of the frame is printed. */
+  @media screen and (min-width: 1008px) {
+    .shell {
+      --bar-h: 64px;
+    }
+
+    .shell-bar {
+      padding: 0 24px;
+    }
+
+    .brand {
+      font-size: 26px;
+      margin-right: 16px;
+    }
+
+    .shell-nav {
+      height: 100%;
+    }
+
+    /* The number stands behind the word, the icon is for phones. */
+    .shell-tab {
+      flex-direction: row-reverse;
+      font-weight: 550;
+      gap: 6px;
+      letter-spacing: -0.008em;
+      padding: 0 14px;
+    }
+
+    .shell-tab[aria-current] {
+      font-weight: 650;
+    }
+
+    .shell-tab-icon > .icon {
+      display: none;
+    }
+
+    .shell-tab::after {
+      border-radius: 3px 3px 0 0;
+      bottom: -1px;
+      left: 14px;
+      right: 14px;
+    }
+
+    .shell-actions {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 1008px) and (hover: hover) {
+    .shell-tab:not([aria-current]):hover::after {
+      background: var(--line);
+    }
+  }
+
+  /* Guests: what Liber is for either side, and the way in. */
+  .shell-links {
+    display: none;
+    gap: 4px;
+  }
+
+  .shell-link {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: inline-flex;
+    font-weight: 550;
+    letter-spacing: -0.008em;
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .shell-link:hover {
+    background: var(--surface-muted);
+  }
+
+  @media (min-width: 768px) {
+    .shell-links {
+      display: flex;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .shell[data-guest] .shell-bar {
+      padding-right: 16px;
+    }
+
+    .shell[data-guest] .shell-bar .button {
+      font-size: var(--text-sm);
+      min-height: var(--h-sm);
+      padding: 5px 14px;
+    }
+  }
+
+  /* Signing in, signing up and choosing a password are pages of their own, as on Zillow, and bring the logo themselves. */
+  .shell:has([data-alone]) {
+    --bar-h: 0px;
+    --tabbar-h: 0px;
+  }
+
+  .shell:has([data-alone]) .shell-bar {
+    display: none;
+  }
+
+  /* What opens from the bell and the avatar, below them. */
+  .shell-panel {
+    animation: pop-in var(--dur) var(--ease-out);
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-pop);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - var(--bar-h) - var(--tabbar-h) - 16px);
+    overflow: hidden;
+    position: fixed;
+    right: 8px;
+    top: calc(var(--bar-h) + 6px);
+    width: min(400px, calc(100vw - 16px));
+    z-index: var(--z-pop);
+  }
+
+  .shell-panel.menu {
+    width: 280px;
+  }
+
+  @media (min-width: 1008px) {
+    .shell-panel {
+      right: 20px;
+    }
+  }
+
+  .shell-avatar {
+    align-items: center;
+    border-radius: 50%;
+    display: inline-flex;
+    height: 44px;
+    justify-content: center;
+    width: 44px;
+  }
+
+  .shell-avatar .avatar {
+    --size: 36px;
+  }
+
+  .shell-bell .count {
+    box-shadow: 0 0 0 2px var(--surface);
+    left: calc(50% + 1px);
+    position: absolute;
+    top: 0;
+  }
+
+  .shell-panel-head {
+    align-items: center;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    flex: none;
+    gap: 12px;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 6px 20px;
+  }
+
+  .shell-panel-head strong {
+    font-size: var(--text-lg);
+  }
+
+  .shell-panel-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    position: relative;
+  }
+
+  .shell-panel-list > * + * {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .shell-panel-empty {
+    color: var(--ink-soft);
+    padding: 32px 24px;
+    text-align: center;
+  }
+
+  /* A notification, in the bell and on its page. */
+  .notice {
+    align-items: start;
+  }
+
+  .notice-icon {
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .notice:not([data-unread]) strong {
+    font-weight: 400;
+  }
+
+  .notice[data-unread] .notice-icon {
+    color: var(--ink);
+  }
+
+  .notice-dot {
+    background: var(--green);
+    border-radius: 50%;
+    flex: none;
+    height: 8px;
+    margin-top: 8px;
+    width: 8px;
+  }
+
+  .shell-panel-foot {
+    border-top: 1px solid var(--line-soft);
+    display: flex;
+    flex: none;
+    font-weight: 600;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 16px;
+  }
+
+  .shell-panel-foot:hover {
+    background: var(--surface-subtle);
+  }
+
+  .shell-panel-foot:focus-visible {
+    box-shadow: var(--focus-ring-inset);
+  }
+
+  .account-head {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    padding: 8px 16px 12px;
+  }
+
+  .account-head > div {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .account-head span:not(.avatar) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 1008px) {
+    .menu-item[data-extra] {
+      display: none;
+    }
+  }
+
+  /* Footer: one quiet line for people who are signed in, links and the legal text for guests. */
+  .footer {
+    border-top: 1px solid var(--line);
+    color: var(--ink-meta);
+    display: grid;
+    font-size: var(--text-xs);
+    gap: 16px;
+    line-height: 1.125rem;
+    margin-top: 56px;
+    padding: 24px 0 0;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    gap: 0 20px;
+  }
+
+  .footer-links a {
+    align-items: center;
+    color: var(--ink-soft);
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  .footer-links a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .footer p {
+    max-width: 88ch;
+  }
+
+  /* A phone on its side. The top bar scrolls away with the page, and the tabs make way for the bar with a page's main action.
+     The map has the whole window; its list leads back. */
+  @media (max-width: 1007px) and (max-height: 500px) {
+    .shell:is([data-user], [data-guest]) {
+      --bar-h: 0px;
+    }
+
+    .shell .shell-bar {
+      height: 56px;
+      position: static;
+    }
+
+    .shell[data-user]:has(.action-bar:not([hidden]), [data-view="map"]) {
+      --tabbar-h: 0px;
+    }
+
+    .shell[data-user]:has(.action-bar:not([hidden]), [data-view="map"]) .shell-nav,
+    .shell:has([data-view="map"], [data-fixed-page="list"]) .shell-bar {
+      display: none;
+    }
+
+    .shell-panel {
+      max-height: calc(100svh - var(--tabbar-h) - 70px);
+      top: 62px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .brand-mark {
+      forced-color-adjust: none;
+    }
+
+    .shell-tab[aria-current]::after {
+      background: Highlight;
+    }
+  }
+}

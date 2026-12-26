@@ -1,0 +1,96 @@
+.rail {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A little lower than in the list, so that all of it fits on a laptop. */
+.preview {
+  --photo: 16 / 9;
+
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview > h2 {
+  overflow-wrap: anywhere;
+}
+
+/* On a low window the preview goes under it, so that the button is always in sight. */
+.send {
+  background: var(--surface);
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  position: sticky;
+}
+
+.send::before {
+  background: linear-gradient(to top, var(--surface), transparent);
+  bottom: 100%;
+  content: "";
+  height: 16px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+/* The sentence stands above the two buttons. */
+.bar {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.bar > p {
+  flex: 1 0 100%;
+  text-align: center;
+}
+
+/* A phone on its side has the room beside them. */
+@media (max-width: 1007px) and (max-height: 500px) {
+  .bar {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .bar > p {
+    flex: 1 1 auto;
+    text-align: start;
+  }
+
+  .bar > button {
+    flex: 0 1 180px;
+  }
+}
+
+/* On phones the preview and the button are in the bar at the bottom, and the time to reply is not in sight. */
+@media (min-width: 1008px) {
+  .hours {
+    display: none;
+  }
+
+  .rail {
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+  }
+}
+
+@media (max-width: 1007.98px) {
+  .preview,
+  .send {
+    display: none;
+  }
+}
+
+/* The edge is part of the shadow, and high contrast draws none. */
+@media (forced-colors: active) and (min-width: 1008px) {
+  .rail {
+    border: 1px solid CanvasText;
+  }
+}

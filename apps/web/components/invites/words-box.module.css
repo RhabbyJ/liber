@@ -1,0 +1,43 @@
+.words {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* One sheet of paper: the first lines are given, the rest is the seller's. */
+.letter {
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  padding: 14px 16px 6px;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.letter:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--green-tint-strong);
+}
+
+.letter:has([aria-invalid="true"]) {
+  border-color: var(--bad);
+}
+
+.letter:focus-within:has([aria-invalid="true"]) {
+  box-shadow: 0 0 0 1px var(--bad), 0 0 0 4px var(--bad-tint);
+}
+
+/* As far left as the words it brings back. */
+.last {
+  margin: 0 0 6px -14px;
+}
+
+.letter textarea,
+.letter textarea:focus-visible {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 80px;
+  outline: 0;
+  padding: 12px 0 8px;
+  resize: none;
+}

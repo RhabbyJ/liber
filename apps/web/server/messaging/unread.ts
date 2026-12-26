@@ -1,64 +1,39 @@
-// The Messages nav badge: how many inbox conversations hold unread messages.
-import { Prisma, prisma } from "@liber/db";
-import { messagingV1ConversationScopeForUser } from "./feature";
-
-/** Counting stops here; the badge shows "99+". */
-export const UNREAD_CONVERSATION_COUNT_CAP = 100;
+import { Prisma } from "@liber/db";
 
 /**
- * Counts conversations the inbox would list for `userId` (two participants and
- * a counterparty inside the enabled cohort) that have a message after the
- * viewer's read marker, using the inbox's own unread rule. Returns null when
- * messaging is not enabled for the viewer. The count is capped so a large
- * backlog stays a bounded, index-only scan.
+ * What "unread" means. For each of the two people of a chat the database keeps "newsSeq", the newest line the other one
+ * caused, and "lastReadSeq", the line up to which they have seen everything. Whoever writes or ends the chat has seen what
+ * came before, also when they never opened it: whoever blocks somebody needs no count for that. What they do elsewhere, such
+ * as a new price or a yes on the page of all tours, leaves messages unread. What nobody did, such as an invite that ran out,
+ * is no news. `me` is the reader's ConversationParticipant row.
  */
-export async function countUnreadConversations(
-  userId: string,
-  client: Pick<typeof prisma, "$queryRaw"> = prisma,
-): Promise<number | null> {
-  const scope = messagingV1ConversationScopeForUser(userId);
-  if (!scope) return null;
-  if (scope.counterpartyUserIds?.length === 0) return 0;
-  const cohortFilter = scope.counterpartyUserIds
-    ? Prisma.sql`AND EXISTS (
-        SELECT 1
-        FROM public."ConversationParticipant" counterparty
-        WHERE counterparty."conversationId" = participant."conversationId"
-          AND counterparty."userId" <> ${userId}::uuid
-          AND counterparty."userId" IN (${Prisma.join(scope.counterpartyUserIds.map((id) => Prisma.sql`${id}::uuid`))})
-      )`
-    : Prisma.empty;
-  const [row] = await client.$queryRaw<Array<{ count: number }>>(Prisma.sql`
-    SELECT count(*)::integer AS count
-    FROM (
-      SELECT 1
-      FROM public."ConversationParticipant" participant
-      WHERE participant."userId" = ${userId}::uuid
-        AND (
-          SELECT count(*)
-          FROM public."ConversationParticipant" member
-          WHERE member."conversationId" = participant."conversationId"
-        ) = 2
-        ${cohortFilter}
-        AND EXISTS (
-          SELECT 1
-          FROM public."Message" unread_message
-          WHERE unread_message."conversationId" = participant."conversationId"
-            AND unread_message."senderUserId" IS DISTINCT FROM ${userId}::uuid
-            AND (
-              participant."lastReadAt" IS NULL
-              OR unread_message."createdAt" > participant."lastReadAt"
-              OR (
-                unread_message."createdAt" = participant."lastReadAt"
-                AND (
-                  participant."lastReadMessageId" IS NULL
-                  OR unread_message.id > participant."lastReadMessageId"
-                )
-              )
-            )
-        )
-      LIMIT ${UNREAD_CONVERSATION_COUNT_CAP}
-    ) unread_conversation
-  `);
-  return Number(row?.count ?? 0);
-}
+export const unreadLine = Prisma.sql`
+  line."conversationId" = me."conversationId" AND line.seq > me."lastReadSeq" AND coalesce(line."senderUserId", line."actorUserId") <> me."userId"`;
+
+/** Put away, and neither of the two has written or done anything since. */
+export const archived = Prisma.sql`coalesce(me."archivedSeq" >= greatest(me."newsSeq", me."lastReadSeq"), false)`;
+/** The same rule for a row that has been read already. */
+export const isArchived = ({ archivedSeq, lastReadSeq, newsSeq }: { archivedSeq: number | null; lastReadSeq: number; newsSeq: number }) =>
+  archivedSeq !== null && archivedSeq >= Math.max(lastReadSeq, newsSeq);
+
+/**
+ * With something unread that calls for attention: a muted chat does not, nor one that was put away unread. Before the
+ * buyer's first reply there is only the invite, which has a count and notices of its own.
+ */
+export const hasNews = Prisma.sql`me."newsSeq" > me."lastReadSeq" AND me."mutedAt" IS NULL AND NOT ${archived}
+  AND EXISTS (SELECT 1 FROM public."Invite" answered WHERE answered.id = conversation."inviteId" AND answered."acceptedAt" IS NOT NULL)`;
+
+/** Those of one person, without the chat that is `open`. */
+const unreadOf = (userId: string, open?: string) => Prisma.sql`
+  public."ConversationParticipant" me JOIN public."Conversation" conversation ON conversation.id = me."conversationId"
+  WHERE me."userId" = ${userId}::uuid ${open ? Prisma.sql`AND conversation.id <> ${open}::uuid` : Prisma.empty} AND ${hasNews}`;
+
+/** The number in the navigation: as many as the tab "Unread" shows. */
+export const unreadConversationCount = (userId: string, open?: string) => Prisma.sql`(SELECT count(*)::integer FROM ${unreadOf(userId, open)})`;
+
+/** The one in which something happened last, and who is on the other side of it. */
+export const newestUnreadChat = (userId: string, open?: string) => Prisma.sql`(
+  SELECT jsonb_build_object('id', newest.id, 'other', jsonb_build_object('avatarVariant', other."avatarVariant", 'email', other.email, 'id', other.id, 'name', other.name))
+  FROM (SELECT conversation.id FROM ${unreadOf(userId, open)} ORDER BY conversation."lastMessageAt" DESC LIMIT 1) newest
+  JOIN public."ConversationParticipant" they ON they."conversationId" = newest.id AND they."userId" <> ${userId}::uuid
+  JOIN public."User" other ON other.id = they."userId")`;

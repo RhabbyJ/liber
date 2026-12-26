@@ -1,0 +1,89 @@
+/* One row above the map and the list. On narrower windows the search box and, under it, a row of filters that scrolls
+   sideways. */
+.bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  z-index: var(--z-sticky);
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px var(--gutter);
+}
+
+/* Wide enough to keep the filters out of its row, whatever stands beside it. */
+.place {
+  flex: 1 1 0;
+  min-width: min(60%, 240px);
+}
+
+.filters {
+  flex: 1 0 100%;
+  gap: 8px;
+  /* Room for the focus rings, which overflow would cut off. */
+  margin: -4px calc(-1 * var(--gutter));
+  min-width: 0;
+  order: 1;
+  padding: 4px var(--gutter);
+}
+
+.tight {
+  display: none;
+}
+
+.clear {
+  padding: 0 12px;
+}
+
+/* From here on it stands beside the number of buyers. */
+@media (min-width: 640px) {
+  .clear {
+    display: none;
+  }
+}
+
+/* A phone on its side is too low for two rows. */
+@media (min-width: 1008px), (min-width: 640px) and (max-height: 500px) {
+  .row {
+    flex-wrap: nowrap;
+  }
+
+  /* It gives way first, down to what its own words need. */
+  .place {
+    flex: 1 9999 560px;
+    max-width: 560px;
+    min-width: 248px;
+  }
+
+  .filters {
+    flex: 0 1 auto;
+    margin: -4px;
+    order: 0;
+    padding: 4px;
+  }
+
+  .filters + * {
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 1008px) {
+  .row {
+    padding: 10px 24px;
+  }
+}
+
+/* The picker for one's own homes takes the place of the home type, which moves into "More". */
+@media (min-width: 1008px) and (max-width: 1279px) {
+  .bar[data-homes] .wide {
+    display: none;
+  }
+
+  .bar[data-homes] .tight {
+    display: block;
+  }
+}

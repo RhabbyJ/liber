@@ -1,285 +1,70 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { deflateRawSync } from "node:zlib";
-import test from "node:test";
+import { test } from "node:test";
+import { findSecrets, scan } from "./secret-scan.mjs";
 
-import { formatFindings, scanWorkspace, scanZipBuffer } from "./secret-scan.mjs";
+const rules = (lines, file = ".env") => findSecrets([lines].flat().join("\n"), file).map(({ line, rule }) => `${line} ${rule}`);
+const token = (role) => ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify({ iss: "supabase", role })).toString("base64url"), "signature"].join(".");
+const pooler = "postgresql://postgres.project:strong-db-password@aws-0-us-west-1.pooler.supabase.com:5432/postgres";
 
-const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
-const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
-const ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE = 0x06054b50;
+test("settings with a secret in them are found, public ones and empty ones are not", () => {
+  assert.deepEqual(rules([
+    `DATABASE_URL=${pooler}`, "RESEND_API_KEY=re_private-provider-key", "ATTOM_API_KEY=actual-example-secret-value", "CRON_SECRET=a-long-private-secret",
+    "AUTH_RATE_LIMIT_PEPPER=a-private-pepper-value", "VERCEL_TOKEN=a-private-deployment-token", "SUPABASE_SERVICE_ROLE_KEY=a-private-service-key", "MAPBOX_LOOKUP_TOKEN=a-private-lookup-token",
+  ]), ["1 database-address", "2 setting", "3 setting", "4 setting", "5 setting", "6 setting", "7 setting", "8 setting"]);
+  assert.deepEqual(rules([
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_something_public", "NEXT_PUBLIC_MAPBOX_TOKEN=pk.eyJ1Ijoic29tZWJvZHkifQ.public", "CRON_SECRET=", "CRON_SECRET=${CRON_SECRET}",
+    "CRON_SECRET=placeholder-at-least-32-characters-long", "AUTH_RATE_LIMIT_PEPPER: ci-only-not-a-secret-at-least-32-characters", "SUPABASE_SERVICE_ROLE_KEY=sb_secret_ci_only_not_real",
+    `password: "Use at least 12 characters, longer is better."`,
+  ]), []);
+});
 
-let crcTable;
-function crc32(contents) {
-  if (!crcTable) {
-    crcTable = Array.from({ length: 256 }, (_, index) => {
-      let value = index;
-      for (let bit = 0; bit < 8; bit += 1) {
-        value = (value & 1) === 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
-      }
-      return value >>> 0;
-    });
-  }
-  let checksum = 0xffffffff;
-  for (const byte of contents) checksum = crcTable[(checksum ^ byte) & 0xff] ^ (checksum >>> 8);
-  return (checksum ^ 0xffffffff) >>> 0;
-}
+test("every setting of a line counts, also behind a harmless one", () => {
+  assert.deepEqual(rules([
+    '{ "CRON_SECRET": "${CRON_SECRET}", "AUTH_RATE_LIMIT_PEPPER": "a-private-pepper-value" }', "CRON_SECRET=$CRON_SECRET AUTH_RATE_LIMIT_PEPPER=a-private-pepper-value npm start", "CRON_SECRET=$CRON_SECRET npm start",
+  ], "notes.md"), ["1 setting", "2 setting"]);
+});
 
-function makeZip(entries) {
-  const localRecords = [];
-  const centralRecords = [];
-  let localOffset = 0;
+test("a database's address counts wherever it stands, unless it is this computer's or nobody's", () => {
+  for (const line of [`new pg.Client({ connectionString: "${pooler}" })`, `connect("${pooler}")`, `    psql "${pooler}" < file.sql`, `See ${pooler}.`]) assert.deepEqual(rules(line, "notes.md"), ["1 database-address"], line);
+  for (const line of ["postgresql://postgres:postgres@127.0.0.1:55322/postgres", "postgresql://a:b@localhost/liber", "postgresql://user:password@db.example/liber", "postgresql://db.supabase.co/postgres"]) assert.deepEqual(rules(line), [], line);
+});
 
-  for (const entry of entries) {
-    const name = Buffer.from(entry.name, "utf8");
-    const contents = Buffer.from(entry.contents, "utf8");
-    const method = entry.store ? 0 : 8;
-    const compressed = entry.store ? contents : deflateRawSync(contents);
-    const checksum = crc32(contents);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(ZIP_LOCAL_FILE_SIGNATURE, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x0800, 6);
-    local.writeUInt16LE(method, 8);
-    local.writeUInt32LE(checksum, 14);
-    local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(contents.length, 22);
-    local.writeUInt16LE(name.length, 26);
-    localRecords.push(local, name, compressed);
-
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(ZIP_CENTRAL_DIRECTORY_SIGNATURE, 0);
-    central.writeUInt16LE(20, 4);
-    central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0x0800, 8);
-    central.writeUInt16LE(method, 10);
-    central.writeUInt32LE(checksum, 16);
-    central.writeUInt32LE(compressed.length, 20);
-    central.writeUInt32LE(contents.length, 24);
-    central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(localOffset, 42);
-    centralRecords.push(central, name);
-    localOffset += local.length + name.length + compressed.length;
-  }
-
-  const centralDirectory = Buffer.concat(centralRecords);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(centralDirectory.length, 12);
-  end.writeUInt32LE(localOffset, 16);
-  return Buffer.concat([...localRecords, centralDirectory, end]);
-}
-
-test("scans stored and deflated textual ZIP entries without emitting values", () => {
-  const serviceRoleValue = ["eyJhbGciOiJIUzI1NiJ9", "c2VydmljZV9yb2xl", "signature-value"].join(".");
-  const archive = makeZip([
-    {
-      name: "apps/web/.env.local",
-      contents: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_public_value\nSUPABASE_SERVICE_ROLE_KEY=${serviceRoleValue}`,
-    },
-    {
-      name: "notes.txt",
-      contents: "No credentials in this stored entry.",
-      store: true,
-    },
+test("keys are known by their form, whatever they are called", () => {
+  assert.deepEqual(rules([
+    `createClient(url, "${token("service_role")}")`, `const key = "sb_secret_${"a".repeat(30)}";`, "-----BEGIN RSA PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----", "-----BEGIN OPENSSH PRIVATE KEY-----",
+    `github_pat_${"a1".repeat(12)}`, `ghp_${"a1".repeat(18)}`, `const mail = "re_${"a1".repeat(14)}"`, `sk_live_${"a1".repeat(12)}`, `sk.${token("x")}`, `AKIA${"A1".repeat(8)}`,
+  ], "file.ts"), [
+    "1 supabase-secret", "2 supabase-secret", "3 private-key", "4 private-key", "5 private-key", "6 github-token", "7 github-token", "8 resend-key", "9 stripe-secret", "10 mapbox-secret", "11 aws-key",
   ]);
-
-  const findings = scanZipBuffer(archive, "packet.zip");
-  assert.deepEqual(findings, [
-    {
-      line: 2,
-      path: "packet.zip!apps/web/.env.local",
-      rule: "supabase-service-role",
-    },
-  ]);
-  assert.doesNotMatch(formatFindings(findings), new RegExp(serviceRoleValue.replaceAll(".", "\\.")));
+  assert.deepEqual(rules(`createClient(url, "${token("anon")}")`, "file.ts"), []);
 });
 
-test("detects privileged environment credentials but ignores explicit public keys", () => {
-  const archive = makeZip([
-    {
-      name: ".env.local",
-      contents: [
-        "DATABASE_URL=postgresql://postgres.project:strong-db-password@aws-0-us-west-1.pooler.supabase.com:5432/postgres",
-        "DIRECT_URL=postgresql://postgres.project:strong-direct-password@aws-0-us-west-1.pooler.supabase.com:5432/postgres",
-        "RESEND_API_KEY=re_private-provider-key-value-1234",
-        "ATTOM_API_KEY=private-attom-key-value",
-        "CRON_SECRET=a-long-private-maintenance-secret",
-        "AUTH_RATE_LIMIT_PEPPER=a-private-rate-limit-pepper-value",
-        "VERCEL_TOKEN=a-private-vercel-deployment-token",
-        "NEXT_PUBLIC_SUPABASE_ANON_KEY=public-anon-jwt-value",
-        "NEXT_PUBLIC_MAPBOX_TOKEN=pk.public-map-token",
-        "CRON_SECRET=$" + "{CRON_SECRET}",
-      ].join("\n"),
-    },
-  ]);
-
-  assert.deepEqual(
-    scanZipBuffer(archive, "packet.zip").map(({ line, rule }) => ({ line, rule })),
-    [
-      { line: 1, rule: "database-url" },
-      { line: 2, rule: "database-url" },
-      { line: 3, rule: "resend-key" },
-      { line: 4, rule: "attom-key" },
-      { line: 5, rule: "cron-secret" },
-      { line: 6, rule: "auth-rate-limit-pepper" },
-      { line: 7, rule: "vercel-token" },
-    ],
-  );
+test("code may name a secret, and only what is written out in it counts", () => {
+  assert.deepEqual(rules(["const CRON_SECRET = process.env.CRON_SECRET;", "SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE_ROLE_KEY_OF_THIS_COMPUTER,"], "file.mjs"), []);
+  assert.deepEqual(rules(['const CRON_SECRET = "a-real-private-value";', '{ "CRON_SECRET": "a-real-private-value" }'], "file.mjs"), ["1 setting", "2 setting"]);
 });
 
-test("detects privileged credentials assigned through quoted JSON keys", () => {
-  const archive = makeZip([{
-    name: "deployment.json",
-    contents: JSON.stringify({
-      CRON_SECRET: "a-long-private-maintenance-secret",
-      DATABASE_URL: "postgresql://postgres.project:strong-db-password@aws-0-us-west-1.pooler.supabase.com:5432/postgres",
-    }, null, 2),
-  }]);
+test("the old way in without a password stays out", () => assert.deepEqual(rules('cookies.set("liber_demo", role)', "file.ts"), ["1 login-bypass"]));
 
-  assert.deepEqual(
-    scanZipBuffer(archive, "packet.zip").map(({ line, rule }) => ({ line, rule })),
-    [
-      { line: 2, rule: "cron-secret" },
-      { line: 3, rule: "database-url" },
-    ],
-  );
-});
-
-test("rejects traversal entry names without extracting them", () => {
-  const findings = scanZipBuffer(
-    makeZip([{ name: "../outside.env", contents: "CRON_SECRET=a-private-value" }]),
-    "packet.zip",
-  );
-
-  assert.deepEqual(findings, [
-    {
-      line: 1,
-      path: "packet.zip![unsafe-entry]",
-      rule: "archive-unsafe-entry",
-    },
-  ]);
-});
-
-test("fails closed when an entry or entry count exceeds the configured limit", () => {
-  const archive = makeZip([
-    { name: "first.txt", contents: "first entry" },
-    { name: "second.txt", contents: "second entry" },
-  ]);
-
-  assert.equal(scanZipBuffer(archive, "packet.zip", { maxEntries: 1 })[0].rule, "archive-too-many-entries");
-  assert.equal(
-    scanZipBuffer(archive, "packet.zip", { maxEntryUncompressedBytes: 4 })[0].rule,
-    "archive-entry-too-large",
-  );
-});
-
-test("rejects nested and malformed ZIP archives", () => {
-  const nested = scanZipBuffer(
-    makeZip([{ name: "nested.zip", contents: "not really another archive" }]),
-    "packet.zip",
-  );
-  assert.equal(nested[0].rule, "archive-nested-zip-unsupported");
-
-  const malformed = scanZipBuffer(Buffer.from("not a zip"), "packet.zip");
-  assert.equal(malformed[0].rule, "archive-invalid-zip");
-});
-
-test("detects modern tokens and private-key header variants without broad placeholder bypasses", () => {
-  const archive = makeZip([{
-    name: "secrets.txt",
-    contents: [
-      "-----BEGIN RSA PRIVATE KEY-----",
-      "-----BEGIN EC PRIVATE KEY-----",
-      "-----BEGIN OPENSSH PRIVATE KEY-----",
-      "github_pat_1234567890_abcdefghijklmnop",
-      "ATTOM_API_KEY=actual-example-secret-value",
-    ].join("\n"),
-  }]);
-
-  assert.deepEqual(
-    scanZipBuffer(archive, "packet.zip").map(({ line, rule }) => ({ line, rule })),
-    [
-      { line: 1, rule: "private-key" },
-      { line: 2, rule: "private-key" },
-      { line: 3, rule: "private-key" },
-      { line: 4, rule: "github-token" },
-      { line: 5, rule: "attom-key" },
-    ],
-  );
-});
-
-test("rejects nonempty directory entries and scans nested self-named files", () => {
-  const nonemptyDirectory = scanZipBuffer(
-    makeZip([{ name: "folder/", contents: "hidden content" }]),
-    "packet.zip",
-  );
-  assert.equal(nonemptyDirectory[0].rule, "archive-nonempty-directory");
-
-  const nestedSelfName = scanZipBuffer(makeZip([{
-    name: "nested/secret-scan.mjs",
-    contents: 'const CRON_SECRET = "a-real-private-maintenance-value";',
-  }]), "packet.zip");
-  assert.deepEqual(nestedSelfName.map(({ path: findingPath, rule }) => ({ path: findingPath, rule })), [{
-    path: "packet.zip!nested/secret-scan.mjs",
-    rule: "cron-secret",
-  }]);
-});
-
-test("scans force-tracked local environment files but ignores untracked developer env files", async () => {
-  const workspace = await mkdtemp(path.join(tmpdir(), "liber-secret-scan-"));
+test("reads what is in the repository and what is about to be, and nothing that Git ignores", () => {
+  const folder = mkdtempSync(path.join(tmpdir(), "liber-secret-scan-"));
   try {
-    execFileSync("git", ["init", "--quiet"], { cwd: workspace });
-    await mkdir(path.join(workspace, "generated"));
-    await mkdir(path.join(workspace, "tracked"));
-    await writeFile(
-      path.join(workspace, ".env.local"),
-      "SUPABASE_SERVICE_ROLE_KEY=untracked-private-value-1234\n",
-    );
-    await writeFile(
-      path.join(workspace, "tracked", ".env.production.local"),
-      "SUPABASE_SERVICE_ROLE_KEY=tracked-private-value-123456\n",
-    );
-    await writeFile(
-      path.join(workspace, "generated", ".env.local"),
-      "SUPABASE_SERVICE_ROLE_KEY=generated-private-value-1234\n",
-    );
-    await writeFile(path.join(workspace, "tracked", "opaque.txt"), Buffer.from([0xc3, 0x28]));
-    execFileSync("git", [
-      "-c",
-      "core.autocrlf=false",
-      "add",
-      "-f",
-      "generated/.env.local",
-      "tracked/.env.production.local",
-      "tracked/opaque.txt",
-    ], {
-      cwd: workspace,
-    });
-
-    assert.deepEqual(await scanWorkspace(workspace), [
-      {
-        line: 1,
-        path: "generated/.env.local",
-        rule: "supabase-service-role",
-      },
-      {
-        line: 1,
-        path: "tracked/.env.production.local",
-        rule: "supabase-service-role",
-      },
-      {
-        line: 1,
-        path: "tracked/opaque.txt",
-        rule: "tracked-opaque-file",
-      },
-    ]);
+    const write = (file, content) => { mkdirSync(path.dirname(path.join(folder, file)), { recursive: true }); writeFileSync(path.join(folder, file), content); };
+    execFileSync("git", ["init", "--quiet"], { cwd: folder });
+    write(".gitignore", ".env*\n");
+    write(".env.local", "CRON_SECRET=this-computers-own-value");
+    write("forced/.env.local", "CRON_SECRET=somebody-forced-it-in");
+    write("forced/packed.zip", "PK");
+    write("forced/broken.txt", Buffer.from([0xc3, 0x28]));
+    write("photo.webp", Buffer.from([0xc3, 0x28]));
+    execFileSync("git", ["-c", "core.autocrlf=false", "add", "-f", "forced", "photo.webp"], { cwd: folder });
+    write("new.md", "Nothing here.\nCRON_SECRET=not-added-yet");
+    assert.deepEqual(scan(folder).map(({ file, line, rule }) => `${file}:${line} ${rule}`), ["forced/.env.local:1 setting", "forced/broken.txt:1 cannot-be-read", "forced/packed.zip:1 cannot-be-read", "new.md:2 setting"]);
   } finally {
-    await rm(workspace, { force: true, recursive: true });
+    rmSync(folder, { force: true, recursive: true });
   }
 });

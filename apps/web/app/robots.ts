@@ -1,32 +1,17 @@
 import type { MetadataRoute } from "next";
-import { productionTestingModeEnabled } from "../server/preview-environment";
+import { PRIVATE_PAGES } from "../lib/private-page";
 import { configuredSiteOrigin } from "../server/site-origin";
+import { testingMode } from "../server/testing-mode";
 
-/**
- * Only the public map and the Auth entry pages are crawlable. Workspaces, profiles,
- * conversations, Auth callbacks, and APIs are private; buyer profiles, messages, and preview
- * tools also send `X-Robots-Tag: noindex`. Built with the server-only `SITE_URL`.
- */
+/** Only the pages for guests may be crawled. Everything about a person or a home is private and also sends noindex. */
 export default function robots(): MetadataRoute.Robots {
-  // While the team tests in production, every account becomes an admin: keep crawlers out.
-  if (productionTestingModeEnabled()) return { rules: { disallow: "/", userAgent: "*" } };
+  // While the team tests, every account becomes an admin: keep crawlers out.
+  if (testingMode()) return { rules: { disallow: "/", userAgent: "*" } };
   const origin = configuredSiteOrigin();
   return {
     rules: {
-      allow: ["/", "/login", "/signup"],
-      disallow: [
-        "/admin",
-        "/buyer",
-        "/seller",
-        "/buyers",
-        "/messages",
-        "/negotiations",
-        "/profile",
-        "/notifications",
-        "/preview-tools",
-        "/api",
-        "/auth",
-      ],
+      allow: ["/", "/how-it-works", "/login", "/signup"],
+      disallow: [...PRIVATE_PAGES, "/api", "/auth"],
       userAgent: "*",
     },
     ...(origin ? { sitemap: `${origin}/sitemap.xml` } : {}),

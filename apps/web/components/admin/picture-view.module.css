@@ -1,0 +1,119 @@
+.frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* The whole picture at first, and room to move once it is larger. */
+.box {
+  container-type: size;
+  cursor: zoom-in;
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  touch-action: pan-x pan-y pinch-zoom;
+  width: 100%;
+}
+
+/* The page behind it stays where it is only while there is something to move in here. */
+.box[data-close] {
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+
+.box[data-close]:active {
+  cursor: grabbing;
+}
+
+.box:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.sheet {
+  aspect-ratio: var(--shape);
+  display: block;
+  flex: none;
+  margin: auto;
+  position: relative;
+  width: calc(min(100cqw, 100cqh * var(--shape)) * var(--zoom));
+}
+
+.sheet img {
+  height: 100%;
+  left: 50%;
+  max-width: none;
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  user-select: none;
+  width: 100%;
+}
+
+/* Turned by a quarter its sides change places. */
+.sheet img[data-lying] {
+  height: calc(100% * var(--shape));
+  width: calc(100% / var(--shape));
+}
+
+/* Above the picture, where a PDF beside it has its tools too. */
+.tools {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  font-size: var(--text-sm);
+  justify-content: center;
+  padding: 2px 8px;
+}
+
+.tools output {
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: center;
+}
+
+.tools :global(.icon-button) {
+  border-radius: var(--r-sm);
+}
+
+.tools :global(.icon-button)[aria-disabled] {
+  color: var(--line-control);
+  cursor: default;
+}
+
+.turn {
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.turn:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .turn:hover {
+    background: var(--surface-muted);
+  }
+}
+
+/* On a phone it is as high as the picture, up to about a window: no empty bars above and below. */
+@media (max-width: 639px) {
+  .frame[data-shown] {
+    height: auto;
+  }
+
+  .frame[data-shown] .box {
+    aspect-ratio: max(var(--shape), 0.72);
+    height: auto;
+  }
+}
+
+.failed {
+  align-content: center;
+  color: var(--ink-soft);
+  padding: 24px 16px;
+  text-align: center;
+}

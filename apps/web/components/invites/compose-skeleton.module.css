@@ -1,0 +1,12 @@
+/* A title and what it is about. */
+.part {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1007.98px) {
+  .rail {
+    display: none;
+  }
+}
