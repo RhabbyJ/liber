@@ -9,6 +9,7 @@ import { currentPerson, onPersonChange, PERSON_HEADER } from "../../lib/whose-ta
 import { useRefocus } from "../saved/use-refocus";
 import { BuyerCard } from "../search/buyer-card";
 import { useInOverlay } from "../ui/overlay";
+import { PictureCredit } from "./area-picture";
 import { useCurrentPage } from "./current-page";
 import { useAway } from "./marks";
 import styles from "./similar.module.css";
@@ -88,6 +89,7 @@ export function SimilarBuyers() {
             {cards.map((card) => <li data-id={card.id} key={card.id}><BuyerCard card={card} href={addressOf(card.id, answer?.homeId)} selling={selling} /></li>)}
           </ul>
           {place ? <Link className={`link ${styles.all}`} href={`/?area=${place.slug}`}>All {placeName(place.name)} buyers</Link> : null}
+          <PictureCredit />
         </section>
       ) : null}
       <div ref={end} />

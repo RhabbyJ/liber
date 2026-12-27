@@ -4,7 +4,7 @@ import { Badges } from "../buyer/badges";
 import { Icon } from "../icon";
 import { Avatar } from "../ui/avatar";
 import { Counts } from "../ui/fact-list";
-import { CardWishes } from "./buyer-card";
+import { CardPicture, CardWishes } from "./buyer-card";
 import card from "./buyer-card.module.css";
 import styles from "./preview-card.module.css";
 import { SignUpLink } from "./sign-up-link";
@@ -13,16 +13,17 @@ import { SignUpLink } from "./sign-up-link";
 export function PreviewCard({ href, preview: { badges, fit, person, wishes } }: { href?: string; preview: PreviewFacts }) {
   return (
     <article className={card.card} data-flat={href ? undefined : ""}>
-      <div className={card.person}>
-        <Avatar person={person} size={48} />
-        <div className={card.who}>
+      <CardPicture areas={wishes.areas}><Badges badges={badges} /></CardPicture>
+      <div className={card.body}>
+        <CardWishes wishes={wishes} />
+        {fit && !fit.fits ? <span className={card.fit} data-mild={fit.mild ? "" : undefined}><Icon name={fit.mild ? "minus" : "info"} size={18} />{fit.text}</span> : null}
+        <div className={card.person}>
+          <Avatar person={person} size={30} />
           {href ? (
             <SignUpLink className={`${card.open} ${card.name}`} href={href} role="seller">{person.name}<span className="visually-hidden">, {budgetText(wishes)}</span></SignUpLink>
           ) : <strong className={card.name}>{person.name}</strong>}
-          {badges.length ? <Badges badges={badges} /> : null}
         </div>
       </div>
-      <CardWishes wishes={wishes}>{fit && !fit.fits ? <span className={card.fit} data-mild={fit.mild ? "" : undefined}><Icon name={fit.mild ? "minus" : "info"} size={18} />{fit.text}</span> : null}</CardWishes>
     </article>
   );
 }

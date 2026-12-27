@@ -28,5 +28,5 @@ export function SearchSkeleton() {
 }
 
 export function CardsSkeleton({ cards = 6 }: { cards?: number }) {
-  return <div className={results.cards}>{Array.from({ length: cards }, (_, index) => <Skeleton card height={264} key={index} />)}</div>;
+  return <div className={results.cards}>{Array.from({ length: cards }, (_, index) => <Skeleton card height={292} key={index} />)}</div>;
 }

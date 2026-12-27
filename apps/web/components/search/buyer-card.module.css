@@ -1,13 +1,14 @@
+/* Built like a home on Zillow: the picture, then the money, the size, what and where, and who. */
 .card {
+  --picture: 12 / 5;
+
   background: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 14px;
   height: 100%;
   min-width: 0;
-  padding: 16px;
   position: relative;
   transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
@@ -16,104 +17,68 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Who it is ------------------------------------------------------------------------ */
+/* Where ----------------------------------------------------------------------------- */
 
-/* The heart and the menu stand beside the name. What is said under it goes on below them, and so stays in one line. */
-.person {
-  align-items: center;
-  column-gap: 12px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.picture {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  overflow: hidden;
+  position: relative;
 }
 
-.person > :first-child {
-  grid-row: 1 / span 2;
-}
-
-.person:has(> .actions) > .who {
-  display: contents;
-}
-
-.who {
-  display: grid;
-  gap: 1px;
-  grid-row: 1 / span 2;
-  min-width: 0;
-}
-
-.name {
-  align-self: end;
-  font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.014em;
-  line-height: 1.5rem;
-  overflow-wrap: anywhere;
-}
-
-/* The whole card opens the buyer. */
-.open::after {
-  border-radius: var(--r-lg);
-  content: "";
-  inset: 0;
+/* White labels on the picture, clear of the heart. */
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  inset: 10px 52px auto 10px;
   position: absolute;
 }
 
-.open:focus-visible {
-  box-shadow: none;
+.labels > :global(.cluster) {
+  display: contents;
 }
 
-.lately {
-  align-self: start;
-  color: var(--ink-meta);
-  column-gap: 10px;
+.labels :is(:global(.status), :global(.mark)) {
+  background: var(--surface);
+  border-radius: var(--r-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.125rem;
+  padding: 3px 10px 3px 8px;
+}
+
+.labels :global(.mark) > :global(.icon) {
+  height: 16px;
+  width: 16px;
+}
+
+/* What they want --------------------------------------------------------------------- */
+
+.body {
   display: flex;
-  flex-wrap: wrap;
-  font-size: var(--text-sm);
-  grid-column: 2 / -1;
-  line-height: 1.25rem;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px 14px;
 }
 
-.lately > :global(.status) {
-  color: var(--ink);
-}
-
-/* Both are larger to press than they look. */
-.actions {
-  align-self: end;
-  display: flex;
-  grid-area: 1 / 3;
-  margin: -10px -10px -10px -8px;
-  position: relative;
-  z-index: 1;
-}
-
-/* What they want ------------------------------------------------------------------- */
-
-.wishes {
-  display: grid;
-  gap: 4px;
-}
-
+/* The menu lies beside it. */
 .budget {
   font-size: var(--text-2xl);
-  font-weight: 750;
+  font-weight: 800;
   letter-spacing: var(--figures);
   line-height: 2rem;
+  padding-right: 32px;
 }
 
-.wish {
-  align-items: start;
+.want {
   color: var(--ink-soft);
-  display: flex;
+  display: -webkit-box;
   font-size: var(--text-sm);
-  gap: 8px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   line-height: 1.25rem;
-}
-
-.wish > svg {
-  color: var(--ink-meta);
-  flex: none;
-  margin-top: 1px;
+  overflow: hidden;
 }
 
 .fit {
@@ -123,6 +88,7 @@
   font-weight: 600;
   gap: 8px;
   line-height: 1.25rem;
+  margin-top: 4px;
 }
 
 .fit > svg {
@@ -139,29 +105,41 @@
   color: var(--ink);
 }
 
-/* How sure and how soon ------------------------------------------------------------- */
+/* Who it is, at the same height as on the card beside it. What only some cards have comes after it. */
 
-.foot {
+.person {
   align-items: center;
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink-soft);
   display: flex;
-  flex-wrap: wrap;
-  font-size: var(--text-sm);
-  gap: 4px 16px;
-  line-height: 1.25rem;
-  margin-top: auto;
-  padding-top: 12px;
+  gap: 0 10px;
+  margin-top: 10px;
 }
 
-.foot :global(.mark) {
-  color: var(--ink);
+.name {
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The whole card opens the buyer. */
+.open::after {
+  border-radius: var(--r-lg);
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.open:focus-visible {
+  box-shadow: none;
 }
 
 .when {
   align-items: center;
+  color: var(--ink-soft);
   display: inline-flex;
-  gap: 6px;
+  flex: none;
+  font-size: var(--text-sm);
+  gap: 5px;
 }
 
 .when > svg {
@@ -175,6 +153,7 @@
   font-size: var(--text-sm);
   gap: 6px;
   line-height: 1.25rem;
+  margin-top: 8px;
 }
 
 .note > svg {
@@ -191,12 +170,36 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
+  margin-top: 8px;
 }
 
 /* A long address may take a second line. */
 .invited > :global(.status) {
   align-items: baseline;
   white-space: normal;
+}
+
+/* The heart and the menu -------------------------------------------------------------- */
+
+/* As large as the picture, so the heart stands in its corner and the menu right below it, beside the budget. Both come after
+   the name for the keyboard. */
+.actions {
+  aspect-ratio: var(--picture);
+  inset: 0 0 auto;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.actions > * {
+  pointer-events: auto;
+  position: absolute;
+  right: 6px;
+  top: 4px;
+}
+
+.actions > .menu {
+  top: calc(100% + 8px);
 }
 
 @media (hover: hover) and (pointer: fine) {

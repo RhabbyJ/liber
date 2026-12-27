@@ -15,6 +15,7 @@ const FOR_GUESTS = [
 const forEverybody = (isBuilt) => ({
   "GET /api/areas": 200, // names of places
   "GET /api/areas/[slug]/outline/[version]": 404, // and their shapes
+  "GET /api/areas/picture": 404, // the same from above, for the cards
   "GET /api/notifications/preview": isBuilt ? 404 : 200, // what our mails look like, only while developing
   "GET /api/search": 200, // the few buyers a guest may see, and how many there are
   "GET /api/unsubscribe": 303,

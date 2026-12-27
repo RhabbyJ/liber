@@ -7,12 +7,14 @@ import { bringBack } from "./notes";
 import styles from "./save-button.module.css";
 
 /** The heart on a buyer: saves and removes at once, says so, and can be undone. Every heart of the same buyer agrees. */
-export function SaveButton({ buyerProfileId: id, name, words = false, ...fromServer }: {
+export function SaveButton({ buyerProfileId: id, name, onPicture = false, words = false, ...fromServer }: {
   buyerProfileId: string;
   /** With `hidden` and `saved`: the marks as the server knew them when it made the page. */
   changedAt?: string | null;
   hidden?: boolean;
   name: string;
+  /** White, for the corner of a picture. */
+  onPicture?: boolean;
   saved: boolean;
   /** Also say "Save" or "Saved", where there is room. */
   words?: boolean;
@@ -25,7 +27,7 @@ export function SaveButton({ buyerProfileId: id, name, words = false, ...fromSer
     <button
       aria-label={words ? undefined : `Save ${name}`}
       aria-pressed={saved}
-      className={`icon-button ${styles.save} ${words ? styles.labelled : ""}`}
+      className={`icon-button ${styles.save} ${words ? styles.labelled : ""} ${onPicture ? styles.onPicture : ""}`}
       data-beat={pressed && saved ? "" : undefined}
       onClick={(event) => {
         // The heart may lie on a card that is one big link.
@@ -36,7 +38,7 @@ export function SaveButton({ buyerProfileId: id, name, words = false, ...fromSer
       }}
       type="button"
     >
-      <Icon name={saved ? "heart-filled" : "heart"} size={words ? 20 : 22} />
+      <Icon name={saved ? "heart-filled" : "heart"} size={words ? 20 : onPicture ? 26 : 22} />
       {words ? <span className={styles.word}>{saved ? "Saved" : "Save"}<span className="visually-hidden"> {name}</span></span> : null}
     </button>
   );

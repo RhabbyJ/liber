@@ -9,6 +9,7 @@ import { leaving, saysSomething, sortOf } from "../../lib/search-facts";
 import { rememberTrail } from "../../lib/search-trail";
 import { buyersText, filterTexts, isFiltered, NO_FILTERS, withoutText } from "../../lib/search-words";
 import type { SavedMarks } from "../../server/search/saved-searches";
+import { PictureCredit } from "../buyer/area-picture";
 import { useAway } from "../buyer/marks";
 import { useRefocus } from "../saved/use-refocus";
 import { Counts } from "../ui/fact-list";
@@ -91,6 +92,7 @@ export function Results({ end, href, intro, notes, saved, selling, shownText, ti
               ? <Cards answer={held} cards={held.cards} href={href} selling={selling} />
               : <Previews answer={held} href={viewer.id === null ? href : undefined} />}
             {viewer.id === null ? null : <Pager answer={held} onTurn={turn} />}
+            {held.total + held.close ? <PictureCredit /> : null}
           </>
         )}
       </div>

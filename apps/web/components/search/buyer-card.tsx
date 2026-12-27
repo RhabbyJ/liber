@@ -5,14 +5,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BuyerCardFacts } from "../../lib/buyer-facts";
 import { dealWords } from "../../lib/deal-text";
-import { areasText, budgetText, homeTypesText, wishCounts } from "../../lib/home-text";
+import { budgetText } from "../../lib/home-text";
 import { firstName } from "../../lib/person";
 import type { PreviewFacts } from "../../lib/search-answer";
 import { fitText } from "../../lib/search-text";
+import { AreaPicture } from "../buyer/area-picture";
 import { Badges } from "../buyer/badges";
 import { hideBuyer, useMarks } from "../buyer/marks";
 import { SaveButton } from "../buyer/save-button";
-import { activeText, visitWord } from "../buyer/words";
+import { newsWord, sizeCounts, wantText } from "../buyer/words";
 import { Icon } from "../icon";
 import { Avatar } from "../ui/avatar";
 import { Counts } from "../ui/fact-list";
@@ -22,14 +23,13 @@ import { Popover } from "../ui/popover";
 import styles from "./buyer-card.module.css";
 
 /**
- * A buyer in a list. The whole card opens the buyer; the heart and the menu lie on top of it. `href` may name the home
+ * A buyer in a list, built like a home on Zillow: the picture shows where, and below it stand the budget, the size, what and
+ * where in one line, and who. The whole card opens the buyer; the heart and the menu lie on top of it. `href` may name the home
  * the card compares with (`?home=…`), and the invite then starts with that home.
  */
-export function BuyerCard({ card, href, opened = false, selling = true }: {
+export function BuyerCard({ card, href, selling = true }: {
   card: BuyerCardFacts;
   href: string;
-  /** In a list of buyers somebody opened, "Viewed" on every card would say nothing. */
-  opened?: boolean;
   /** False for an admin who only looks: there is nothing to invite with. */
   selling?: boolean;
 }) {
@@ -38,7 +38,7 @@ export function BuyerCard({ card, href, opened = false, selling = true }: {
   const name = firstName(person);
   const homeId = new URLSearchParams(href.split("?")[1]).get("home");
   const deal = invited.find((one) => one.homeId === homeId) ?? invited[0];
-  const word = visitWord({ ...card, viewedAt });
+  const news = newsWord({ ...card, viewedAt });
   // Compared with a few filters, everybody in the list fits: only what somebody misses is worth a line.
   const fit = card.match && fitText(card.match);
   const showsFit = fit && (homeId !== null || !fit.fits);
@@ -46,19 +46,26 @@ export function BuyerCard({ card, href, opened = false, selling = true }: {
   const isHere = !homeId || deal?.homeId === homeId;
   return (
     <article className={styles.card}>
-      <div className={styles.person}>
-        <Avatar person={person} size={48} />
-        <div className={styles.who}>
+      <CardPicture areas={wishes.areas}>
+        {news ? <Status tone="good">{news}</Status> : null}
+        <Badges badges={badges} financing={card.financing} />
+      </CardPicture>
+      <div className={styles.body}>
+        <CardWishes wishes={wishes} />
+        {showsFit ? <span className={styles.fit} data-fits={fit.fits ? "" : undefined} data-mild={fit.mild ? "" : undefined}><Icon name={fit.fits ? "check" : fit.mild ? "minus" : "info"} size={18} />{fit.text}</span> : null}
+        <div className={styles.person}>
+          <Avatar person={person} size={30} />
           <PanelLink className={`${styles.open} ${styles.name}`} href={href}>
             {person.name}<span className="visually-hidden">, {budgetText(wishes)}</span>
           </PanelLink>
-          <span className={styles.lately}>
-            {word && (word.news || !opened) ? word.news ? <Status tone="good">{word.text}</Status> : <span>{word.text}</span> : null}
-            <span>{activeText(card.activeAt)}</span>
-          </span>
+          {timeline ? <span className={styles.when}><Icon name="clock" size={16} />{labelOf(TIMELINES, timeline)}</span> : null}
         </div>
-        <div className={styles.actions}>
-          <SaveButton buyerProfileId={id} changedAt={card.changedAt} name={name} saved={card.saved} />
+        {note ? <p className={styles.note}><Icon name="pencil" size={16} /><span><span className="visually-hidden">Your note: </span>{note}</span></p> : null}
+        {deal ? <Invited deal={deal} isHere={isHere} more={invited.length - 1} /> : null}
+      </div>
+      <div className={styles.actions}>
+        <SaveButton buyerProfileId={id} changedAt={card.changedAt} name={name} onPicture saved={card.saved} />
+        <div className={styles.menu}>
           <Popover
             align="end"
             className="menu"
@@ -79,31 +86,23 @@ export function BuyerCard({ card, href, opened = false, selling = true }: {
           </Popover>
         </div>
       </div>
-      <CardWishes wishes={wishes}>
-        {showsFit ? <span className={styles.fit} data-fits={fit.fits ? "" : undefined} data-mild={fit.mild ? "" : undefined}><Icon name={fit.fits ? "check" : fit.mild ? "minus" : "info"} size={18} />{fit.text}</span> : null}
-      </CardWishes>
-      {badges.length || timeline ? (
-        <div className={styles.foot}>
-          <Badges badges={badges} financing={card.financing} />
-          {timeline ? <span className={styles.when}><Icon name="clock" size={18} />{labelOf(TIMELINES, timeline)}</span> : null}
-        </div>
-      ) : null}
-      {note ? <p className={styles.note}><Icon name="pencil" size={16} /><span><span className="visually-hidden">Your note: </span>{note}</span></p> : null}
-      {deal ? <Invited deal={deal} isHere={isHere} more={invited.length - 1} /> : null}
     </article>
   );
 }
 
-/** What somebody wants, written like a home on Zillow: the money first, then the counts, then where. */
-export function CardWishes({ children, wishes }: { children?: ReactNode; wishes: PreviewFacts["wishes"] }) {
+/** `children`: what stands on it, white labels as on Zillow's photos. */
+export function CardPicture({ areas, children }: { areas: PreviewFacts["wishes"]["areas"]; children: ReactNode }) {
+  return <div className={styles.picture}><AreaPicture areas={areas} /><div className={styles.labels}>{children}</div></div>;
+}
+
+/** What somebody wants, written like a home on Zillow: the money first, then the counts, then what and where. */
+export function CardWishes({ wishes }: { wishes: PreviewFacts["wishes"] }) {
   return (
-    <div className={styles.wishes}>
+    <>
       <strong className={styles.budget}>{budgetText(wishes)}</strong>
-      <Counts parts={wishCounts(wishes)} />
-      <span className={styles.wish}><Icon name="home" size={18} />{homeTypesText(wishes.homeTypes)}</span>
-      <span className={styles.wish}><Icon name="map-pin" size={18} />{areasText(wishes.areas)}</span>
-      {children}
-    </div>
+      <Counts parts={sizeCounts(wishes)} />
+      <span className={styles.want}>{wantText(wishes)}</span>
+    </>
   );
 }
 

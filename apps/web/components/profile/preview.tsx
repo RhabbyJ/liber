@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BuyerFacts } from "../../lib/buyer-facts";
+import { PictureCredit } from "../buyer/area-picture";
 import { BuyerView } from "../buyer/buyer-view";
 import { BuyerCard } from "../search/buyer-card";
 import { Dialog, DialogBody } from "../ui/dialog";
@@ -11,12 +12,15 @@ import styles from "./preview.module.css";
 /** Before somebody publishes, and wherever they look at their own card. */
 const WHO_SEES_IT = "Everybody sees your first name and last initial, your wishes, your badges and a rounded budget. Only approved sellers see the rest and can invite you. Your full name, email and documents stay private.";
 
-/** The card in the list and on the map, as a picture: nothing in it can be pressed. */
+/** The card in the list, as a picture: nothing in it can be pressed. */
 export function CardPreview({ buyer }: { buyer: BuyerFacts }) {
   return (
-    <div inert>
-      <BuyerCard card={{ ...buyer, invited: [], isNew: false, match: null, note: null, saved: false, viewedAt: null }} href="/" />
-    </div>
+    <>
+      <div inert>
+        <BuyerCard card={{ ...buyer, invited: [], isNew: false, match: null, note: null, saved: false, viewedAt: null }} href="/" />
+      </div>
+      {buyer.wishes.areas.length ? <PictureCredit /> : null}
+    </>
   );
 }
 

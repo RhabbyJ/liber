@@ -6,6 +6,22 @@
   fill: var(--green);
 }
 
+/* Readable on every picture: a white line around the dark, as on Zillow's photos. */
+.onPicture {
+  background: none;
+  color: #fff;
+}
+
+.onPicture path {
+  fill: rgb(17 17 22 / 45%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .onPicture:hover svg {
+    transform: scale(1.1);
+  }
+}
+
 /* The heart answers the press before the server does. */
 .save:active svg {
   transform: scale(0.8);

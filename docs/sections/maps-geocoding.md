@@ -16,6 +16,9 @@ One map for the whole site. It shows how many buyers want which place, never a h
   somebody is in ("Current location"), which our own shapes know.
 - `components/home/home-map.tsx`: where an invited home is, a single picture from Mapbox and no map of its own. It is shown whole,
   because cutting it would cut off the logo. A home without an exact position has only the link to the map app.
+- `/api/areas/picture?of=<places>`: the aerial picture on a buyer's card. `server/areas/picture.ts` simplifies the outlines and
+  `lib/area-picture.ts` writes the address at Mapbox that draws them; ours only leads there, because their terms do not let us keep
+  the file. It takes known places only, at most as many as a buyer can name, so nobody has other pictures made on our account.
 
 ## Rules
 
@@ -49,7 +52,10 @@ One map for the whole site. It shows how many buyers want which place, never a h
 - An address is looked up on Enter only, sent as a body and never kept. Only its place gets into the page's address. 60 lookups an
   hour and 200 a day for a person, 15 and 60 for a guest's connection, 3,000 a day for everybody together: each one costs money.
 - Where somebody is leaves the browser only when they press "Current location", to about 100 meters, and is not kept either.
-- The text about where the map comes from, and the logo, have to stay visible: Mapbox's terms.
+- The text about where the map comes from, and the logo, have to stay visible: Mapbox's terms. The pictures on cards have no room
+  for it, so every list of them ends with `PictureCredit`.
+- A picture on a card costs money from a certain number a month on. Browsers load it when its card comes near, and ask for the
+  same places once a day at most.
 
 ## Easy to get wrong
 

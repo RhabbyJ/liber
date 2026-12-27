@@ -1,0 +1,24 @@
+.picture {
+  align-items: center;
+  aspect-ratio: var(--picture);
+  background: var(--surface-band);
+  color: var(--ink-meta);
+  display: flex;
+  justify-content: center;
+}
+
+/* Seen from space the county is darker than it looks from the street. */
+.picture > img {
+  filter: brightness(1.14) saturate(1.06);
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.credit {
+  margin-top: 16px;
+}
+
+.credit > a:hover {
+  text-decoration: underline;
+}

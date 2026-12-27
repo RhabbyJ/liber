@@ -5,6 +5,7 @@ import type { BuyerCardFacts } from "../../lib/buyer-facts";
 import { countOf, number } from "../../lib/format";
 import { rememberTrail } from "../../lib/search-trail";
 import type { GoneBuyer } from "../../server/buyers/saved";
+import { PictureCredit } from "../buyer/area-picture";
 import { rememberHome } from "../buyer/last-home";
 import { useMarksSince, withSince } from "../buyer/marks";
 import { Icon } from "../icon";
@@ -111,7 +112,7 @@ export function BuyerGrid({ address: { choose, chosen, go, shown, view, waiting 
                     const isChosen = chosen.includes(card.id);
                     return (
                       <li data-id={card.id} key={card.id}>
-                        <BuyerCard card={card} href={`/buyers/${card.id}${view.home ? `?home=${view.home}` : ""}`} opened={viewed} selling={selling} />
+                        <BuyerCard card={card} href={`/buyers/${card.id}${view.home ? `?home=${view.home}` : ""}`} selling={selling} />
                         {ids.length > 1 ? (
                           <label className={styles.choose}>
                             <input
@@ -138,6 +139,7 @@ export function BuyerGrid({ address: { choose, chosen, go, shown, view, waiting 
           <button className="button secondary" data-busy={waiting ? "" : undefined} onClick={() => { showingMore(); go({ ...view, most: cards.length + A_PAGE }); }} type="button">Show more</button>
         </div>
       ) : null}
+      {here.length ? <PictureCredit /> : null}
       <GoneList alone={!here.length} buyers={found.gone} from={viewed ? "VIEWED" : "SAVED"} />
       {compared.length ? <CompareBar buyers={compared} onChange={chooseInBar} view={view} /> : null}
     </>

@@ -1,6 +1,8 @@
 import { BADGES, labelOf } from "@liber/validators";
 import type { BuyerBadge, BuyerCardFacts, BuyerFacts } from "../../lib/buyer-facts";
 import { ago, countOf, date, daysSince, listOf, money, shortMoney } from "../../lib/format";
+import { homeTypesText, lotWish, sizeWish, wishCounts } from "../../lib/home-text";
+import type { Wishes } from "../../lib/match";
 import { firstName } from "../../lib/person";
 import { shareOf, shareText } from "../profile/down-payment";
 
@@ -41,16 +43,32 @@ export function newsText({ updatedAt, was, wishes }: News & { updatedAt: string 
   ].filter(Boolean).join(" · ")];
 }
 
-/** What a card says about this seller's own visits, in a word or two. `news` stands out. */
-export function visitWord({ isNew, was, wishes, ...visits }: Visits & News & Pick<BuyerCardFacts, "isNew">): { news: boolean; text: string } | null {
+/** What is new to this seller since their last visit, in a word or two. Cards say nothing about buyers who stayed the same. */
+export function newsWord({ isNew, was, wishes, ...visits }: Visits & News & Pick<BuyerCardFacts, "isNew">): string | null {
   if (isNews(visits)) {
     const [budget, places] = [was?.budgetMax ? shortMoney(was.budgetMax) : null, was?.areas.map(placeName) ?? []];
     // The card itself says "Up to $850K" for $850,400 too.
-    if (budget && budget !== shortMoney(wishes.budgetMax ?? 0)) return { news: true, text: `Was up to ${budget}` };
-    return { news: true, text: places.length === 1 ? `${places[0]} is new` : places.length ? countOf(places.length, "new place") : "Updated" };
+    if (budget && budget !== shortMoney(wishes.budgetMax ?? 0)) return `Was up to ${budget}`;
+    return places.length === 1 ? `${places[0]} is new` : places.length ? countOf(places.length, "new place") : "Updated";
   }
-  if (visits.viewedAt) return { news: false, text: "Viewed" };
-  return isNew ? { news: true, text: "New" } : null;
+  return isNew && !visits.viewedAt ? "New" : null;
+}
+
+type Wanted = Omit<Wishes, "areas"> & { areas: { name: string; slug: string }[] };
+
+/** "House in Pasadena, Burbank +1": what and where in one line, counted as beside a pin. The place somebody asked about comes first, and the picture shows all. */
+export function wantText({ areas, homeTypes }: Pick<Wanted, "areas" | "homeTypes">) {
+  const what = homeTypesText(homeTypes);
+  if (!areas.length) return what;
+  const names = areas.map(({ name }) => placeName(name));
+  return `${what} in ${names.slice(0, 2).join(", ")}${names.length > 2 ? `\u00a0+${names.length - 2}` : ""}`;
+}
+
+/** The line under the budget. Every card has one: whoever left it open takes any size. */
+export function sizeCounts(wishes: Wanted): string[] {
+  const counts = wishCounts(wishes);
+  if (counts.length) return counts;
+  return [wishes.homeTypes.length === 1 && wishes.homeTypes[0] === "LAND" ? lotWish(wishes) || "Any lot size" : sizeWish(wishes) || "Any size"];
 }
 
 /** The id of the heading with a buyer's name and budget. */

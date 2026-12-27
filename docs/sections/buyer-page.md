@@ -53,7 +53,8 @@ finds the ones opened lately, and puts two to four of them side by side.
 - News: the buyer changed a wish, or came back from a pause, after this seller last opened them. Both move `criteriaChangedAt`.
   Each visit keeps the highest price and the places as they were on the screen, so the page can say "Since your last visit: up to
   $900,000, was $850,000 · Altadena is new" and a card "Was up to $850K". Of everything else it only says "Updated". Opening them
-  ends it, and an open page goes on saying it until it is left.
+  ends it, and an open page goes on saying it until it is left. That somebody was opened before is no news: only the list
+  Viewed says it.
 - When another home of the seller's suits the buyer clearly better than the chosen one and can be offered, the invite card names
   it, and one press goes on with it (`otherHome`). The page itself never switches.
 - Viewed: whoever was opened in the last 30 days, and longer when the seller wrote a note, at most 300, by day. A card keeps its

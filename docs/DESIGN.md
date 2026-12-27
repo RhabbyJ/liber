@@ -12,9 +12,10 @@ Zillow and Redfin, exactly: layout, controls, shadows, motion and flow. The guid
 - White cards with a soft shadow lie on a light gray ground, under a white bar with the navigation. A detail page is a column of such cards with a card for the next step beside it.
 - Type is Inter, 16/24. Prices and titles are heavy (700 to 800), everything around them is quiet. The exact values are in `apps/web/app/styles/tokens.css`.
 - Pictures are real photographs of high quality. Clip art, flat illustrations and drawings made in CSS were rejected.
-- Photos belong to a seller's property. A picture that is not that exact home says "Sample photo". Buyers get an initials avatar, their budget, and icons for what they want.
+- Photos belong to a seller's property. A picture that is not that exact home says "Sample photo". A buyer's card has, where a home has its photo, a real aerial picture of the places they want, with those places in Liber's green and a white edge.
 - Messages feel like iMessage or WhatsApp: the list beside the chat, real bubbles, one round composer. Not a form.
 - Status is plain words in ink with a colored dot or one icon. No tinted pills, no icon in a circle, no small capitals above a title, no boxed essays: the owner reads those as machine-made.
+- A buyer's card reads like a home's on Zillow: labels and the heart on the picture, then the budget, one line of numbers, one line for what and where, and who it is. It was a stack of icons and gray lines before, and the owner found that ugly. What does not help to choose somebody from a list stands on their page.
 - Few words. One heading, one main button, help next to the thing it explains.
 - An LOI says "Submit LOI", "Submit counter" and "Agree to terms for contract preparation". It never says sign, execute, accept offer or escrow opened.
 

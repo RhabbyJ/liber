@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BuyerFacts } from "../../lib/buyer-facts";
 import { plainSpaces } from "../../lib/format";
-import { activeText, badgeName, checksOf, downPaymentText, newsText, visitWord } from "./words";
+import { activeText, badgeName, checksOf, downPaymentText, newsText, newsWord, sizeCounts, wantText } from "./words";
 
 const buyer = (facts: Partial<BuyerFacts>) => ({ badges: [], downPayment: null, financing: null, person: { code: "A1", color: 1, name: "Maya R." }, wishes: { budgetMax: null }, ...facts }) as unknown as BuyerFacts;
 const badge = (type: string, isTest = false) => ({ expiresAt: "2027-02-22T20:00:00Z", isTest, type }) as BuyerFacts["badges"][number];
@@ -28,16 +28,16 @@ describe("badgeName", () => {
 
 describe("what a seller reads about their own visits", () => {
   const [before, after] = ["2026-12-20T18:00:00.000Z", "2026-12-20T18:00:00.001Z"];
-  const word = (visits: Partial<Parameters<typeof visitWord>[0]>) => visitWord({ isNew: false, viewedAt: null, wishes: { budgetMax: 900_000 }, ...visits });
+  const word = (visits: Partial<Parameters<typeof newsWord>[0]>) => newsWord({ isNew: false, viewedAt: null, wishes: { budgetMax: 900_000 }, ...visits });
 
-  it("is new until they open somebody, then viewed, and updated from the next change to the next visit", () => {
+  it("is new until they open somebody, then nothing, and updated from the next change to the next visit", () => {
     expect(word({})).toBeNull();
-    expect(word({ isNew: true })).toEqual({ news: true, text: "New" });
-    expect(word({ viewedAt: before })).toEqual({ news: false, text: "Viewed" });
-    expect(word({ updatedAt: after, viewedAt: before })).toEqual({ news: true, text: "Updated" });
+    expect(word({ isNew: true })).toBe("New");
+    expect(word({ viewedAt: before })).toBeNull();
+    expect(word({ updatedAt: after, viewedAt: before })).toBe("Updated");
     // The card still has what the server said, and the visit since then is known in the browser only.
-    expect(word({ isNew: true, updatedAt: before, viewedAt: after })).toEqual({ news: false, text: "Viewed" });
-    expect(word({ isNew: true, updatedAt: null, viewedAt: after })).toEqual({ news: false, text: "Viewed" });
+    expect(word({ isNew: true, updatedAt: before, viewedAt: after })).toBeNull();
+    expect(word({ isNew: true, updatedAt: null, viewedAt: after })).toBeNull();
   });
 
   it("says when something changed, and what they saw before where that is known", () => {
@@ -53,14 +53,37 @@ describe("what a seller reads about their own visits", () => {
   });
 
   it("says on a card what it was, in a word or two", () => {
-    const short = (areas: string[], budgetMax: number | null, now = 900_000) => word({ updatedAt: after, viewedAt: before, was: { areas, budgetMax }, wishes: { budgetMax: now } })?.text;
+    const short = (areas: string[], budgetMax: number | null, now = 900_000) => word({ updatedAt: after, viewedAt: before, was: { areas, budgetMax }, wishes: { budgetMax: now } });
     expect(short([], 850_000)).toBe("Was up to $850K");
     expect(short(["Altadena"], 1_125_000)).toBe("Was up to $1.125M");
     expect(short(["Altadena"], null)).toBe("Altadena is new");
     expect(short(["Altadena", "Burbank"], null)).toBe("2 new places");
     // The card says "Up to $850K" for both.
     expect(short([], 850_000, 850_400)).toBe("Updated");
-    expect(word({ updatedAt: before, viewedAt: after, was: { areas: [], budgetMax: 850_000 } })?.text).toBe("Viewed");
+    expect(word({ updatedAt: before, viewedAt: after, was: { areas: [], budgetMax: 850_000 } })).toBeNull();
+  });
+});
+
+describe("what a card says about the home somebody wants", () => {
+  const wishes = buyer({}).wishes;
+  const areas = (...names: string[]) => names.map((name) => ({ id: name, name, slug: name.toLowerCase() }));
+
+  it("names what and where in one line, two places at most", () => {
+    const want = (homeTypes: typeof wishes.homeTypes, ...names: string[]) => plainSpaces(wantText({ areas: areas(...names), homeTypes }));
+    expect(want(["HOME"], "Pasadena")).toBe("House in Pasadena");
+    expect(want(["CONDO", "TOWNHOUSE"], "Glendale", "Burbank")).toBe("Condo or townhouse in Glendale, Burbank");
+    expect(want([], "Pasadena", "Burbank", "Santa Monica", "Venice")).toBe("Any home type in Pasadena, Burbank +2");
+    expect(want(["LAND"], "Anywhere in Los Angeles County")).toBe("Land in Los Angeles County");
+    expect(want(["HOME"])).toBe("House");
+  });
+
+  it("always says a size, also when any will do", () => {
+    const none = { ...wishes, bathroomsMin: null, bedroomsMin: null, lotSizeMax: null, lotSizeMin: null, squareFeetMax: null, squareFeetMin: null };
+    expect(sizeCounts({ ...none, bedroomsMin: 3, squareFeetMin: 1_500 })).toEqual(["3+ bds", "1,500+ sqft"]);
+    expect(sizeCounts({ ...none, homeTypes: ["HOME"] })).toEqual(["Any size"]);
+    expect(sizeCounts({ ...none, homeTypes: ["HOME"], squareFeetMax: 1_500 }).map(plainSpaces)).toEqual(["Up to 1,500 sqft"]);
+    expect(sizeCounts({ ...none, homeTypes: ["LAND"] })).toEqual(["Any lot size"]);
+    expect(sizeCounts({ ...none, homeTypes: ["LAND"], lotSizeMin: 10_000 }).map(plainSpaces)).toEqual(["10,000 sqft or more"]);
   });
 });
 
