@@ -7,6 +7,7 @@ import type { BuyerFacts } from "../../lib/buyer-facts";
 import { allProblems, asSellersSee, PART_FIELDS, isAnswered, isNeeded, lackedIn, openStep, partOfStep, STEPS, stepsFor, unfinishedStep, type BuyerAnswers, type ChosenArea, type Step } from "../../lib/buyer-profile";
 import { useOnline } from "../../lib/online";
 import { publish } from "../../server/buyer/actions";
+import type { CheckAhead } from "../../server/identity/check";
 import { Icon } from "../icon";
 import { call } from "../ui/call";
 import { useSending } from "../ui/sending";
@@ -22,6 +23,8 @@ import { useProblems } from "./use-problems";
 
 type Props = {
   answers: BuyerAnswers;
+  /** What stands between these answers and the map. */
+  idCheck: CheckAhead;
   me: BuyerFacts;
   places: ChosenArea[];
   /** Filled in from what they looked for as a guest. */
@@ -43,7 +46,7 @@ export function FirstProfile(props: Props) {
  * published, or made better. Every answer is saved while it is given, so somebody can stop at any point and go on
  * tomorrow or on another device. The step is in the address, so the browser's Back works too.
  */
-function Questions({ answers: initial, me, places, taken }: Props) {
+function Questions({ answers: initial, idCheck, me, places, taken }: Props) {
   const router = useRouter();
   const { change: keep, latest, save, saveMissing, trouble, ...saved } = useAutosave(initial, me.person.code, taken);
   const { answers } = saved;
@@ -173,6 +176,8 @@ function Questions({ answers: initial, me, places, taken }: Props) {
             {taken && isNeeded(step) && PART_FIELDS[partOfStep(step)].some((field) => field in taken) ? <p className="meta">Taken from your search. Change anything.</p> : null}
           </div>
           {body}
+          {/* Said before they begin, and again where they publish. */}
+          {idCheck && (step === steps[0] || canPublish) ? <p className="meta">To publish, you verify your ID{idCheck.price ? ` for ${idCheck.price}` : ""}. That way every buyer here is a real person.</p> : null}
           {goesOn ? null : <PreviewLink buyer={buyer} className={styles.phone!} words={step === "about"} />}
         </div>
 

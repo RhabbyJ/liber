@@ -1,5 +1,5 @@
 /** `page`, which then leads on to `next`. */
-export const withNext = (page: string, next: string) => (next ? `${page}?next=${encodeURIComponent(next)}` : page);
+export const withNext = (page: string, next: string) => (next ? `${page}${page.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}` : page);
 
 /** The login page, which then leads back to `path`. */
 export const loginFor = (path: string) => withNext("/login", path);

@@ -14,7 +14,7 @@ describe("robots.txt", () => {
     live();
     const { rules, sitemap } = robots();
     const { allow, disallow } = [rules].flat()[0]!;
-    expect(allow).toEqual(["/", "/how-it-works", "/login", "/signup"]);
+    expect(allow).toEqual(["/", "/how-it-works", "/login", "/pricing", "/privacy", "/signup", "/terms"]);
     for (const address of ["/account", "/admin", "/api", "/auth", "/buyer", "/buyers", "/messages", "/negotiations", "/notifications", "/saved", "/seller", "/tours"]) expect(disallow).toContain(address);
     expect(sitemap).toBe("https://liber.example/sitemap.xml");
   });

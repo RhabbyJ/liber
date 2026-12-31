@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
-import { documentProblem, fileType } from "../server/uploads/inspect";
+import { fileType } from "../server/uploads/inspect";
 import { photoPdf } from "./photo-pdf";
 
 // Bytes that are no text, so a wrong count shows.
@@ -31,5 +31,4 @@ it("holds the photos as they are, each on a sheet that lies the same way", async
 it("is a document for the server", async () => {
   const { bytes } = await read(photoPdf(pages.slice(0, 1)));
   expect(fileType(bytes)).toBe("application/pdf");
-  expect(await documentProblem(bytes, "application/pdf")).toBeNull();
 });

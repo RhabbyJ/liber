@@ -10,6 +10,7 @@ import { action } from "../core/action";
 import { conflict, invalid } from "../core/errors";
 import { clientIpFromHeaders } from "../rate-limit";
 import { getSessionUser } from "../session";
+import { closeAccount } from "../admin/accounts";
 import { askForSellerAccess, introduce } from "./accounts";
 import { askForAddress, checkAddressCode, newAddressOf, sendAddressCodesAgain } from "./addresses";
 import { browserAuth, refused } from "./door";
@@ -53,6 +54,9 @@ export const savePassword = action({ input: z.object({ current: input.password, 
   refresh();
   return { message: "Password changed. Other devices are logged out." };
 });
+
+/** The browser logs out afterwards, see components/account/close-account.tsx. */
+export const closeMyAccount = action({ input: z.object({}), limit: { max: 5, name: "account-close", per: HOUR }, name: "account.close" }, async ({ user }) => { await closeAccount(user.id); });
 
 export const logOutOthers = action({ input: z.object({}), limit: { max: 20, name: "account-sessions", per: HOUR }, name: "account.sessions" }, async () => {
   const { error } = await (await browserAuth()).signOut({ scope: "others" });

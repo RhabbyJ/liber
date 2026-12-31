@@ -21,18 +21,6 @@ const statusOf = async (tx: Tx, id: string) => (await tx.verificationDocument.fi
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("is decided only where papers can be opened, and its badge ended everywhere", () => undone(async (tx) => {
-  const [avery, maya] = [await admin(tx), await buyer(tx)];
-  const [letter, funds] = [await buyerPaper(tx, maya), await buyerPaper(tx, maya, { type: "VERIFIED_FUNDS" })];
-  await approveDocument(avery, { documentId: letter, seen: await seen(tx, letter), validUntil: inDays(20) });
-  vi.stubEnv("VERCEL_ENV", "production");
-  const page = { documentId: funds, seen: await seen(tx, funds) };
-  expect(await refusal(tx, () => approveDocument(avery, { ...page, validUntil: inDays(20) }))).toMatchObject({ code: "UNAVAILABLE" });
-  expect(await refusal(tx, () => rejectDocument(avery, { ...page, reason: "NAME" }))).toMatchObject({ code: "UNAVAILABLE" });
-  await rejectDocument(avery, { documentId: letter, reason: "NOT_CONFIRMED", seen: await seen(tx, letter) });
-  expect(await active(tx, maya.profileId)).toEqual([]);
-}));
-
 it("waits as long as its buyer is suspended, and a badge can be ended even then", () => undone(async (tx) => {
   const [avery, maya] = [await admin(tx), await buyer(tx)];
   const [letter, funds] = [await buyerPaper(tx, maya), await buyerPaper(tx, maya, { type: "VERIFIED_FUNDS" })];

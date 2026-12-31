@@ -20,18 +20,6 @@ const papers = (tx: Tx, ids: string[]) => tx.verificationDocument.findMany({
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("is decided only where its papers can be opened, and taken back everywhere", () => undone(async (tx) => {
-  const [avery, nora] = [await admin(tx), await seller(tx)];
-  const [waiting, verified] = [await sentHome(tx, nora), await sentHome(tx, nora)];
-  await approveHome(avery, { propertyId: verified.homeId, seen: await seen(tx, verified.homeId) });
-  vi.stubEnv("VERCEL_ENV", "production");
-  const page = { propertyId: waiting.homeId, seen: await seen(tx, waiting.homeId) };
-  expect(await refusal(tx, () => approveHome(avery, page))).toMatchObject({ code: "UNAVAILABLE" });
-  expect(await refusal(tx, () => rejectHome(avery, { ...page, reason: "PAPER_OLD" }))).toMatchObject({ code: "UNAVAILABLE" });
-  await rejectHome(avery, { propertyId: verified.homeId, reason: "NEW_OWNER", seen: await seen(tx, verified.homeId) });
-  expect(await ready(tx, verified.homeId)).toBe(false);
-}));
-
 it("waits as long as its seller is suspended, and an approval can be taken back even then", () => undone(async (tx) => {
   const [avery, nora] = [await admin(tx), await seller(tx)];
   const [waiting, verified] = [await sentHome(tx, nora), await sentHome(tx, nora)];
@@ -113,7 +101,7 @@ describe("approving a home", () => {
     const [avery, nora] = [await admin(tx), await seller(tx)];
     const half = await sentHome(tx, nora);
     await tx.verificationDocument.update({ data: { reviewStatus: "WITHDRAWN" }, where: { id: half.addressPaper } });
-    expect(await refusal(tx, async () => approveHome(avery, { propertyId: half.homeId, seen: await seen(tx, half.homeId) }))).toMatchObject({ message: "One of the two papers is missing." });
+    expect(await refusal(tx, async () => approveHome(avery, { propertyId: half.homeId, seen: await seen(tx, half.homeId) }))).toMatchObject({ message: "A paper is missing." });
     const silent = await sentHome(tx, nora);
     await tx.sellerProperty.update({
       data: { attestationVersion: null, authorityAttestedAt: null, authorityAttestedByUserId: null, authorityAttestedIdentityVersion: null }, where: { id: silent.homeId },
@@ -164,7 +152,7 @@ describe("rejecting a home", () => {
     const [avery, nora] = [await admin(tx), await seller(tx)];
     const { addressPaper, homeId, idPaper } = await sentHome(tx, nora, { addressLine1: "1200 Oak Street" });
     await rejectHome(avery, { note: "Yours is from 2019.", propertyId: homeId, reason: "PAPER_OLD", seen: await seen(tx, homeId) });
-    const reason = "The bill or tax statement is too old. Send a recent one. Yours is from 2019.";
+    const reason = "The tax bill or deed is too old. Send a recent one. Yours is from 2019.";
     expect(await papers(tx, [idPaper, addressPaper])).toEqual([
       { rejectionReason: null, reviewedByUserId: null, reviewStatus: "PENDING" }, { rejectionReason: reason, reviewedByUserId: avery, reviewStatus: "REJECTED" },
     ]);
@@ -189,9 +177,9 @@ describe("rejecting a home", () => {
     await rejectHome(avery, { propertyId: homeId, reason: "PAPER_ADDRESS", seen: await seen(tx, homeId) });
     expect(await papers(tx, [idPaper, addressPaper])).toEqual([
       { rejectionReason: null, reviewedByUserId: null, reviewStatus: "PENDING" },
-      { rejectionReason: "The bill or tax statement shows another address.", reviewedByUserId: avery, reviewStatus: "REJECTED" },
+      { rejectionReason: "The tax bill or deed shows another address.", reviewedByUserId: avery, reviewStatus: "REJECTED" },
     ]);
-    expect((await told(tx, nora)).map(({ body }) => body)).toEqual(["The bill or tax statement shows another address."]);
+    expect((await told(tx, nora)).map(({ body }) => body)).toEqual(["The tax bill or deed shows another address."]);
   }));
 
   it("puts a home that was approved by mistake back on the desk, with papers nobody has decided", () => undone(async (tx) => {
@@ -231,7 +219,7 @@ describe("rejecting a home", () => {
     // With another reason it is the same news: the home was verified, and what it was used for waits.
     await rejectHome(avery, { propertyId: homeId, reason: "PAPER_OLD", seen: await seen(tx, homeId) });
     expect(await told(tx, nora)).toMatchObject([{
-      body: "The bill or tax statement is too old. Send a recent one. Invites and chats for this home are on hold until it is verified again.", title: expect.stringContaining("is no longer verified"),
+      body: "The tax bill or deed is too old. Send a recent one. Invites and chats for this home are on hold until it is verified again.", title: expect.stringContaining("is no longer verified"),
     }]);
   }));
 
@@ -256,7 +244,7 @@ describe("rejecting a home", () => {
     const propertyId = await home(tx, nora);
     // There is nothing to look at once more.
     expect(await refusal(tx, async () => rejectHome(avery, { propertyId, reason: "MISTAKE", seen: await seen(tx, propertyId) }))).toMatchObject({
-      code: "CONFLICT", message: "One of the two papers is missing, so there is nothing to look at again. Choose another reason.",
+      code: "CONFLICT", message: "There are no papers to look at again. Choose another reason.",
     });
     await rejectHome(avery, { propertyId, reason: "NEW_OWNER", seen: await seen(tx, propertyId) });
     expect(await ready(tx, propertyId)).toBe(false);

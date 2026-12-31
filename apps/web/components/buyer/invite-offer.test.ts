@@ -9,17 +9,17 @@ const draft = { ...home, ready: false, status: { kind: "NEEDS_PROOF" } } as Page
 const deal = (state: PageDeal["state"], homeId = "oak"): PageDeal => ({ conversationId: "c", homeId, homeName: homeId, state });
 const waiting = deal({ kind: "waiting", replyBy: "2026-12-26T18:00:00Z" });
 const declined = deal({ at: "2026-12-12T20:00:00Z", kind: "ended", reason: "DECLINED" });
-const page = (facts: Partial<BuyerPage> = {}) => ({ deals: [], invitesFrom: null, listed: true, ...facts });
+const page = (facts: Partial<BuyerPage> = {}) => ({ deals: [], listed: true, noneLeft: null, ...facts });
 const kindOf = (facts: Partial<BuyerPage>, chosen: PageHome | null = home) => inviteOffer(page(facts), chosen).kind;
 
 describe("inviteOffer", () => {
   it("offers one thing: what is open comes first, then what stands in the way, then the invite", () => {
-    const later = "2026-12-25T18:00:00Z";
+    const later = { days: 1, left: 0, most: 25, nextAt: "2026-12-25T18:00:00Z" };
     expect(kindOf({}, null)).toBe("add-home");
-    expect(kindOf({ deals: [waiting], invitesFrom: later, listed: false }, draft)).toBe("open");
-    expect(kindOf({ invitesFrom: later, listed: false }, draft)).toBe("away");
-    expect(kindOf({ invitesFrom: later }, draft)).toBe("not-ready");
-    expect(kindOf({ invitesFrom: later })).toBe("none-left");
+    expect(kindOf({ deals: [waiting], noneLeft: later, listed: false }, draft)).toBe("open");
+    expect(kindOf({ noneLeft: later, listed: false }, draft)).toBe("away");
+    expect(kindOf({ noneLeft: later }, draft)).toBe("not-ready");
+    expect(kindOf({ noneLeft: later })).toBe("none-left");
     expect(kindOf({})).toBe("invite");
   });
 
@@ -73,14 +73,14 @@ describe("the words about it", () => {
   });
 
   it("say what a home still needs, with nothing to press while there is only waiting", () => {
-    expect(notReadyText({ kind: "NEEDS_DETAILS" }, "Maya")).toEqual({ action: "Add the address", text: "Add the address first. Once we've checked that this home is yours to sell, you can invite Maya." });
-    expect(notReadyText({ kind: "NEEDS_PROOF" }, "Maya").text).toBe("Confirm that you own this home. Once we've checked your papers, you can invite Maya.");
+    expect(notReadyText({ kind: "NEEDS_DETAILS" }, "Maya")).toEqual({ action: "Add the address", text: "Add the address first. Once this home is verified, you can invite Maya." });
+    expect(notReadyText({ kind: "NEEDS_PROOF" }, "Maya").text).toBe("Verify this home first. Then you can invite Maya.");
     expect(notReadyText({ kind: "IN_REVIEW", since: "2026-12-12T20:00:00Z" }, "them")).toEqual({ action: null, text: "We're checking the papers for this home. You can invite them as soon as that is done." });
     expect(notReadyText(null, "Maya").action).toBeNull();
   });
 
   it("lead to where that is done, and back from there", () => {
-    expect(makeReady("oak", { kind: "NEEDS_PROOF" }, "/buyers/maya?home=oak")).toEqual({ href: "/seller/properties/oak/edit?next=%2Fbuyers%2Fmaya%3Fhome%3Doak#ownership", label: "Confirm you own it" });
+    expect(makeReady("oak", { kind: "NEEDS_PROOF" }, "/buyers/maya?home=oak")).toEqual({ href: "/seller/properties/oak/edit?next=%2Fbuyers%2Fmaya%3Fhome%3Doak#ownership", label: "Verify this home" });
     expect([makeReady("oak", { kind: "IN_REVIEW", since: "2026-12-12T20:00:00Z" }, "/saved"), makeReady("oak", null, "/saved")]).toEqual([null, null]);
   });
 

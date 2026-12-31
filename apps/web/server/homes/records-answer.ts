@@ -53,6 +53,34 @@ export function isNamed(owner: string, name: string) {
   return here!.length > 1 && here!.every((word) => there!.includes(word));
 }
 
+/** Words that say how somebody owns, not who they are. */
+const ABOUT_OWNING = new Set("and as co etal et al family jr living of revocable sr the tr trs trust trustee trustees ii iii iv".split(" "));
+/** Somebody who carries the name of a company need not be the one who decides for it. */
+const COMPANY = /\b(assn|association|bank|church|city|co|company|corp|corporation|county|district|foundation|fund|group|holdings|homes|inc|investments|llc|llp|lp|ltd|partners|partnership|properties|realty|state|university|ventures)\b/;
+const wordsOf = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\p{N}]+/u).filter((word) => word && !ABOUT_OWNING.has(word));
+
+/** "JR", "III": which one of a family. */
+const generationOf = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter((word) => ["jr", "sr", "ii", "iii", "iv"].includes(word)).join();
+
+/**
+ * Whether the county's owner is the person on this ID, surely enough that nobody has to look: the first and the last name both
+ * stand in one of the owners, and no other name speaks against it ("GARCIA JOSE M" is not Jose Luis Garcia). Spouses can share a
+ * last name: "RIVERA JOSE & MAYA". A father and a son can share all of it and the address too, so "SR" on only one of the two is
+ * a doubt. Everything else, every company too, is for a person to see.
+ */
+export function isOwnerOnRecord(owner: string, nameOnId: string) {
+  const id = wordsOf(nameOnId);
+  const [first, last] = [id[0], id.at(-1)];
+  if (!first || !last || first === last || first.length < 2 || last.length < 2 || COMPANY.test(owner.toLowerCase())) return false;
+  const people = owner.split(/&|;|\band\b/i).map((text) => ({ generation: generationOf(text), words: wordsOf(text) })).filter(({ words }) => words.length);
+  return people.some(({ generation, words }, index) => {
+    const shared = words.length === 1 && index > 0 && people[0]!.words.includes(last) ? [...words, last] : words;
+    if (!shared.includes(first) || !shared.includes(last) || generation !== generationOf(nameOnId)) return false;
+    const [others, mine] = [shared.filter((word) => !id.includes(word)), id.filter((word) => !shared.includes(word))];
+    return !others.length || !mine.length || others.every((word) => mine.some((one) => one.startsWith(word) || word.startsWith(one)));
+  });
+}
+
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
 const part = (fields: Fields, name: string): Fields => (isFields(fields[name]) ? fields[name] : {});

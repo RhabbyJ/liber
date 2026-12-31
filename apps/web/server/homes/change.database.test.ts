@@ -9,7 +9,7 @@ import { openDeal, seen, sentLetter } from "../loi/letters.test-helper";
 import { as, buyer, form, home, invite, refusal, seller, sessionUser, undone, waitingDeal, write } from "../test/database";
 import { jobs as cleaning } from "../uploads/jobs";
 import { startUpload } from "../uploads/start";
-import { arrive, fakeStorage, filesOf } from "../uploads/storage.test-helper";
+import { arrive, fakeStorage, filesOf, smallPdf } from "../uploads/storage.test-helper";
 import { finishUpload } from "../uploads/finish";
 import { homePapers, homeState, rejectHome } from "../verification/homes";
 import { archiveHome, changeAddress, deleteHome, returnHome, saveDescription, saveDetails, savePrice } from "./actions";
@@ -321,7 +321,7 @@ describe("another address", () => {
     await photo(tx, homeId, "p1");
     const paper = await homePaper(tx, { homeId, sellerId }, "GOVERNMENT_ID");
     const user = (await sessionUser(tx, sellerId))!;
-    const bytes = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\nstartxref\n9\n%%EOF");
+    const bytes = await smallPdf();
     const bill = { id: randomUUID(), name: "bill.pdf", purpose: { evidence: "PROPERTY_ADDRESS_PROOF", homeId, kind: "OWNERSHIP", version: 1 }, size: bytes.length, type: "application/pdf" } as const;
     const open = await startUpload(user, bill);
 
@@ -406,7 +406,7 @@ describe("archiving", () => {
     expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have this home on your list already." });
     await tx.sellerProperty.update({ data: { archivedAt: new Date() }, where: { id: twin } });
     await tx.sellerProperty.createMany({ data: Array.from({ length: 50 }, () => ({ ownerUserId: sellerId, propertyType: "HOME" as const })) });
-    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have 50 homes on LiberDoor, the most there can be. Archive one first." });
+    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You can have 50 homes on LiberDoor. Archive one first." });
     expect((await rowOf(tx, homeId)).archivedAt).not.toBeNull();
   }));
 

@@ -233,6 +233,21 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
     await page.at("/login?next=%2Faccount");
   });
 
+  await step("whoever closes their account is out everywhere, and hears why at the door", async () => {
+    const [page, other] = await Promise.all([open(rosa, "/account", { width: 375 }), open(rosa, "/buyer/profile")]);
+    await page.click("Close account");
+    await page.see("Close your account?");
+    await page.click("Close my account");
+    await page.see("Your account is closed.");
+    await other.go("/account");
+    await other.at(/^\/login\?/);
+    await other.go("/login");
+    await logIn(other, rosa.email);
+    await other.see("You closed this account.");
+    const { rows: [profile] } = await db.query(`SELECT "User".status, profile."publishedAt" IS NOT NULL AND "User".status = 'ACTIVE' AS found FROM public."User" JOIN public."BuyerProfile" profile ON profile."userId" = "User".id WHERE "User".id = $1`, [rosa.id]);
+    assert.deepEqual(profile, { found: false, status: "SUSPENDED" });
+  });
+
   await step("other sites: no login, no logout, no way out of LiberDoor", async () => {
     const plain = await formOn("/login", { email: maya.email, password: PASSWORD });
     const session = ({ headers }) => headers.getSetCookie().some((cookie) => /^sb-.*auth-token/.test(cookie));
@@ -246,7 +261,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
   });
 
   await step("every page for guests says what it is", async () => {
-    const heads = await Promise.all(["/how-it-works", "/login", "/signup", "/forgot-password"].map(async (page) => {
+    const heads = await Promise.all(["/how-it-works", "/login", "/signup", "/forgot-password", "/terms", "/privacy"].map(async (page) => {
       const { text } = await request(null, page);
       assert(text.match(/<link rel="canonical" href="([^"]+)"/)?.[1].endsWith(page), `${page} names no address of its own.`);
       return [text.match(/<title>(.+?) · LiberDoor<\/title>/)?.[1], text.match(/<meta name="description" content="([^"]+)"/)?.[1]];

@@ -138,7 +138,7 @@ describe("sending an invite", () => {
 describe("25 invites in 24 hours", () => {
   it("counts every invite, also a withdrawn one, and says when the next is possible", () => undone(async (tx) => {
     const { homeId, profileId, sellerId } = await pair(tx);
-    expect(await invitesLeft(sellerId)).toEqual({ left: 25, nextAt: null });
+    expect(await invitesLeft(sellerId)).toEqual({ days: 1, left: 25, most: 25, nextAt: null });
     await sendMany(tx, { count: 24, homeId, hoursAgo: 20, profileId, sellerId });
     expect(await invitesLeft(sellerId)).toMatchObject({ left: 1, nextAt: null });
 

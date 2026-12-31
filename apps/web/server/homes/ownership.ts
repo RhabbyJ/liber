@@ -2,13 +2,16 @@ import { prisma, type Prisma } from "@liber/db";
 import { randomUUID } from "node:crypto";
 import type { SessionUser } from "../authz";
 import { inTransaction, type Tx } from "../core/db";
+import { reportError } from "../core/report";
 import { conflict, invalid, notFound } from "../core/errors";
+import { checkedId } from "../identity/checked";
+import { hasStripe } from "../payments/stripe";
 import { testingMode } from "../testing-mode";
 import { addDocument, removePapers } from "../uploads/documents";
 import { refuseWhenConfirmed } from "../uploads/result";
 import { storagePathOf } from "../uploads/session";
 import { copyFile } from "../uploads/storage";
-import { requireConfidentialDocumentAccess } from "../verification/document-access";
+import { fillOwner, verifyByRecords } from "../verification/by-records";
 import { homePapers, type HomePapers } from "../verification/homes";
 import { approveTestHome } from "../verification/test-homes";
 import { homeName } from "./facts";
@@ -19,26 +22,53 @@ type Target = { homeId: string; version: number };
 /** Which words the seller agreed to. Change it together with them (components/homes/ownership.tsx). */
 const STATEMENT = "2026-12: I own this home, or I may sell it for its owner";
 
-/** The papers that still have to be sent: the ones that are missing, and the ones that were refused. */
-export function papersToSend({ address, photoId }: HomePapers) {
+/** The papers that still have to be sent: the ones that are missing, and the ones that were refused. An ID that Stripe has checked needs no photo. */
+export function papersToSend({ address, photoId }: HomePapers, isIdChecked: boolean) {
   const needed = (paper: { reviewStatus: string } | null) => !paper || paper.reviewStatus === "REJECTED";
-  return { address: needed(address), photoId: needed(photoId) };
+  return { address: needed(address), photoId: !isIdChecked && needed(photoId) };
 }
 
-/** Asks for the check: the address, both papers and the seller's word are enough. Everything that is missing is said at once. */
-export async function sendForReview(user: SessionUser, { homeId, statement, version }: Target & { statement?: "yes" }) {
+const NO_WORD = "Confirm that you own this home or may sell it.";
+const NO_ADDRESS = "Add the address first. It has to be on the paper.";
+
+/**
+ * The way without papers: the seller's word, their checked ID and what the county has on file. `ID`: theirs is not checked yet, and
+ * as soon as it is this goes on by itself. `PAPER`: that does not settle it, so an admin has to see a paper.
+ */
+export async function verifyOwnHome(user: SessionUser, { homeId, statement, version }: Target & { statement?: "yes" }): Promise<"ID" | "PAPER" | "VERIFIED"> {
   requireSellerWrites(user);
+  if (!hasStripe()) throw notFound();
   await inTransaction(async (tx) => {
     const home = await lockHome(tx, user.id, homeId, version);
+    if (home.ownershipVerificationStatus === "APPROVED") return; // pressed twice
+    if (!home.addressFingerprint) throw invalid(NO_ADDRESS);
+    if (!statement) throw invalid(NO_WORD, { statement: NO_WORD });
+    await tx.sellerProperty.update({ data: wordOf(user, version), select: { id: true }, where: { id: homeId } });
+  });
+  if (!await checkedId(prisma, user.id)) return "ID";
+  if (await verifyByRecords(homeId)) return "VERIFIED";
+  return (await findHome(prisma, user.id, homeId, version)).ownershipVerificationStatus === "APPROVED" ? "VERIFIED" : "PAPER";
+}
+
+/** Asks for the check: the address, the papers and the seller's word are enough. Everything that is missing is said at once. True when it is verified already. */
+export async function sendForReview(user: SessionUser, { homeId, statement, version }: Target & { statement?: "yes" }) {
+  requireSellerWrites(user);
+  const isIdChecked = await checkedId(prisma, user.id) !== null;
+  const sent = await inTransaction(async (tx) => {
+    const home = await lockHome(tx, user.id, homeId, version);
     refuseWhenConfirmed(home);
-    if (home.ownershipVerificationStatus === "PENDING") return; // sent twice
-    const { address, photoId } = papersToSend(await homePapers(tx, home));
-    const missing = !home.addressFingerprint ? "Add the address first. It has to be on the bill."
-      : address && photoId ? "Add both papers first." : photoId ? "Add your photo ID first." : address ? "Add a bill or tax statement first." : "";
-    const word = statement ? "" : "Confirm that you own this home or may sell it.";
+    if (home.ownershipVerificationStatus === "PENDING") return null; // sent twice
+    const { address, photoId } = papersToSend(await homePapers(tx, home), isIdChecked);
+    const missing = !home.addressFingerprint ? NO_ADDRESS
+      : address && photoId ? "Add both papers first." : photoId ? "Add your photo ID first." : address ? "Add a tax bill or deed first." : "";
+    const word = statement ? "" : NO_WORD;
     if (missing || word) throw invalid(missing || word, word ? { statement: word } : undefined);
     await tx.sellerProperty.update({ data: { ...wordOf(user, version), ownershipVerificationStatus: "PENDING" }, select: { id: true }, where: { id: homeId } });
+    return home;
   });
+  if (!sent) return false;
+  await fillOwner(sent).catch((error: unknown) => reportError("The owner on record could not be saved.", error)); // for whoever looks at the papers
+  return verifyByRecords(homeId);
 }
 
 const wordOf = (user: SessionUser, version: number) =>
@@ -72,7 +102,6 @@ export async function knownPhotoId(sellerId: string, { homeId, version }: Target
 /** Sends that ID for this home too. It becomes a paper of its own: every home is checked by itself. */
 export async function reusePhotoId(user: SessionUser, target: Target) {
   requireSellerWrites(user);
-  requireConfidentialDocumentAccess();
   refuseWhenConfirmed(await findHome(prisma, user.id, target.homeId, target.version));
   const known = await knownPhotoId(user.id, target);
   if (!known || !await copyPhotoId(user, target, known.paper)) throw notFound("Your other ID is no longer there. Upload it again.");
@@ -88,7 +117,7 @@ export async function keepPhotoId(user: SessionUser, target: Target, paperId: st
   }
 }
 
-async function copyPhotoId(user: SessionUser, { homeId, version }: Target, { fileSha256, fileSizeBytes, mimeType, originalFilename, storageBucket, storagePath: from }: Prisma.VerificationDocumentGetPayload<object>) {
+async function copyPhotoId(user: SessionUser, { homeId, version }: Target, { fileSha256, fileSizeBytes, isRendered, mimeType, originalFilename, storageBucket, storagePath: from }: Prisma.VerificationDocumentGetPayload<object>) {
   const id = randomUUID();
   // An upload like any other, so a copy that never counts is cleaned away (jobs.ts).
   const upload = await prisma.uploadSession.create({
@@ -98,7 +127,7 @@ async function copyPhotoId(user: SessionUser, { homeId, version }: Target, { fil
     },
   });
   if (!await copyFile(storageBucket, from, upload.storagePath)) return false;
-  await addDocument(upload, { fileSha256, fileSizeBytes, mimeType });
+  await addDocument(upload, { fileSha256, fileSizeBytes, isRendered, mimeType });
   return true;
 }
 

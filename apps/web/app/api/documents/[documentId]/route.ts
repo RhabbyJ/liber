@@ -8,7 +8,7 @@ import { limit } from "../../../../server/core/limit";
 import { route } from "../../../../server/core/route";
 import { homeName } from "../../../../server/homes/facts";
 import { createSupabaseAdminClient } from "../../../../server/supabase";
-import { requireConfidentialDocumentAccess } from "../../../../server/verification/document-access";
+import { renderStored } from "../../../../server/uploads/render-stored";
 
 /** On a slow line 20 MB take minutes. */
 export const maxDuration = 300;
@@ -22,10 +22,9 @@ const SHOWN: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": 
  */
 export const GET = route({ limit: { max: 60, name: "document-read", per: 60 }, name: "GET /api/documents/[documentId]", params: z.object({ documentId: rowId }) },
   async ({ params: { documentId }, user }) => {
-    requireConfidentialDocumentAccess();
     const document = await prisma.verificationDocument.findUnique({
       select: {
-        documentType: true, mimeType: true, property: { select: { addressLine1: true, addressLine2: true, city: true, propertyType: true } }, reviewStatus: true, storageBucket: true,
+        documentType: true, id: true, isRendered: true, mimeType: true, property: { select: { addressLine1: true, addressLine2: true, city: true, propertyType: true } }, reviewStatus: true, storageBucket: true,
         storagePath: true, userId: true,
       },
       where: { id: documentId },
@@ -36,6 +35,7 @@ export const GET = route({ limit: { max: 60, name: "document-read", per: 60 }, n
     // Each one can be 20 MB, and staff read more of them in a day than any owner.
     if (mine) await limit({ max: 200, name: "document-read-day", per: 86_400 }, user.id);
 
+    const mimeType = document.isRendered ? document.mimeType : await renderStored(document);
     const storage = createSupabaseAdminClient({ streams: true })?.storage.from(document.storageBucket);
     if (!storage) throw unavailable();
     if (!mine) {
@@ -47,13 +47,13 @@ export const GET = route({ limit: { max: 60, name: "document-read", per: 60 }, n
       const { status, statusCode } = (error ?? {}) as { status?: number; statusCode?: string };
       throw status === 404 || statusCode === "404" ? notFound("This file is no longer stored.") : unavailable(error);
     }
-    const ending = SHOWN[document.mimeType ?? ""];
+    const ending = SHOWN[mimeType ?? ""];
     const name = `${document.documentType.toLowerCase().replaceAll("_", "-")}.${ending ?? "bin"}`;
     return new Response(data, {
       headers: {
         "Cache-Control": "private, no-store",
         "Content-Disposition": `${ending ? "inline" : "attachment"}; filename="${name}"`,
-        "Content-Type": ending ? document.mimeType! : "application/octet-stream",
+        "Content-Type": ending ? mimeType! : "application/octet-stream",
         "Cross-Origin-Resource-Policy": "same-origin",
         "X-Content-Type-Options": "nosniff",
       },

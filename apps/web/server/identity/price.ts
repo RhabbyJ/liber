@@ -1,5 +1,5 @@
 import { exactMoney } from "../../lib/format";
-import { hasStripe } from "./stripe";
+import { hasStripe } from "../payments/stripe";
 
 const USUAL = 1_900;
 

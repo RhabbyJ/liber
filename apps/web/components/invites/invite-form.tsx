@@ -1,16 +1,18 @@
 "use client";
 
-import { INVITE_HOURS, INVITES_PER_DAY, inviteText, OPENINGS } from "@liber/validators";
+import { INVITE_HOURS, inviteText, OPENINGS } from "@liber/validators";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ActionResult } from "../../lib/action-result";
 import { endTime } from "../../lib/format";
+import { noneLeftText } from "../../lib/invite-next";
 import { firstName } from "../../lib/person";
 import { homeHref } from "../../lib/property-steps";
 import { inviteBuyer, readNewInvite } from "../../server/invites/actions";
 import type { HomeChoice, NewInvite } from "../../server/invites/compose";
 import { rememberHome } from "../buyer/last-home";
+import { PlansLink } from "../plans/plans-link";
 import { call } from "../ui/call";
 import { Alert } from "../ui/feedback";
 import { ActionForm, Refusal, useFormPending } from "../ui/form";
@@ -35,7 +37,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
   // Once it is sent, the page stays as it was until it is gone. Otherwise the next home would move up, ready for a second press.
   const [sent, setSent] = useState<NewInvite | null>(null);
   const [again, setAgain] = useState<{ now: NewInvite; was: NewInvite } | null>(null);
-  const { buyer, homes, limit, seller } = sent ?? (again?.was === invite ? again.now : invite);
+  const { buyer, homes, idCheck, idVerified, limit, seller } = sent ?? (again?.was === invite ? again.now : invite);
   // The address knows best: on the way back the page can be one that began with another home.
   const asked = useSearchParams().get("home");
   const [{ chosen: chosenId, missing }, setHome] = useState(() => firstHome(invite, asked));
@@ -46,11 +48,13 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
   const name = firstName(buyer.person);
   // Null when it was offered from another window in the meantime: the next one is for the person to choose, not for the page.
   const chosen = homes.find(({ free, home }) => free && home.id === chosenId) ?? null;
-  const preview = chosen ? { home: chosen.home, lines: chosen.lines, message: inviteText({ ...draft, name }), seller } : null;
+  const preview = chosen ? { home: chosen.home, idVerified, lines: chosen.lines, message: inviteText({ ...draft, name }), seller } : null;
   const until = useNoneLeft(limit);
   const line = until ? `None left until ${endTime(until)}` : !chosen ? "Choose a home first."
-    : limit.left < INVITES_PER_DAY ? `${limit.left || 1} of ${INVITES_PER_DAY} invites left in 24 hours` : "";
+    : idCheck ? `Verify your ID before your first invite${idCheck.price ? `, for ${idCheck.price}` : ""}. What you wrote stays here.`
+    : limit.left < limit.most ? `${limit.left || 1} of ${limit.most} invites left in ${limit.days === 1 ? "24 hours" : `${limit.days} days`}` : "";
   const ready = Boolean(chosen && !until);
+  const verify = idCheck && ready ? verifyHref(buyer.id, chosenId) : null;
 
   // The buyer's page that comes after the form may stand on another home. Sent or not, it goes on with the one chosen here.
   useEffect(() => () => {
@@ -102,7 +106,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
       onSuccess={({ link }) => goOn(link!.href)}
       refused={(refusal) => <Refusing buyerId={buyer.id} home={homes.find(({ home }) => home.id === chosenId)} onRefused={readAgain} refusal={refusal} />}
     >
-      {until ? <Alert tone="wait">You&apos;ve sent {INVITES_PER_DAY} invites in the last 24 hours. The next one is possible on {endTime(until)}.</Alert> : null}
+      {until ? <Alert action={limit.days > 1 ? <PlansLink /> : null} tone="wait">{noneLeftText(limit)}</Alert> : null}
       <div className="split">
         <div className="stack loose">
           <HomeChoices buyerId={buyer.id} chosen={chosen?.home.id ?? null} homes={homes} missing={missing} name={name} onChoose={choose} />
@@ -118,7 +122,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
           ) : null}
           <div className={styles.send}>
             {line ? <p className="meta" id={railLine}>{line}</p> : null}
-            <Send lineId={line ? railLine : undefined} ready={ready} sent={Boolean(sent)} />
+            <Send lineId={line ? railLine : undefined} ready={ready} sent={Boolean(sent)} verify={verify} />
           </div>
           <p className={`meta ${styles.hours}`}>{name} has {INVITE_HOURS} hours to reply.</p>
           <p className="fine">{MANUAL_ONLY}</p>
@@ -127,7 +131,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
       <div className={`action-bar ${styles.bar}`}>
         {line ? <p className="meta" id={barLine}>{line}</p> : null}
         {preview ? <button aria-haspopup="dialog" className="button secondary" onClick={() => setLooking(true)} type="button">Preview</button> : null}
-        <Send lineId={line ? barLine : undefined} ready={ready} sent={Boolean(sent)} />
+        <Send lineId={line ? barLine : undefined} ready={ready} sent={Boolean(sent)} verify={verify} />
       </div>
       {preview ? <PreviewDialog {...preview} name={name} onClose={() => setLooking(false)} open={looking} /> : null}
     </ActionForm>
@@ -140,8 +144,13 @@ function useNoneLeft({ nextAt }: NewInvite["limit"]) {
   return nextAt && new Date(nextAt) > now ? nextAt : null;
 }
 
-function Send({ lineId, ready, sent }: { lineId?: string; ready: boolean; sent: boolean }) {
+const verifyHref = (buyerId: string, homeId: string | null | undefined) => `/account/identity?next=${encodeURIComponent(`/seller/invite/${buyerId}${homeId ? `?home=${homeId}` : ""}`)}`;
+
+/** `verify`: where to go instead, for whoever has to show their ID first. The draft is kept until they are back. */
+function Send({ lineId, ready, sent, verify }: { lineId?: string; ready: boolean; sent: boolean; verify: string | null }) {
   const busy = useFormPending() || sent;
+  // A whole new page: from an overlay the check would open behind the form.
+  if (verify) return <a aria-describedby={lineId} className="button block" href={verify}>Verify my ID</a>;
   return (
     <button aria-describedby={lineId} aria-disabled={busy || undefined} className="button block" data-busy={busy ? "" : undefined} disabled={!ready || sent} type="submit">Send invite</button>
   );
@@ -160,7 +169,7 @@ function Refusing({ buyerId, home, onRefused, refusal }: { buyerId: string; home
   // Both are said where they belong: beside the button, and under the message.
   if (refusal.code === "NONE_LEFT" || aboutWords) return null;
   const [href, words] = refusal.code === "HOME_NOT_READY" && home ? [homeHref(home.home.id, "ownership"), "See this home"]
-    : refusal.code === "ID_CHECK" ? [`/account/identity?next=${encodeURIComponent(`/seller/invite/${buyerId}${home ? `?home=${home.home.id}` : ""}`)}`, "Verify my ID"]
+    : refusal.code === "ID_CHECK" ? [verifyHref(buyerId, home?.home.id), "Verify my ID"]
     : refusal.code === "DUPLICATE" && home?.before && home.before.state.kind !== "ended" ? [`/messages/${home.before.conversationId}`, "Open chat"] : [];
   return <div ref={ref}><Refusal action={href ? <Link className="link" href={href}>{words}</Link> : null} refusal={refusal} /></div>;
 }

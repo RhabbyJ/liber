@@ -80,7 +80,7 @@ describe("telling somebody something", () => {
     const admin = await person(tx, ["ADMIN"]);
     const { adminWork } = await live(admin);
     const pending = await person(tx, ["SELLER"]);
-    await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: pending }, update: { status: "PENDING" }, where: { userId: pending } });
+    await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId: pending }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId: pending } });
     expect((await live(admin)).adminWork).toBe(adminWork + 1);
     expect((await live(pending)).adminWork).toBe(0);
   }));

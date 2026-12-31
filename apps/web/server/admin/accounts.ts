@@ -1,11 +1,13 @@
 import { prisma, Prisma } from "@liber/db";
 import { isOurMistake, PROFILE_HIDINGS, reasonText, SELLER_HOLDS, SELLER_REJECTIONS, SUSPENSIONS } from "@liber/validators";
 import { profileWords } from "../../lib/admin-profile";
+import { CLOSED } from "../account/door";
 import { audit } from "../audit";
 import { buyerFacts, buyerSelect } from "../buyers/facts";
 import { inTransaction, type Tx } from "../core/db";
 import { conflict, invalid, notFound } from "../core/errors";
 import { endDeals, findDeals, unfinishedDeals } from "../deals/deals";
+import { compareAgain } from "../identity/check";
 import { notify, queueMail } from "../notify/notify";
 import { personSelect } from "../people";
 import { testingMode } from "../testing-mode";
@@ -53,25 +55,44 @@ export async function suspendPersonIn(tx: Tx, actorId: string, { note, reason, u
   await lockAdmins(tx, actorId);
   const person = await lockPerson(tx, userId);
   const words = reasonText(SUSPENSIONS, reason, note);
-  if (person.status === "SUSPENDED") {
+  // Whoever has closed the account themselves can still be suspended: otherwise leaving would be the way around it.
+  if (person.status === "SUSPENDED" && person.suspendedReason !== CLOSED) {
     if (person.suspendedBy?.id === actorId && person.suspendedReason === words) return { ended: countDeals([]), name: person.name };
     throw decidedAlready("suspended this account", person.suspendedBy, actorId);
   }
+  const { at, ended } = await shut(tx, person, actorId, words);
+  await queueMail(tx, { eventKey: `ACCOUNT_SUSPENDED:${at}`, href: "/login", kind: "ACCOUNT_SUSPENDED", subjectId: at, userId });
+  await audit(tx, { action: "person.suspended", actorId, details: { ...ended, reason: words }, target: { id: userId, type: "user" } });
+  return { ended, name: person.name };
+}
+
+/** By an admin, or by its owner. */
+async function shut(tx: Tx, { buyerProfile, id: userId }: { buyerProfile: { id: string } | null; id: string }, actorId: string, words: string) {
   const now = new Date();
   await tx.user.update({
     data: { status: "SUSPENDED", suspendedAt: now, suspendedByUserId: actorId, suspendedReason: words }, select: { id: true }, where: { id: userId },
   });
   const inviteIds = [
-    ...await unfinishedDeals(tx, { sellerId: userId }), ...person.buyerProfile ? await unfinishedDeals(tx, { buyerProfileId: person.buyerProfile.id }) : [],
+    ...await unfinishedDeals(tx, { sellerId: userId }), ...buyerProfile ? await unfinishedDeals(tx, { buyerProfileId: buyerProfile.id }) : [],
   ];
   const deals = await findDeals(tx, inviteIds);
   const endedIds = await endDeals(tx, { actorId, inviteIds, reason: "ADMIN" });
   const ended = countDeals(deals.filter(({ inviteId }) => endedIds.includes(inviteId)));
   await tx.$executeRaw`DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid`;
   await queueSignIn(tx, userId, "BAN_USER");
-  await queueMail(tx, { eventKey: `ACCOUNT_SUSPENDED:${now.toISOString()}`, href: "/login", kind: "ACCOUNT_SUSPENDED", subjectId: now.toISOString(), userId });
-  await audit(tx, { action: "person.suspended", actorId, details: { ...ended, reason: words }, target: { id: userId, type: "user" } });
-  return { ended, name: person.name };
+  return { at: now.toISOString(), ended };
+}
+
+/** Somebody leaves. Like a suspension, only that they wanted it, so an admin can bring the account back when they ask. */
+export async function closeAccount(userId: string) {
+  return inTransaction(async (tx) => {
+    const person = await lockPerson(tx, userId);
+    if (person.status === "SUSPENDED") return;
+    if (person.roles.includes("ADMIN") && !testingMode()) throw conflict("You're an admin. Ask another admin to take that role first.");
+    const { at, ended } = await shut(tx, person, userId, CLOSED);
+    await queueMail(tx, { eventKey: `ACCOUNT_CLOSED:${at}`, href: "/login", kind: "ACCOUNT_CLOSED", subjectId: at, userId });
+    await audit(tx, { action: "person.closed", actorId: userId, details: ended, target: { id: userId, type: "user" } });
+  });
 }
 
 export const suspendPerson = (actorId: string, input: Reason & { userId: string }) => inTransaction((tx) => suspendPersonIn(tx, actorId, input));
@@ -98,16 +119,17 @@ export async function restorePerson(actorId: string, { seen, userId }: { seen: s
  * seen the papers. `seen` is the name that was there.
  */
 export async function renamePerson(actorId: string, { name, seen, userId }: { name: string; seen: string; userId: string }) {
-  return inTransaction(async (tx) => {
+  await inTransaction(async (tx) => {
     const person = await lockPerson(tx, userId);
     if (await isForOthers(actorId, userId, tx)) throw ownCase();
-    if (person.ownName === name) return { name };
+    if (person.ownName === name) return;
     if ((person.ownName ?? "") !== seen) throw changedMeanwhile();
     await tx.user.update({ data: { name }, select: { id: true }, where: { id: userId } });
     await audit(tx, { action: "person.renamed", actorId, details: { from: person.name, to: name }, target: { id: userId, type: "user" } });
     await notify(tx, "NAME_CHANGED", userId, { decision: new Date().toISOString(), name });
-    return { name };
   });
+  await compareAgain(userId);
+  return { name };
 }
 
 /** Also for somebody who has the role from testing mode: from then on it is theirs because an admin wants it (`kept`). */

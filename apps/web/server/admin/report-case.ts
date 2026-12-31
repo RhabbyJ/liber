@@ -3,6 +3,7 @@ import { uuid } from "@liber/validators";
 import { profileChanges, profileWords, type ProfileChange } from "../../lib/admin-profile";
 import type { DealCount } from "../../lib/admin-text";
 import type { BuyerFacts } from "../../lib/buyer-facts";
+import { CLOSED } from "../account/door";
 import { buyerFacts, buyerSelect } from "../buyers/facts";
 import { dealNames, findDeals, unfinishedDeals } from "../deals/deals";
 import { personSelect } from "../people";
@@ -50,7 +51,7 @@ export type ReportCase = {
   /** It is the admin who asks that reported it, and there is another one to decide it. */
   mine: boolean;
   page: BuyerPage | null;
-  reported: AccountPerson & { side: Side; since: string; suspended: boolean; suspendedBefore: boolean };
+  reported: AccountPerson & { side: Side; since: string; /** By themselves. An admin can still suspend them. */ closed: boolean; suspended: boolean; suspendedBefore: boolean };
   reporter: AccountPerson & { side: Side };
   seen: string;
   /** What shows again when it is dismissed. */
@@ -77,7 +78,7 @@ export async function reportCase(id: string, adminId: string): Promise<ReportCas
       buyerProfile: { select: { ...buyerSelect, hiddenAt: true } }, buyerProfileId: true, category: true, conversation: { select: { inviteId: true } }, createdAt: true,
       details: true, evidenceBodySnapshot: true, evidenceContext: true,
       message: { select: { createdAt: true, id: true, moderationStatus: true } }, reportedUserId: true, reporter: { select: personSelect }, resolution: true, reviewedAt: true,
-      reportedUser: { select: { ...personSelect, buyerProfile: { select: { id: true } }, createdAt: true, status: true } }, reviewedBy: { select: personSelect }, status: true,
+      reportedUser: { select: { ...personSelect, buyerProfile: { select: { id: true } }, createdAt: true, status: true, suspendedReason: true } }, reviewedBy: { select: personSelect }, status: true,
     },
     where: { id },
   });
@@ -131,7 +132,7 @@ export async function reportCase(id: string, adminId: string): Promise<ReportCas
       changes: profileChanges(row.evidenceContext, profileWords(facts)) ?? [], facts, unfinished: countDeals(deals.filter(({ inviteId }) => held.includes(inviteId))),
     },
     reported: {
-      ...accountPerson(person), side: sideOf(person.id), since: person.createdAt.toISOString(), suspended: person.status === "SUSPENDED", suspendedBefore: known.suspendedBefore,
+      ...accountPerson(person), side: sideOf(person.id), since: person.createdAt.toISOString(), closed: person.suspendedReason === CLOSED, suspended: person.status === "SUSPENDED" && person.suspendedReason !== CLOSED, suspendedBefore: known.suspendedBefore,
     },
     reporter: { ...accountPerson(row.reporter), side: sideOf(row.reporter.id) },
     seen,

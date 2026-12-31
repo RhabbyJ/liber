@@ -16,7 +16,7 @@ export type BuyerDocument = (typeof BUYER_DOCUMENTS)[number]["value"];
 /** The two papers behind a home. They are looked at and decided together. */
 export const HOME_DOCUMENTS = [
   { label: "Photo ID", value: "GOVERNMENT_ID" },
-  { label: "Bill or tax statement", value: "PROPERTY_ADDRESS_PROOF" },
+  { label: "Tax bill or deed", value: "PROPERTY_ADDRESS_PROOF" },
 ] as const;
 export type HomeDocument = (typeof HOME_DOCUMENTS)[number]["value"];
 
@@ -28,11 +28,11 @@ const OTHER = { label: "Another reason", value: "OTHER" } as const;
 export const HOME_REJECTIONS = [
   { label: "The name on the photo ID isn't the owner's name on the other paper.", value: "ID_NAME" },
   { about: "GOVERNMENT_ID", label: "The photo ID has expired or can't be read.", value: "ID_INVALID" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement shows another address.", value: "PAPER_ADDRESS" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement doesn't show who owns the home.", value: "PAPER_OWNER" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement is too old. Send a recent one.", value: "PAPER_OLD" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement can't be read. Send a sharper photo or the original PDF.", value: "PAPER_UNREADABLE" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement needs a password. Send one that opens without it.", value: "PAPER_LOCKED" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed shows another address.", value: "PAPER_ADDRESS" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed doesn't show who owns the home.", value: "PAPER_OWNER" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed is too old. Send a recent one.", value: "PAPER_OLD" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed can't be read. Send a sharper photo or the original PDF.", value: "PAPER_UNREADABLE" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed needs a password. Send one that opens without it.", value: "PAPER_LOCKED" },
   { label: "This home is already verified on another account.", value: "ADDRESS_TAKEN" },
   OTHER,
 ] as const satisfies readonly (Reason & { about?: HomeDocument })[];
@@ -45,7 +45,7 @@ export const isOurMistake = (reason: string) => reason === MISTAKE.value;
 export const HOME_REVOCATIONS = [
   { label: "The home has a new owner.", value: "NEW_OWNER" },
   { about: "GOVERNMENT_ID", label: "The photo ID turned out not to be right. Send a new one.", value: "ID_WRONG" },
-  { about: "PROPERTY_ADDRESS_PROOF", label: "The bill or tax statement turned out not to be right. Send a new one.", value: "PAPER_WRONG" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed turned out not to be right. Send a new one.", value: "PAPER_WRONG" },
   MISTAKE,
   OTHER,
 ] as const satisfies readonly (Reason & { about?: HomeDocument })[];

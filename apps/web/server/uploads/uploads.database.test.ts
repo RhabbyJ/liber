@@ -1,5 +1,5 @@
 import type { UploadPurpose } from "@liber/validators";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tx } from "../core/db";
@@ -8,12 +8,12 @@ import { finishUpload } from "./finish";
 import { jobs } from "./jobs";
 import { startUpload } from "./start";
 import { deletePhotos, returnPhotos } from "../homes/photos";
-import { arrive, fakeStorage, filesOf } from "./storage.test-helper";
+import { arrive, fakeStorage, filesOf, smallPdf } from "./storage.test-helper";
 
 vi.mock("./storage", async () => (await import("./storage.test-helper")).fakeStorage);
 afterEach(() => { vi.unstubAllEnvs(); });
 
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\nstartxref\n9\n%%EOF");
+const PDF = await smallPdf();
 const picture = (width = 400) => sharp({ create: { background: "#7a9", channels: 3, height: 300, width } }).jpeg().toBuffer();
 const photoOf = (homeId: string, version = 1): UploadPurpose => ({ homeId, kind: "PHOTO", version });
 const proofOf = (homeId: string): UploadPurpose => ({ evidence: "PROPERTY_ADDRESS_PROOF", homeId, kind: "OWNERSHIP", version: 1 });
@@ -121,9 +121,14 @@ describe("a document", () => {
     const rows = await tx.verificationDocument.findMany({ where: { propertyId: homeId } });
     const row = (id: string) => rows.find((document) => document.id === id);
     expect(row(first.id)).toMatchObject({ mimeType: "application/pdf", originalFilename: "My file.jpg", reviewStatus: "WITHDRAWN" });
-    expect(row(second.id)).toMatchObject({ buyerProfileId: null, documentType: "OWNERSHIP", fileSizeBytes: PDF.length, ownershipEvidenceKind: "PROPERTY_ADDRESS_PROOF", propertyIdentityVersion: 1, reviewStatus: "PENDING", userId: sellerId });
+    expect(row(second.id)).toMatchObject({ buyerProfileId: null, documentType: "OWNERSHIP", isRendered: true, ownershipEvidenceKind: "PROPERTY_ADDRESS_PROOF", propertyIdentityVersion: 1, reviewStatus: "PENDING", userId: sellerId });
     expect(row(second.id)!.originalFilename).toMatch(/^long .{100,120}\.pdf$/);
     expect(row(otherKind.id)).toMatchObject({ mimeType: "image/jpeg", reviewStatus: "PENDING" });
+    // What was sent is gone. Kept is only what the server made of it, and its size and mark are those of the new file.
+    expect(filesOf(second.id)).toEqual(["file"]);
+    const stored = await fakeStorage.readFile(row(second.id)!.storageBucket, row(second.id)!.storagePath);
+    expect(stored).not.toEqual(new Uint8Array(PDF));
+    expect(row(second.id)).toMatchObject({ fileSha256: createHash("sha256").update(stored!).digest("hex"), fileSizeBytes: stored!.length });
     // Sending a better one while somebody reviews keeps the place in the queue.
     expect((await tx.sellerProperty.findUniqueOrThrow({ where: { id: homeId } })).ownershipVerificationStatus).toBe("PENDING");
   }));
@@ -162,13 +167,14 @@ describe("a document", () => {
     expect(await refusal(tx, () => send(tx, userId, proofOf(homeId), PDF, { type: "application/pdf" }))).toMatchObject({ code: "NOT_FOUND" });
   }));
 
-  it("is not taken where documents cannot be checked for malware, photos are", () => undone(async (tx) => {
-    const sellerId = await seller(tx);
-    const homeId = await home(tx, sellerId);
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SITE_URL", "https://liber.example");
-    expect(await refusal(tx, () => send(tx, sellerId, { evidence: "GOVERNMENT_ID", homeId, kind: "OWNERSHIP", version: 1 }, PDF, { type: "application/pdf" }))).toMatchObject({ code: "UNAVAILABLE" });
-    await send(tx, sellerId, photoOf(homeId), await picture());
+  it("that nobody could look at is refused in words, and nothing of it is kept", () => undone(async (tx) => {
+    const { profileId, userId } = await buyer(tx);
+    const id = randomUUID();
+    expect(await refusal(tx, () => send(tx, userId, { kind: "PRE_APPROVAL" }, Buffer.from("%PDF-1.7 and nothing else"), { id, type: "application/pdf" }))).toMatchObject({
+      code: "BAD_FILE", message: "This PDF can't be opened. Save it again, or send a photo of it.",
+    });
+    expect(filesOf(id)).toEqual([]);
+    expect(await tx.verificationDocument.count({ where: { buyerProfileId: profileId } })).toBe(0);
   }));
 });
 

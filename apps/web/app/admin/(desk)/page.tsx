@@ -19,7 +19,6 @@ import { waitingCounts } from "../../../server/admin/waiting";
 import { troubles } from "../../../server/jobs/health";
 import { requireSessionRole } from "../../../server/session";
 import { testingMode } from "../../../server/testing-mode";
-import { confidentialDocumentAccessEnabled } from "../../../server/verification/document-access";
 import { CASE_LISTS } from "@liber/validators";
 import styles from "./desk.module.css";
 import { NumbersSkeleton } from "./skeletons";
@@ -35,13 +34,12 @@ export default async function DeskPage({ searchParams }: PageProps<"/admin">) {
   const [cases, problems, stuck, left] = await Promise.all([deskCases(list, id), troubles(), stuckSignIns(), leftFromTesting(id)]);
   // One of these has a line of its own, with the person it is about.
   const others = stuck.length ? problems.filter(({ text }) => !text.startsWith(`"${SIGN_IN_JOB}"`)) : problems;
-  const closed = !confidentialDocumentAccessEnabled() && counts.homes + counts.documents > 0;
 
   return (
     <Page tabs={<AdminTabs current="desk" />} title="Admin" width="wide">
       <KeepFresh waiting={counts.all} />
       <StartWay href={list === "all" ? "/admin" : `/admin?show=${list}`} label="Desk" />
-      {others.length || stuck.length || left || closed ? (
+      {others.length || stuck.length || left ? (
         <div className={`stack tight ${styles.notices}`}>
           {left ? <TestAdmins left={left} /> : null}
           {others.length ? <Alert action={<Link className="link" href={others[0]!.href}>See health</Link>} tone="bad">{others.map(({ text }) => text).join(" ")}</Alert> : null}
@@ -50,7 +48,6 @@ export default async function DeskPage({ searchParams }: PageProps<"/admin">) {
               {suspended ? `The login service doesn't know yet that ${person.name} is suspended.` : `${person.name} can't log in yet, although the account is active again.`}
             </Alert>
           ))}
-          {closed ? <Alert>Private documents can&apos;t be opened at the moment. Homes and documents have to wait.</Alert> : null}
         </div>
       ) : null}
       <div className="split">

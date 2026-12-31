@@ -33,26 +33,29 @@ Access
 
 Papers
 
-- **Private malware scanning.** Until it exists, production without testing mode takes and shows no papers. Chosen: OPSWAT
-  MetaDefender Cloud v4 with paid private processing, never its public scanning. Needed first: the contract with where data
-  is kept, for how long and when it is deleted, and the key. Then: each finished upload waits as "being checked" and reaches
-  an admin only when the scanner has cleared exactly that file; an unsafe or unscannable one is refused, removed, and told to
-  its owner; a scanner that does not answer shows on the health page. Never a made-up clean result.
+- Nothing is left to do. Since December 2026 the server keeps pictures it draws of a paper and deletes the file that was sent
+  (`docs/sections/verification-documents-badges.md`). That took the place of the malware scanner planned before: papers are open with
+  testing mode off, too. A scanner can still be added in front of it, but no text may say that files were scanned.
 
-ID checks
+Payments, ID checks and passes
 
 - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` of LiberDoor's own Stripe account, with Identity switched on there. The webhook goes
   to `/api/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `identity.verification_session.processing`, `.requires_input`, `.verified`, `.canceled` and `charge.refunded`.
-- One whole check with a real card and a real ID, and its refund. Our tests only know a stand-in for Stripe.
+  `identity.verification_session.processing`, `.requires_input`, `.verified`, `.canceled`, `charge.refunded` and
+  `charge.dispute.created`.
+- One whole check with a real card and a real ID, one pass, and the refund of both. Our tests only know a stand-in for Stripe.
+- A test key lets anybody through without a real ID, so with one no home is verified by itself. The day the live key comes, every
+  check, badge and pass from the test key stops counting by itself.
+- Counsel looks at two things about the prices: whether a paid way to reach buyers needs a real estate license in California, and
+  the words for refunds. Passes never renew, so the rules for automatic renewals do not apply.
 
 Messages and letters of intent
 
 - Counsel approves the ready-made openings and replies, the mail texts (and whether they need a postal address), the rules for
   reports, the fields and wording of the letter, and how long chats, letters and papers are kept. 24 months is only a
   proposal; nothing is deleted by itself.
-- **Terms of use and a privacy policy.** LiberDoor has neither, and no page asks people to agree to one. Counsel writes them; then
-  they get their pages, a line at sign-up and a link in the footer.
+- **Terms of use and a privacy policy** are at `/terms` and `/privacy` (`components/legal`), agreed to at sign-up. They say what
+  LiberDoor does today, and no lawyer has read them. Counsel does, and adds the company's legal name and address.
 - Somebody works the report queue, and somebody reads `LIBER_SUPPORT_EMAIL`, where replies to our mails go.
 - The release list in `docs/sections/loi-negotiation.md`.
 
@@ -74,7 +77,8 @@ Operations
 
 ## Rules that stand
 
-- A seller sends at most 25 invites in 24 hours. An invite waits 48 hours.
+- A seller sends at most 25 invites in 24 hours, and as many in 30 days as the plan has. An invite waits 48 hours.
+- What a plan has and costs is in `V1_DEFINITION.md`. Other numbers are the owner's decision. Passes are paid once and never renew.
 - Messages: 20 a minute, 120 an hour in one chat, 500 a day. Mail about an unread message waits 10 minutes and never
   quotes it.
 - Photos of a home are for its owner, an admin, and a buyer with a deal about it.
@@ -87,7 +91,8 @@ Operations
 - Owner: whether making somebody an admin needs a second person, how much abuse triggers a review, who works reports and
   approvals, when the launch group grows.
 - Owner and counsel: how long papers are kept after they were used, withdrawn or refused, and how an account is deleted for
-  good. Until then neither happens by itself: `docs/sections/auth-access.md`.
+  good. Until then neither happens by itself: `docs/sections/auth-access.md`. People close their account themselves, which hides
+  and ends everything and erases nothing.
 
 ## Owner's list
 

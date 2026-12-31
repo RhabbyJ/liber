@@ -19,7 +19,6 @@ import { wishList } from "../../../../lib/home-text";
 import { firstName } from "../../../../lib/person";
 import { openedFrom, waitingTotal } from "../../../../server/admin/waiting";
 import { requireSessionRole } from "../../../../server/session";
-import { confidentialDocumentAccessEnabled } from "../../../../server/verification/document-access";
 import { documentCase, type DocumentCase } from "../../../../server/verification/document-case";
 import { DocumentDecision } from "./decision";
 import styles from "./document.module.css";
@@ -53,8 +52,7 @@ export default async function DocumentCasePage({ params, searchParams }: Route) 
   const href = hrefOf(documentId);
   const [frame, waiting] = await Promise.all([openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id)]);
   const { earlier, owner, paper, profile, rule, seen } = found;
-  const open = confidentialDocumentAccessEnabled();
-  const readable = open && paper.status !== "WITHDRAWN";
+  const readable = paper.status !== "WITHDRAWN";
   const facts = rule.value === "IDENTITY" ? [] : wishList(profile).filter(({ key }) => MONEY.includes(key));
 
   return (
@@ -87,7 +85,7 @@ export default async function DocumentCasePage({ params, searchParams }: Route) 
             ) : null}
           </aside>
         </div>
-        <DocumentDecision fields={{ documentId, seen, ...frame ? { show: frame.list } : {} }} found={found} open={open} />
+        <DocumentDecision fields={{ documentId, seen, ...frame ? { show: frame.list } : {} }} found={found} />
       </DecidingProvider>
     </Page>
   );

@@ -1,3 +1,4 @@
+import { prisma } from "@liber/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LiveRefresh } from "../../../components/invites/live-refresh";
@@ -8,6 +9,7 @@ import { safeInternalPath } from "../../../lib/redirect";
 import { hasRole } from "../../../server/authz";
 import { accountNameFrom, canBeginAnew, currentCheck, IDENTITY_PAGE } from "../../../server/identity/check";
 import { checkPrice } from "../../../server/identity/price";
+import { includesCheck } from "../../../server/plans/passes";
 import { requireUser } from "../../../server/session";
 import { isOnPapers } from "../../../server/account/me";
 
@@ -33,7 +35,7 @@ export default async function IdentityPage({ searchParams }: PageProps<"/account
         isSelling={hasRole(user, "SELLER")}
         name={user.name ?? ""}
         next={wanted || check?.next || null}
-        price={price}
+        price={await includesCheck(prisma, user.id) ? null : price}
         suggested={suggested}
       />
     </Page>

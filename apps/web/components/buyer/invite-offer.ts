@@ -5,6 +5,7 @@ import { fitCount } from "../../lib/match";
 import { nextStep, type HomeStep } from "../../lib/property-steps";
 import type { HomeStatus } from "../../server/homes/status";
 import type { BuyerPage, PageDeal, PageHome } from "../../server/buyers/buyer-page";
+import type { InvitesLeft } from "../../server/invites/limits";
 
 type Ended = Extract<DealState, { kind: "ended" }>;
 
@@ -16,18 +17,18 @@ export type InviteOffer =
   /** The buyer paused. Whoever is still dealing with them can read on, but not send another invite. */
   | { kind: "away" }
   | { kind: "not-ready"; status: HomeStatus | null }
-  /** As many went out as one can send in a day. */
-  | { from: string; kind: "none-left" }
+  /** As many went out as one can send in a day, or as the plan has. */
+  | { kind: "none-left"; limit: InvitesLeft }
   /** `before`: how an earlier invite for the same home ended. */
   | { before: Ended | null; kind: "invite" };
 
-export function inviteOffer({ deals, invitesFrom, listed }: Pick<BuyerPage, "deals" | "invitesFrom" | "listed">, home: Pick<PageHome, "facts" | "ready" | "status"> | null): InviteOffer {
+export function inviteOffer({ deals, listed, noneLeft }: Pick<BuyerPage, "deals" | "listed" | "noneLeft">, home: Pick<PageHome, "facts" | "ready" | "status"> | null): InviteOffer {
   if (!home) return { kind: "add-home" };
   const deal = deals.find(({ homeId }) => homeId === home.facts.id);
   if (deal && deal.state.kind !== "ended") return { deal, kind: "open" };
   if (!listed) return { kind: "away" };
   if (!home.ready) return { kind: "not-ready", status: home.status };
-  if (invitesFrom) return { from: invitesFrom, kind: "none-left" };
+  if (noneLeft) return { kind: "none-left", limit: noneLeft };
   return { before: deal?.state.kind === "ended" ? deal.state : null, kind: "invite" };
 }
 
@@ -82,8 +83,8 @@ export function makeReady(homeId: string, status: HomeStatus | null, back: strin
 
 function whyNot(status: HomeStatus | null, name: string) {
   switch (status?.kind) {
-    case "NEEDS_DETAILS": return `Add the address first. Once we've checked that this home is yours to sell, you can invite ${name}.`;
-    case "NEEDS_PROOF": return `Confirm that you own this home. Once we've checked your papers, you can invite ${name}.`;
+    case "NEEDS_DETAILS": return `Add the address first. Once this home is verified, you can invite ${name}.`;
+    case "NEEDS_PROOF": return `Verify this home first. Then you can invite ${name}.`;
     case "IN_REVIEW": return `We're checking the papers for this home. You can invite ${name} as soon as that is done.`;
     case "REJECTED": return `The papers for this home weren't accepted. Send new ones. Once we've checked them, you can invite ${name}.`;
     default: return `This home isn't ready for invites yet, so you can't invite ${name} to it.`;

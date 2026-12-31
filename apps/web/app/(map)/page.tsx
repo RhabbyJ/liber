@@ -2,7 +2,6 @@ import { readSearch, writeSearch, type SearchQuery } from "@liber/validators";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { SearchPage } from "../../components/search/search-page";
 import { SellerAccessNote } from "../../components/seller-access-note";
@@ -12,7 +11,6 @@ import { packArea, unpackArea } from "../../lib/areas";
 import { endTime } from "../../lib/format";
 import type { SearchResult } from "../../lib/search-answer";
 import { visibleTo } from "../../lib/search-facts";
-import { fromOldAddress, isOldAddress } from "../../lib/search-old-address";
 import { searchTitle } from "../../lib/search-words";
 import { areaBySlug } from "../../server/areas/catalogue";
 import { comparesHomes, hasRole, seesBuyers, type SessionUser } from "../../server/authz";
@@ -43,7 +41,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Who wants to buy where: the heart of LiberDoor. */
 export default async function MapPage({ searchParams }: Props) {
   const params = await searchParams;
-  if (isOldAddress(params)) redirect(fromOldAddress(params));
   const { query } = readSearch(params);
   const asOf = new Date().toISOString();
   const user = await getSessionUser();

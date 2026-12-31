@@ -77,6 +77,16 @@ ever reaches the other party of a letter of intent. Once it stands on papers tha
 | Realtime | "Allow public access" off: only channels with a policy. Otherwise strangers can use up the project's connections and messages |
 | Limits | "IP address forwarding" on, which needs a key that starts with `sb_secret_`: then Supabase counts the visitor and not our server, and its limits stay as they are. Without it they have to be raised, for guesses past this site, too. Only the mails per hour have to be raised in any case |
 
+## Closing an account
+
+- `closeAccount()` in `server/admin/accounts.ts` is what the person can do themselves on `/account`. It works like a suspension they
+  chose: logged out everywhere, found by nobody, open invites and chats ended. `CLOSED` in `server/account/door.ts` is the reason that is
+  noted, and the login says so instead of "suspended".
+- Closing it is no way around a suspension: the admin who decides a report can still suspend them, and that reason takes the place
+  of `CLOSED`.
+- Nothing is erased. An admin restores the account from the person's page when they ask for it.
+- An admin cannot close their own account while they are one, except in testing mode, where everybody is.
+
 ## By hand
 
 Never change a UUID, never ask for a password or a code.

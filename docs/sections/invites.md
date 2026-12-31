@@ -24,11 +24,14 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 
 ## Rules
 
-- Where ID checks are on, a seller needs one before sending (`requireIdentity`), and comes back to the same invite afterwards.
+- Where ID checks are on, a seller needs one before sending (`requireIdentity`), and comes back to the same invite afterwards. The form
+  says so from the start, with the price, and has "Verify my ID" where "Send invite" would be (`idCheck`). Buyers read "ID verified"
+  on the invite of whoever has one.
 - An invite is sent by hand: one seller, one buyer, one home, nothing automatic. `MANUAL_ONLY` stands once where it is sent and once
   where it is answered.
-- At most 25 in any 24 hours, counted from the invites under a lock for each seller, so withdrawn and declined ones count too. One
-  open invite for each seller, buyer and home. Other numbers, or more limits, are the owner's decision.
+- At most 25 in any 24 hours, counted from the invites under a lock for each seller, so withdrawn and declined ones count too. In
+  30 days as many as the plan has (`plans.md`), where one that ran out without an answer does not count. The form names the limit that
+  comes first, and when the next one is possible: also when the first waiting invite runs out. One open invite for each seller, buyer and home. Other numbers are the owner's decision.
 - The database has the last word (`invite_refusal()` and the trigger `invite_admission`). `send.ts` turns its codes into words.
 - Nobody learns that they were blocked. For the seller it is the same answer as for a buyer who left or never existed.
 - When the time is up an invite counts as ended everywhere, also before the job has run. The job tells both, and reminds the buyer

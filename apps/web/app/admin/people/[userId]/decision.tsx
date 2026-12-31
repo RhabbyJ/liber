@@ -22,7 +22,7 @@ export function PersonDecision({ found: { buyer, mine, person, seller, suspended
   if (asks && !(changed && show === "profiles")) {
     const fields = { ...from, seen: seller.seen, userId: person.id };
     return (
-      <DecisionBar key="seller" note={<>{seller.since ? <>{seller.access.reason ? "Asked again " : seller.access.by ? `Taken back by ${seller.access.by} ` : "Asked "}<Ago at={seller.since} sentence />. </> : null}Approving lets {name} look for buyers.</>}>
+      <DecisionBar key="seller" note={!seller.access.at ? `The first verified home lets ${name} look for buyers. Approving does it now.` : <>{seller.since ? <>{seller.access.reason ? "Asked again " : seller.access.by ? `Taken back by ${seller.access.by} ` : "Asked "}<Ago at={seller.since} sentence />. </> : null}Approving lets {name} look for buyers.</>}>
         <DecideButton action={rejectSeller} confirm="Reject" fields={fields} first={seller.access.reason} label="Reject" letter="R" reader={`${name} reads this.`} reasons={reasonsFrom(SELLER_REJECTIONS)} title={`Reject ${person.name}`}>
           {name} can still add homes, and can ask again.
         </DecideButton>

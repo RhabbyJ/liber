@@ -85,7 +85,7 @@ describe("telling the login service", () => {
       expect(row.lastError).toBe("Service unavailable for [email]");
       waits.push(Math.round((row.nextAttemptAt!.getTime() - Date.now()) / 60_000));
       expect(await updateSignIns({ deadline: soon(), userId: id })).toEqual({ failed: 0, updated: 0 });
-      await tx.authOperation.update({ data: { nextAttemptAt: new Date(Date.now() - 1_000) }, where: { id: row.id } });
+      await tx.authOperation.update({ data: { nextAttemptAt: new Date(Date.now() - 60_000) }, where: { id: row.id } });
     }
     expect(waits).toEqual([2, 4, 8]);
   }));

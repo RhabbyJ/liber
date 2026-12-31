@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { avatarColorIndex } from "../../lib/avatar-variant";
 import { featureOn } from "../../server/features";
+import { checkPrice } from "../../server/identity/price";
 import { readActivity } from "../../server/notifications";
 import { getSessionUser } from "../../server/session";
 import { WayIn } from "../auth/way-in";
@@ -39,6 +40,7 @@ export async function Shell({ children }: { children: ReactNode }) {
           <nav aria-label="Main" className="shell-links">
             <Link className="shell-link" href="/how-it-works#sellers">For sellers</Link>
             <Link className="shell-link" href="/how-it-works#buyers">For buyers</Link>
+            {checkPrice() ? <Link className="shell-link" href="/pricing">Pricing</Link> : null}
           </nav>
           <WayIn />
         </header>

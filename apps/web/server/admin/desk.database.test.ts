@@ -12,7 +12,7 @@ it("says of each decision whose it is, what it is about and where to decide it",
   const { reportId } = await reportedMessage(tx, deal, { ago: 9_100 * 24 * 60, body: "Wire it to me" });
   const asking = await person(tx, ["SELLER"], "Paul Pending");
   await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: asking }, update: { reason: "Add your home first.", status: "PENDING" }, where: { userId: asking } });
-  await tx.sellerAccess.update({ data: { reason: "Add your home first.", updatedAt: old(5) }, where: { userId: asking } });
+  await tx.sellerAccess.update({ data: { reason: "Add your home first.", reviewedAt: old(6), updatedAt: old(5) }, where: { userId: asking } });
   const { homeId } = await sentHome(tx, deal.sellerId, { addressLine1: "12 Oak Street", city: "Burbank" });
   await tx.verificationDocument.updateMany({ data: { uploadedAt: old(4) }, where: { propertyId: homeId } });
   await tx.sellerProperty.update({ data: { authorityAttestedAt: old(4) }, where: { id: homeId } });

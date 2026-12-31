@@ -4,6 +4,7 @@ import {
   archivedHome, homeArchive, homeDescription, homeDetails, homeOwnership, homePaper, homePhotos, homePrice, homeTarget, newAddress, newHome, photoCaption,
 } from "@liber/validators";
 import { refresh } from "next/cache";
+import { homeHref } from "../../lib/property-steps";
 import { safeInternalPath } from "../../lib/redirect";
 import { action } from "../core/action";
 import { reviewTime } from "../verification/review-time";
@@ -14,6 +15,7 @@ import * as photos from "./photos";
 
 const role = "SELLER";
 const HOUR = 3_600;
+const VERIFIED = "Your home is verified";
 /** Adding a home can cost two lookups. */
 const adding = { max: 30, name: "home-add", per: 24 * HOUR };
 const writing = { max: 200, name: "home-write", per: HOUR };
@@ -105,10 +107,19 @@ export const removePaper = action({ input: homePaper, limit: writing, name: "hom
 });
 
 export const sendForReview = action({ input: homeOwnership, limit: writing, name: "home.review", role }, async ({ input, user }) => {
-  await ownership.sendForReview(user, input);
+  const isVerified = await ownership.sendForReview(user, input);
   refresh();
+  if (isVerified) return { message: VERIFIED };
   const time = await reviewTime("HOME").catch(() => null);
   return { message: time ? `Sent for review. ${time}` : "Sent for review" };
+});
+
+/** Every try can cost a lookup in public records. */
+export const verifyOwnHome = action({ input: homeOwnership, limit: { max: 20, name: "home-verify", per: 24 * HOUR }, name: "home.verify", role }, async ({ input, user }) => {
+  const now = await ownership.verifyOwnHome(user, input);
+  if (now === "ID") return { next: `/account/identity?next=${encodeURIComponent(`${homeHref(input.homeId)}#ownership`)}` };
+  refresh();
+  return { message: now === "VERIFIED" ? VERIFIED : "Now add one paper" };
 });
 
 export const testOwnHome = action({ input: homeTarget, limit: writing, name: "home.test-own", role: "ADMIN" }, async ({ input, user }) => {

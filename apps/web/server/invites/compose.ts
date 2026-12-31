@@ -11,6 +11,8 @@ import { buyersOpenTo } from "../buyers/access";
 import { byFit, dealsWith, homesOf, startWith, triedHomes } from "../buyers/buyer-page";
 import { buyerFacts, buyerSelect } from "../buyers/facts";
 import type { HomeStatus } from "../homes/status";
+import { checkAhead, type CheckAhead } from "../identity/check";
+import { showsId } from "../identity/checked";
 import { publicPerson } from "../people";
 import { invitesLeft, type InvitesLeft } from "./limits";
 
@@ -37,6 +39,10 @@ export type NewInvite = {
   homeId: string | null;
   /** The free ones first, the best fitting at the top. */
   homes: HomeChoice[];
+  /** The ID check that stands before their first invite. */
+  idCheck: CheckAhead;
+  /** Buyers read that their ID was checked. */
+  idVerified: boolean;
   limit: InvitesLeft;
   /** The seller as the buyer sees them. */
   seller: Person;
@@ -51,13 +57,15 @@ export type AwayBuyer = { away: true; conversationId: string | null; person: Per
  */
 export async function newInvite(seller: SessionUser, buyerProfileId: string, lastUsed?: string): Promise<AwayBuyer | NewInvite | null> {
   if (!rowId.safeParse(buyerProfileId).success) return null;
-  const [open, profile, homes, deals, limit, words] = await Promise.all([
+  const [open, profile, homes, deals, limit, words, idCheck, idVerified] = await Promise.all([
     buyersOpenTo(seller, [buyerProfileId]),
     prisma.buyerProfile.findUnique({ select: buyerSelect, where: { id: buyerProfileId } }),
     homesOf(seller.id),
     dealsWith(seller.id, buyerProfileId),
     invitesLeft(seller.id),
     lastWords(seller.id),
+    checkAhead(seller.id),
+    showsId(prisma, seller.id),
   ]);
   const access = open.get(buyerProfileId);
   if (!access || !profile) return null;
@@ -82,7 +90,7 @@ export async function newInvite(seller: SessionUser, buyerProfileId: string, las
   choices.sort((one, other) => rank(other) - rank(one) || byFit(one, other));
   const asked = deals.find(({ state }) => state.kind === "ended" && state.interestedAt)?.homeId;
   const start = startWith(choices.filter(({ free }) => free).map(({ home, ready }) => ({ facts: home, ready })), { lastUsed, tried, wanted: [asked] });
-  return { buyer: { badges, id, person, wishes }, homeId: start, homes: choices, limit, seller: publicPerson(seller) };
+  return { buyer: { badges, id, person, wishes }, homeId: start, homes: choices, idCheck, idVerified, limit, seller: publicPerson(seller) };
 }
 
 /**

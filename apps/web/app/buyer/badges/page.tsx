@@ -10,7 +10,6 @@ import { checkPrice } from "../../../server/identity/price";
 import { verification } from "../../../server/buyer/verification";
 import { requireSessionRole } from "../../../server/session";
 import { testingMode } from "../../../server/testing-mode";
-import { confidentialDocumentAccessEnabled } from "../../../server/verification/document-access";
 import { reviewTime } from "../../../server/verification/review-time";
 
 export const metadata: Metadata = { title: "Verification" };
@@ -30,8 +29,9 @@ export default async function GetVerifiedPage() {
 
   const standings = await verification(user.id, profile.id, profile.financing);
   const time = standings.some(({ state }) => state === "REVIEW") ? await reviewTime("DOCUMENT").catch(() => null) : null;
-  const available = confidentialDocumentAccessEnabled();
   const price = checkPrice();
+  // The check is what a profile needs to go online, so it stands above the papers.
+  const rows = price ? [...standings].sort((one, other) => Number(other.type === "VERIFIED_IDENTITY") - Number(one.type === "VERIFIED_IDENTITY")) : standings;
   return (
     <Page
       back={{ href: "/buyer/profile", label: "Profile" }}
@@ -39,13 +39,12 @@ export default async function GetVerifiedPage() {
       title="Verification"
       width="narrow"
     >
-      {available ? null : <Alert title="Documents aren't available right now." tone="wait">You can add and open them again soon. Your badges stay as they are.</Alert>}
-      {available && !profile.publishedAt ? (
+      {!profile.publishedAt ? (
         <Alert action={<Link className="button secondary sm" href="/buyer/profile">Finish my profile</Link>}>Sellers see your badges once your profile is published.</Alert>
       ) : null}
       <AskBeforeLeaving>
-        {standings.map((standing) => (
-          <BadgeRow available={available} canTest={standing.type === "PRE_APPROVED" && testingMode()} key={standing.type} price={standing.type === "VERIFIED_IDENTITY" ? price : null} standing={standing} time={time} />
+        {rows.map((standing) => (
+          <BadgeRow canTest={standing.type === "PRE_APPROVED" && testingMode()} key={standing.type} price={standing.type === "VERIFIED_IDENTITY" ? price : null} standing={standing} time={time} />
         ))}
         <LiveWhenSaved asOf={new Date().toISOString()} />
       </AskBeforeLeaving>

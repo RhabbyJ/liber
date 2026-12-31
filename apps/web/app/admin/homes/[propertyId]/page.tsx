@@ -25,7 +25,6 @@ import { approveTestHome, endTestHome } from "../../../../server/admin/actions";
 import { openedFrom, waitingTotal } from "../../../../server/admin/waiting";
 import { requireSessionRole } from "../../../../server/session";
 import { testingMode } from "../../../../server/testing-mode";
-import { confidentialDocumentAccessEnabled } from "../../../../server/verification/document-access";
 import { homeCase, type HomeCase } from "../../../../server/verification/home-case";
 import { HomeDecision } from "./decision";
 import styles from "./home.module.css";
@@ -55,9 +54,8 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
   const href = hrefOf(propertyId);
   const [frame, waiting] = await Promise.all([openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id)]);
   const { address, attestedAt, checked, decisions, home, owner, papers, recorded, rival, seen, status } = found;
-  const open = confidentialDocumentAccessEnabled();
   const features = featureNames(home.features);
-  const needs = [...papers.photoId ? [{ id: papers.photoId.id, name: "photo ID" }] : [], ...papers.address ? [{ id: papers.address.id, name: "bill or tax statement" }] : []];
+  const needs = [...papers.photoId ? [{ id: papers.photoId.id, name: "photo ID" }] : [], ...papers.address ? [{ id: papers.address.id, name: "tax bill or deed" }] : []];
 
   return (
     <Page width="wide">
@@ -78,22 +76,22 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
             </Alert>
           </div>
         ) : null}
-        {recorded || checked ? (
+        {status === "PENDING" || recorded || checked ? (
           <div className={styles.notices}>
             {recorded ? (
               <Alert tone={recorded.matches ? "good" : "wait"}>
-                County records name {recorded.matches ? "the same owner" : "another owner"}: <strong>{recorded.owner}</strong>.{recorded.matches ? "" : " It can be a trust, a company, a spouse or a sale that isn't recorded yet."}
+                County records name {recorded.matches ? "the same owner" : "another owner"}: <strong>{recorded.owner}</strong>.{recorded.matches ? "" : " It can be a trust, a company, a spouse or a sale that isn't recorded yet. It can also be a tenant who sends their own papers."}
               </Alert>
-            ) : null}
+            ) : <Alert tone="wait">We don&apos;t know the owner in county records, so the paper has to show it by itself.</Alert>}
             {checked ? <Alert tone="good">Stripe checked an ID with the name <strong>{checked.name}</strong>, <Ago at={checked.at} sentence />.</Alert> : null}
           </div>
         ) : null}
         <ToDecision />
-        {open ? (
-          <Papers count={2} shut={status !== "PENDING" && needs.length > 0}>
+        {needs.length || status === "PENDING" ? (
+          <Papers count={papers.photoId || !checked ? 2 : 1} shut={status !== "PENDING"}>
             <div className={styles.papers}>
-              <PaperView letter="1" paper={papers.photoId} title="Photo ID">Should show <strong>{owner.name}</strong> and still be valid.</PaperView>
-              <PaperView letter="2" paper={papers.address} title="Bill or tax statement">Should show <strong>{owner.name}</strong> and <strong>{address}</strong>, and be recent.</PaperView>
+              {papers.photoId || !checked ? <PaperView letter="1" paper={papers.photoId} title="Photo ID">Should show <strong>{owner.name}</strong> and still be valid.</PaperView> : null}
+              <PaperView letter="2" paper={papers.address} title="Tax bill or deed">Should name <strong>{owner.name}</strong> as the owner of <strong>{address}</strong>, and be recent.</PaperView>
             </div>
           </Papers>
         ) : null}
@@ -112,7 +110,7 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
                 <BeforeList
                   list={[
                     ...decisions.map(({ at, by, forOldAddress, id, papers: then, reason, what }) => ({
-                      id, note: reason, what: <><strong>{DECIDED[what]}{forOldAddress ? " (old address)" : ""}</strong> by {by}, <Ago at={at} className="meta" sentence />{then.map((paper) => (
+                      id, note: reason, what: <><strong>{DECIDED[what]}{forOldAddress ? " (old address)" : ""}</strong>{by ? ` by ${by}` : " with county records and a checked ID"}, <Ago at={at} className="meta" sentence />{then.map((paper) => (
                         <Fragment key={paper.id}> · <a className="link" href={`/api/documents/${paper.id}`} rel="noreferrer" target="_blank">{paper.label} of then</a></Fragment>
                       ))}</>,
                     })),
@@ -124,7 +122,7 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
             {testingMode() ? <TestHome found={found} /> : null}
           </div>
         </div>
-        <HomeDecision fields={{ propertyId, seen, ...frame ? { show: frame.list } : {} }} home={found} open={open} />
+        <HomeDecision fields={{ propertyId, seen, ...frame ? { show: frame.list } : {} }} home={found} />
       </DecidingProvider>
     </Page>
   );

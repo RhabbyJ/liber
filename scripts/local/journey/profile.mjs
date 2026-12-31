@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { PDFDocument } from "pdf-lib";
 import { samplePdf } from "../people.mjs";
 
 export const title = "Profile";
@@ -198,8 +199,9 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
         await phone.click("Upload");
         await phone.see("In review since", { seconds: 60 });
         const [{ id }] = await papers();
-        const { headers, text } = await request(iris, `/api/documents/${id}`);
-        assert(headers.get("content-type") === "application/pdf" && text.includes("/Count 2"), "Two photos did not become a PDF of two pages.");
+        const { bytes, headers } = await request(iris, `/api/documents/${id}`);
+        assert.equal(headers.get("content-type"), "application/pdf");
+        assert.equal((await PDFDocument.load(bytes)).getPageCount(), 2, "Two photos did not become a PDF of two pages.");
         for (const who of [seller, fresh]) await request(who, `/api/documents/${id}`, { expect: 404 });
         await withdraw("Withdraw your pre-approval letter?");
         await phone.gone("In review since");

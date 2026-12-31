@@ -30,13 +30,13 @@ export function RemindButton({ at, inviteId, name, onDone }: { at: string; invit
 }
 
 /** What a seller rarely needs while an invite waits. */
-export function SentMenu({ chatHref, inviteId, name, sentAt }: { chatHref: string | null; inviteId: string; name: string; sentAt: string }) {
+export function SentMenu({ chatHref, inviteId, name }: { chatHref: string | null; inviteId: string; name: string }) {
   return (
     <Popover align="end" className="menu" label={`Invite to ${name}`} role="menu" trigger={(props) => <button {...props} aria-label={`More for ${name}`} className="icon-button"><Icon name="more" /></button>}>
       {(close) => (
         <>
           {chatHref ? <Link className="menu-item" href={chatHref} role="menuitem"><Icon name="message" size={20} />Open chat</Link> : null}
-          <WithdrawInvite className="menu-item" inviteId={inviteId} name={name} onDone={close} sentAt={sentAt}><Icon name="close" size={20} />Withdraw invite</WithdrawInvite>
+          <WithdrawInvite className="menu-item" inviteId={inviteId} name={name} onDone={close}><Icon name="close" size={20} />Withdraw invite</WithdrawInvite>
         </>
       )}
     </Popover>

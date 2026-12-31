@@ -72,10 +72,10 @@ function fitText({ close, exact }: NonNullable<Props["buyers"]>) {
 }
 
 function explain({ access, status }: Pick<Props, "access" | "status">) {
-  const both = access === "APPROVED" ? null : "You can invite buyers once this and your account are approved.";
+  const more = access === "APPROVED" ? "" : "see whole profiles and ";
   switch (status.kind) {
-    case "NEEDS_PROOF": return both ?? "You can invite buyers once it is.";
-    case "IN_REVIEW": return both ?? "After that you can invite buyers.";
+    case "NEEDS_PROOF": return `Once it's verified, you ${more}can invite buyers.`;
+    case "IN_REVIEW": return `After that you ${more}can invite buyers.`;
     case "REJECTED": return status.reason;
     case "READY": return access === "APPROVED" ? null : "You can invite buyers once your account is approved.";
     default: return null;

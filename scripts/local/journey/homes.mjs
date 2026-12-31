@@ -1,30 +1,15 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { withoutLookups } from "../lookups.mjs";
 import { samplePdf } from "../people.mjs";
 
 export const title = "Homes";
 
 const NOBODY = "00000000-0000-4000-8000-000000000001";
 const PICTURE = (name) => `apps/web/public/images/homes/${name}.webp`;
-
-/** Every address lookup costs money, so nothing that runs by itself may ask: the walk takes the whole share of the day first. */
-async function withoutLookups(db, run) {
-  // As server/core/limit.ts writes it down, with the pepper of the local site.
-  const row = ["address-lookup", createHmac("sha256", "placeholder-local-only-at-least-32-characters").update("everybody").digest("hex")];
-  const { rows: [before] } = await db.query("SELECT hit_count, expires_at FROM app_private.rate_limit_buckets WHERE namespace = $1 AND key_hash = $2", row);
-  await db.query(`INSERT INTO app_private.rate_limit_buckets (namespace, key_hash, hit_count, window_seconds, window_started_at, expires_at, updated_at)
-    VALUES ($1, $2, 3000, 86400, now(), now() + interval '1 day', now()) ON CONFLICT (namespace, key_hash) DO UPDATE SET hit_count = 3000, window_seconds = 86400, expires_at = excluded.expires_at`, row);
-  try {
-    await run();
-  } finally {
-    await (before
-      ? db.query("UPDATE app_private.rate_limit_buckets SET hit_count = $3, expires_at = $4 WHERE namespace = $1 AND key_hash = $2", [...row, before.hit_count, before.expires_at])
-      : db.query("DELETE FROM app_private.rate_limit_buckets WHERE namespace = $1 AND key_hash = $2", row));
-  }
-}
 
 /** A seller brings a home in, from its address to the first buyer. Then what ends when a home changes, and what nobody else gets. */
 export default async function walk({ db, ...tools }) {
@@ -157,7 +142,7 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
       await phone.click("I own this home, or I may sell it for its owner.");
       await phone.click("Send for review");
       await phone.see("Add both papers first.");
-      await phone.upload("Bill or tax statement", file("bill.pdf", samplePdf(["Property tax bill", street])));
+      await phone.upload("Tax bill or deed", file("bill.pdf", samplePdf(["Property tax bill", street])));
       await phone.see("bill.pdf");
       await phone.upload("Photo ID", PICTURE("house-1"), PICTURE("house-2")); // both sides
       await phone.see("2 pages");
@@ -253,7 +238,7 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
       await sleep(600); // a red button does not take the second half of a double click
       await page.click("Change the address");
       await page.see("Address saved");
-      await page.see("Ownership not confirmed yet");
+      await page.see("Not verified yet");
       assert.deepEqual(await talks(house), ["HOME_CHANGED", "HOME_CHANGED"]);
       await reader.see("This home is no longer available.");
       assert.equal(await reader.evaluate("document.querySelector('[data-chat] p[aria-live]').textContent"), "This home is no longer available.", "A screen reader hears another end.");
@@ -262,7 +247,7 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
     await step("from a buyer to what the home still lacks, and back without what was only typed", async () => {
       const buyers = `/buyers/${waiting.profileId}?home=${house}`;
       const page = await open(other, buyers);
-      await page.click("Confirm you own it");
+      await page.click("Verify this home");
       await page.see("Back to the buyer");
       assert.equal(await page.evaluate("location.pathname + location.hash"), `/seller/properties/${house}/edit#ownership`);
       // A look at the home as buyers see it, and the way back to the buyer is still there.

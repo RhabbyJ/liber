@@ -4,7 +4,6 @@ import { date, money } from "../../lib/format";
 import { activeBadges, isRunning } from "../buyers/facts";
 import { AppError } from "../core/errors";
 import { numberOf } from "../homes/facts";
-import { confidentialDocumentAccessEnabled } from "../verification/document-access";
 
 /** Whether a buyer can submit or agree to a letter that is paid with a loan, and in one sentence why, or why not. Nobody but the buyer learns it. */
 export type Evidence = { ready: boolean; words: string };
@@ -47,12 +46,11 @@ export async function preApprovalOf(client: Reader, buyerId: string): Promise<Ev
   return { ready: false, words: missing(paper, badge) };
 }
 
-/** Null when there is nothing to say: none is there, and LiberDoor takes no documents now. */
-export async function fundsOf(client: Reader, buyerId: string): Promise<Funds | null> {
+export async function fundsOf(client: Reader, buyerId: string): Promise<Funds> {
   const { counts, covers, waits } = await proofOf(client, buyerId, "VERIFIED_FUNDS");
   if (waits && covers === null && !counts) return { covers: null, state: "WAITING" };
   if (counts) return { covers, state: "CHECKED" };
-  return confidentialDocumentAccessEnabled() ? { covers: null, state: "MISSING" } : null;
+  return { covers: null, state: "MISSING" };
 }
 
 function missing(paper: "APPROVED" | "PENDING" | "REJECTED" | "WITHDRAWN" | undefined, badge: "ACTIVE" | "EXPIRED" | "REVOKED" | undefined) {

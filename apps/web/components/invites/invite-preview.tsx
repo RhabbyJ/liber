@@ -12,7 +12,7 @@ import { From, Words } from "./letter";
 import { ReceivedCard } from "./received-card";
 
 /** What an invite will look like. Made of the buyer's own parts, so that nobody has to guess what the other side sees. */
-export type Preview = { home: HomeFacts; lines: MatchLine[]; message: string; seller: Person };
+export type Preview = { home: HomeFacts; idVerified: boolean; lines: MatchLine[]; message: string; seller: Person };
 
 /** In the buyer's list. */
 export function PreviewCard({ home, lines, message, seller }: Preview) {
@@ -25,11 +25,11 @@ export function PreviewCard({ home, lines, message, seller }: Preview) {
 }
 
 /** The whole page behind it. */
-export function PreviewDialog({ home, lines, message, name, onClose, open, seller }: Preview & { name: string; onClose: () => void; open: boolean }) {
+export function PreviewDialog({ home, idVerified, lines, message, name, onClose, open, seller }: Preview & { name: string; onClose: () => void; open: boolean }) {
   return (
     <Dialog onClose={onClose} open={open} title={`What ${name} sees`} wide>
       <DialogBody>
-        <InvitedHome aside={<section aria-label="Your message" className="card"><From person={seller}>Invited you just now</From><Words>{message}</Words></section>} home={home} verified>
+        <InvitedHome aside={<section aria-label="Your message" className="card"><From idVerified={idVerified} person={seller}>Invited you just now</From><Words>{message}</Words></section>} home={home} verified>
           {lines.length ? (
             <section className="section">
               <div className="spread"><h3>How it fits you</h3><span className="soft">{matchHeadline(lines)}</span></div>

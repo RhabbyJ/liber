@@ -1,3 +1,5 @@
+import { PDFDocument } from "pdf-lib";
+
 /**
  * Test double for ./storage that keeps files in memory. Use it from a vi.mock factory:
  *
@@ -21,6 +23,13 @@ export const fakeStorage = {
   storeFile: async (bucket: string, path: string, bytes: Uint8Array) => { files.set(key(bucket, path), bytes); },
   uploadAddress: async (bucket: string, path: string) => (files.has(key(bucket, path)) ? null : `test:${key(bucket, path)}`),
 };
+
+/** One empty page that can really be opened. */
+export async function smallPdf() {
+  const file = await PDFDocument.create();
+  file.addPage([200, 200]);
+  return Buffer.from(await file.save());
+}
 
 /** What the browser does with the address it got. */
 export function arrive(url: string | null, bytes: Uint8Array) {

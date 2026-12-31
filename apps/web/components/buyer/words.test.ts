@@ -98,13 +98,13 @@ describe("checksOf", () => {
   it("explain a checked identity too, which says nothing about the money", () => {
     const checks = checksOf(buyer({ badges: [{ ...badge("VERIFIED_IDENTITY"), expiresAt: null }], financing: "CASH" }));
     expect(checks.map(({ text, title }) => [title, text])).toEqual([
-      ["Verified identity", "LiberDoor checked a photo ID."], ["Money not verified yet", "This is what Maya says. Ask for proof of funds when you talk."],
+      ["Verified identity", "A photo ID was checked. It has the same name as this account."], ["How they pay", "This is what Maya says. Ask for proof of funds when you talk."],
     ]);
   });
 
   it("never let a badge for testing read as checked", () => {
     const checks = checksOf(buyer({ badges: [badge("VERIFIED_FUNDS", true)], financing: "CASH" }));
-    expect(checks.map(({ title, verified }) => [plainSpaces(title), verified])).toEqual([["Verified funds (test) until Feb 22, 2027", false], ["Money not verified yet", false]]);
+    expect(checks.map(({ title, verified }) => [plainSpaces(title), verified])).toEqual([["Verified funds (test) until Feb 22, 2027", false], ["How they pay", false]]);
   });
 
   it("say what to ask for when nothing is checked", () => {

@@ -76,13 +76,13 @@ const homeOnHold = ({ home, state }: SentRow) => (
   state.kind === "hold" && state.cause === "home" ? <Link className="button secondary sm" href={homeHref(home.id, "ownership")}>See this home</Link> : null);
 
 function Waiting({ row }: Shown) {
-  const { chats, id, person, reminder, seen, sentAt, state } = row;
+  const { chats, id, person, reminder, seen, state } = row;
   const name = firstName(person);
   const canRemind = chats && state.kind === "waiting" && reminder && "at" in reminder;
   return (
     <Row
       action={canRemind ? <RemindButton at={reminder.at} inviteId={id} name={name} /> : homeOnHold(row)}
-      menu={<SentMenu chatHref={chatOf(row)} inviteId={id} name={name} sentAt={sentAt} />}
+      menu={<SentMenu chatHref={chatOf(row)} inviteId={id} name={name} />}
       row={row}
     >
       {state.kind === "waiting" ? (

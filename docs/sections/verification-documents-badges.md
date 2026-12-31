@@ -9,11 +9,13 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   `HOME_DOCUMENTS` what a home needs. No other place decides that.
 - `server/verification/homes.ts`, `badges.ts`: the decisions. `home-case.ts`, `document-case.ts`: what an admin sees before one.
   `review-time.ts`: how long the last ones took, as a sentence for whoever has just sent something.
+- `server/verification/by-records.ts`: the decision about a home that nobody has to make.
 - `server/verification/jobs.ts`: ends badges, reminds buyers, tidies what nobody could decide, and clears up after testing mode.
 - `server/verification/document-access.ts`: whether private documents can be sent, opened and decided at all right now.
 - `app/api/documents/[documentId]/route.ts`: the only way to open one. `components/admin/paper-view.tsx` shows it in the page.
-- `server/identity`: paid ID checks. `check.ts` holds the rules, `stripe.ts` is all that talks to Stripe, `price.ts` what one costs.
-  `app/account/identity` is the page, `app/api/stripe/webhook` hears from Stripe.
+- `server/uploads/render.ts`: makes the pictures that are kept of a paper. `render-stored.ts` does it for older ones.
+- `server/identity`: paid ID checks. `check.ts` holds the rules, `checked.ts` answers whose ID is checked, `price.ts` what one costs.
+  `app/account/identity` is the page. `server/payments/stripe.ts` is all that talks to Stripe, `app/api/stripe/webhook` hears from it.
 - `server/verification/test-homes.ts`: homes that testing mode opens without a check.
 
 ## Opening a document
@@ -24,18 +26,36 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   decided case stay shut until somebody asks for them.
 - A document is shown inside the page only when the file itself is a PDF or a picture, never because of its name.
 
+## What is kept of a paper
+
+- Never the file somebody sent. `renderDocument()` draws every page and keeps a PDF of these pictures, or one picture. Scripts, links,
+  attached files and the place a photo was taken are gone, so nothing of a stranger's file ever runs on an admin's computer. That
+  takes the place of a malware scanner. The original is deleted before the paper counts.
+- A file that cannot be drawn is refused with the reason: a password, more than 25 pages, broken, or not a PDF or photo at all.
+- `isRendered` says that a file was made this way. One from before is drawn the first time somebody opens it, and the original goes then.
+- PDFium runs as WebAssembly inside of the request, one instance for each file, with limits for pages, pixels and time.
+
 ## Homes
 
-- A home is decided once for both papers, the photo ID and the bill or tax statement: the seller has to be who they say, and the
-  paper has to show this address and the same name.
+- **By itself** (`verifyByRecords`), when all of this is true: the seller gave their word for this address, Stripe has checked their
+  ID, the county's owner is the name on it, and the address on it is this home. Both are needed: names repeat, and a tenant
+  lives there too. It is asked when the seller presses "Verify with my ID", when they send papers, and when their check passes.
+- It does nothing when an admin has said anything about this home at this address before or no to any home of this seller, when another account claims the address
+  or has it, when the seller was refused or is on hold, and with Stripe's real test keys, where anybody passes (`isProof`). The home
+  then goes the way of the papers.
+- The address on the ID is asked of Stripe each time and never kept or logged.
+- **By an admin**, once for all its papers: the paper has to show this address and the name on the checked ID. Without Stripe's keys
+  a photo ID is a paper of its own.
+- The first verified home gives its seller access, whichever way it was verified. Only sellers an admin has decided about before
+  wait for one (`asksForAccess`).
 - A decision counts for the address as it was (`identityVersion`). After a change of the address the home is decided again, with
   another bill. The photo ID goes along, as a copy when somebody has looked at it already (`keepPhotoId`).
 - A reason about one paper leaves the other one standing, so only one has to be sent again (`wrongPaper`). That also holds when an
   approval is taken back or the reason is changed.
 - An address is verified once, on whichever account; the database has a unique key for it. While two wait, each case names the
   other.
-- The case shows the owner that public records name for this address, and the name on the seller's ID check. Both only help: records are
-  often old, and homes belong to trusts. The admin decides. `recordOwnerVersion` says for which address the owner was found.
+- The case shows the owner that public records name for this address, and the name on the seller's ID check. There both only help:
+  records are often old, and homes belong to trusts. `recordOwnerVersion` says for which address the owner was found.
 - When an approval is taken back, the home's invites and chats go on hold until it is verified again.
 
 ## ID checks
@@ -47,6 +67,10 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - A check gives its badge once (`badgeGivenAt`). When an admin ends that badge, publishing again does not bring it back.
 - Whatever changes a name holds the account's row first, as the check does. Otherwise somebody could be verified and carry another name.
 - `requireIdentity()` stands in front of the first publishing and of every invite, on the server. Without Stripe's keys it lets everybody by.
+  `checkAhead()` says the same to the pages before, with the price, so that nobody meets it at the last button.
+- Every pass includes the check (`includesCheck`), so nobody pays for it twice. A check made with a test key counts only while the site
+  has one: `isLive`.
+- After a change of the name `compareAgain()` looks whether the checked ID still fits.
 - `ID_CHECKS=1 npm run dev` has them on this computer, with `scripts/local/stripe.mjs` in place of Stripe, and `ID_CHECKS=1 npm run journey`
   walks through them.
 
@@ -77,8 +101,8 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 
 ## Easy to get wrong
 
-- Files are not scanned for malware yet. That is why documents are closed on a public site: then nobody can send, open or approve
-  one, and the pages say so. Taking a badge or an approval back still works. `docs/product/production-decisions.md` has the plan.
+- `@hyzyla/pdfium` has a `.wasm` beside its code, so it stays in `serverExternalPackages`. Without that file no paper gets in on Vercel:
+  look at one upload on the build after changing anything about it.
 - End a badge before its document falls: otherwise the database ends it without a reason and nobody is told (`endNow`).
 - The day until which a badge counts is a day in Los Angeles; the database keeps UTC.
 

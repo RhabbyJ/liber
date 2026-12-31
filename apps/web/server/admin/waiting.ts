@@ -1,5 +1,6 @@
 import { prisma, Prisma } from "@liber/db";
 import { BUYER_DOCUMENTS, CASE_LISTS, valuesOf, type CaseList } from "@liber/validators";
+import { isLive } from "../payments/stripe";
 import { newestOfItsKind } from "../verification/paper";
 
 export type CaseKind = "DOCUMENT" | "HOME" | "PROFILE" | "REPORT" | "SELLER";
@@ -17,21 +18,31 @@ export type Waiting = {
 const URGENT_REPORTS = ["DISCRIMINATORY_CONTENT", "FRAUD_OR_SCAM", "HARASSMENT_OR_THREAT", "OFF_PLATFORM_PAYMENT_REQUEST"];
 
 /**
- * Everything an admin has to decide, one row for each decision: the only place that says what "waiting" means.
- * A home waits once both papers for its present address are there. Of a buyer's papers of one kind only the newest
- * counts. A hidden profile comes back when the buyer has changed it. What suspended people sent waits with them.
+ * Whether the seller behind `access` waits for an admin. Only whoever was decided about before does, or has a verified home
+ * without the access that comes with it: the others get theirs with their first verified home (openAccess in
+ * verification/homes.ts).
  */
-const waiting = Prisma.sql`
+export const asksForAccess = Prisma.sql`(access.status = 'PENDING' AND (access."reviewedAt" IS NOT NULL OR EXISTS (
+    SELECT 1 FROM public."SellerProperty" home WHERE home."ownerUserId" = access."userId" AND home.ready)))`;
+
+/**
+ * Everything an admin has to decide, one row for each decision: the only place that says what "waiting" means.
+ * A home waits once its papers for the present address are there: a bill, and a photo ID unless Stripe has checked one. Of a
+ * buyer's papers of one kind only the newest counts. A hidden profile comes back when the buyer has changed it. What
+ * suspended people sent waits with them.
+ */
+const waiting = () => Prisma.sql`
   SELECT 'SELLER' AS kind, access."userId"::text AS id, access."userId" AS person, NULL::uuid AS reporter, access."updatedAt" AS since, false AS urgent
   FROM public."SellerAccess" access JOIN public."User" seller ON seller.id = access."userId" AND 'SELLER' = ANY (seller.roles)
-  WHERE access.status = 'PENDING'
+  WHERE ${asksForAccess}
   UNION ALL
   SELECT 'HOME', home.id, home."ownerUserId", NULL, greatest(papers."sentAt", home."authorityAttestedAt"), false
   FROM public."SellerProperty" home
   JOIN LATERAL (
     SELECT max(paper."uploadedAt") AS "sentAt" FROM public."VerificationDocument" paper
     WHERE paper."propertyId" = home.id AND paper."propertyIdentityVersion" = home."identityVersion" AND paper."reviewStatus" IN ('PENDING', 'APPROVED')
-    HAVING count(DISTINCT paper."ownershipEvidenceKind") = 2
+    HAVING count(DISTINCT paper."ownershipEvidenceKind") = 2 OR (bool_or(paper."ownershipEvidenceKind" = 'PROPERTY_ADDRESS_PROOF')
+      AND EXISTS (SELECT 1 FROM public."IdentityCheck" checked WHERE checked."userId" = home."ownerUserId" AND checked.status = 'VERIFIED' AND checked."isLive" = ${isLive()}))
   ) papers ON true
   WHERE home."ownershipVerificationStatus" = 'PENDING' AND home."archivedAt" IS NULL
   UNION ALL
@@ -52,7 +63,7 @@ const waiting = Prisma.sql`
  * (isForOthers). Without an admin: for all of them together.
  */
 const decidable = (adminId?: string) => Prisma.sql`(
-  SELECT item.* FROM (${waiting}) item JOIN public."User" account ON account.id = item.person
+  SELECT item.* FROM (${waiting()}) item JOIN public."User" account ON account.id = item.person
   WHERE (account.status = 'ACTIVE' OR item.kind = 'REPORT') AND ${adminId ? Prisma.sql`(${adminId}::uuid NOT IN (item.person, coalesce(item.reporter, item.person)) OR NOT EXISTS (
     SELECT 1 FROM public."User" other WHERE other.id NOT IN (${adminId}::uuid, item.person) AND other.status = 'ACTIVE' AND 'ADMIN' = ANY (other.roles)))` : Prisma.sql`true`})`;
 

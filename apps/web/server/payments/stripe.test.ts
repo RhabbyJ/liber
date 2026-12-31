@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { priceInCents } from "./price";
+import { priceInCents } from "../identity/price";
 import { hasStripe, isFromStripe, readCheckout } from "./stripe";
 
 const SECRET = "placeholder-secret";

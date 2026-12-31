@@ -66,9 +66,8 @@ Bay. Malibu, Agoura Hills, Westlake Village, Avalon and the mountains are in non
 
 ## Where the outlines come from
 
-`data/geography/los-angeles-county/la-county-06037-2026-07-12-v2` holds the released data with its checksums, made by
-`scripts/build-la-geography-dataset.mjs` from public sources: the county's border and ZIP areas from the Census Bureau, cities
-and communities from the county. A brand-new database gets it from `scripts/local/stack.mjs` (`loadAreas`): stage, activate the
+`data/geography/los-angeles-county/la-county-06037-2026-07-12-v2` holds the released data with its checksums, made from
+public sources: the county's border and ZIP areas from the Census Bureau, cities and communities from the county. A brand-new database gets it from `scripts/local/stack.mjs` (`loadAreas`): stage, activate the
 cities and ZIP areas, activate the communities, build the regions. Each step checks the checksums and stops on anything
 unexpected. Production went through the same steps on 2026-07-12 and 2026-10-13.
 

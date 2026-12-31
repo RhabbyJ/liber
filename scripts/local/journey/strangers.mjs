@@ -8,8 +8,10 @@ const NOBODY = "00000000-0000-4000-8000-000000000001";
 
 /** Pages for guests. Two of them send people on who came without a reason. Every other page asks for a login first. */
 const FOR_GUESTS = [
-  "/", "/auth/confirm", "/forgot-password", "/forgot-password/verify", "/how-it-works", "/login", "/reset-password", "/signup", "/signup/verify", "/unsubscribe",
+  "/", "/auth/confirm", "/forgot-password", "/forgot-password/verify", "/how-it-works", "/login", "/pricing", "/privacy", "/reset-password", "/signup", "/signup/verify", "/terms", "/unsubscribe",
 ];
+/** Only there while something is sold, so while the site has Stripe. */
+const SOLD = "/pricing";
 
 /** Routes a stranger may use, and what they answer to a request without content. Every other route has to refuse. */
 const forEverybody = (isBuilt) => ({
@@ -38,7 +40,7 @@ export default async function walk({ assert, cast, isBuilt, request, step, supab
 
   await step(`${pages.length} pages: open to guests on purpose, or the login first`, () => together(pages, async (page) => {
     const guest = FOR_GUESTS.includes(page);
-    const { headers } = await request(null, page, { expect: guest ? [200, 307] : 307 });
+    const { headers } = await request(null, page, { expect: page === SOLD ? [200, 404] : guest ? [200, 307] : 307 });
     const to = headers.get("location")?.replace(/^https?:\/\/[^/]+/, "");
     if (guest) assert(!to || FOR_GUESTS.includes(to.split("?")[0]), `${page} sends a guest to ${to}.`);
     else {

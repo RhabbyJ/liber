@@ -81,19 +81,22 @@ async function letter(tx: Tx, { sentHoursAgo = 1 } = {}) {
   return { ...deal, id };
 }
 
+const shut: Case = async (tx) => {
+  const userId = await person(tx, ["BUYER"]);
+  await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date() }, where: { id: userId } });
+  return { over: () => tx.user.update({ data: { status: "ACTIVE", suspendedAt: null }, where: { id: userId } }), userId };
+};
+
 const CASES: Record<keyof typeof STILL_TRUE, Case> = {
-  ACCOUNT_SUSPENDED: async (tx) => {
-    const userId = await person(tx, ["BUYER"]);
-    await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date() }, where: { id: userId } });
-    return { over: () => tx.user.update({ data: { status: "ACTIVE", suspendedAt: null }, where: { id: userId } }), userId };
-  },
+  ACCOUNT_CLOSED: shut,
+  ACCOUNT_SUSPENDED: shut,
   ADMIN_ADDED: async (tx) => {
     const userId = await person(tx, ["ADMIN"]);
     return { over: () => tx.user.update({ data: { roles: ["BUYER"] }, where: { id: userId } }), userId };
   },
   ADMIN_DAILY: async (tx) => {
     const [userId, waiting] = [await person(tx, ["ADMIN"]), await person(tx, ["SELLER"])];
-    await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: waiting }, update: { status: "PENDING" }, where: { userId: waiting } });
+    await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId: waiting }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId: waiting } });
     return { over: () => tx.user.update({ data: { roles: ["BUYER"] }, where: { id: userId } }), subjectId: dayKey(new Date()), userId };
   },
   BADGE_EXPIRING: badge({ expiresAt: inHours(-1) }),

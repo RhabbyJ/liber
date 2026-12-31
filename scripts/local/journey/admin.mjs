@@ -146,7 +146,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await desk.click(street(1));
       await desk.at(`/admin/homes/${first}`);
       await desk.see("Photo ID");
-      await desk.see("Bill or tax statement");
+      await desk.see("Tax bill or deed");
       await read(desk);
       await desk.click("Approve");
       await desk.at(new RegExp(`^/admin/homes/(?!${first}).+\\?show=homes$`));
@@ -182,8 +182,8 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await desk.go(`/admin/homes/${second}`);
       await desk.click("Take back"); // and while this question is open, Alex does it
       await phone.click("Take back");
-      await phone.click("The bill or tax statement turned out not to be right. Send a new one.");
-      await phone.see("Only the bill or tax statement has to be sent again.");
+      await phone.click("The tax bill or deed turned out not to be right. Send a new one.");
+      await phone.see("Only the tax bill or deed has to be sent again.");
       await phone.evaluate(`document.querySelector("#decision textarea").focus(); scrollTo(0, 0);`);
       await phone.press("a", 3);
       assert.equal(await phone.evaluate("scrollY"), 0, "The page runs away from the papers while somebody writes about them.");
@@ -197,7 +197,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await desk.gone("Take the approval back");
       const seller = await open(faye, "/notifications", { width: 375 });
       await seller.see(`${street(2)} is no longer verified`);
-      await seller.see("The bill or tax statement turned out not to be right. Send a new one. It is from 2019.");
+      await seller.see("The tax bill or deed turned out not to be right. Send a new one. It is from 2019.");
       assert.equal(await homeState(second), "REJECTED");
     });
   }
@@ -355,7 +355,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   async function sellers(open) {
     await step("a rejected seller reads why, asks again, and is let in, each time on the page that lies open", async () => {
       const [page, theirs] = await Promise.all([open(casey, `/admin/people/${fred.id}`), open(fred, "/account", { width: 375 })]);
-      await theirs.see("You can see whole profiles and invite buyers once we've checked your seller account.");
+      await theirs.see("Verify your home to see whole profiles and invite buyers.");
       await decide(page, "Reject", "Add the home you want to sell first, then ask again.", "Reject");
       await page.see("Fred Fields was rejected");
       await theirs.hear("Add the home you want to sell first");
@@ -372,9 +372,8 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   }
 
   async function former(open) {
-    await step("an old address leads to the new page, and an admin who is none any more gets neither", async () => {
-      const [page, theirs] = await Promise.all([open(casey, "/admin/users"), open(quinn, "/admin")]);
-      await page.at("/admin/people");
+    await step("an admin who is none any more gets nowhere", async () => {
+      const [page, theirs] = await Promise.all([open(casey, "/admin/people"), open(quinn, "/admin")]);
       await page.go(`/admin/people/${quinn.id}`);
       await decide(page, "Remove admin role", null, "Remove");
       await page.see("Quinn Ashe is no longer an admin");

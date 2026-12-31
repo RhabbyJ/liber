@@ -303,6 +303,7 @@ model User {
   uploadSessions           UploadSession[]
   authOperations           AuthOperation[]
   identityChecks           IdentityCheck[]
+  sellerPasses             SellerPass[]
   conversationParticipants ConversationParticipant[]
   userBlocksCreated        UserBlock[]                    @relation("UserBlockBlocker")
   userBlocksReceived       UserBlock[]                    @relation("UserBlockBlocked")
@@ -767,6 +768,8 @@ model IdentityCheck {
   user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   // OTHER_NAME: the ID is fine, but the account has another name.
   status                IdentityCheckStatus @default(UNPAID)
+  // Done with Stripe's real keys. A check from the time of the test keys counts no longer once they are gone.
+  isLive                Boolean             @default(false)
   amountCents           Int
   checkoutSessionId     String?             @unique
   paymentIntentId       String?             @unique
@@ -784,8 +787,34 @@ model IdentityCheck {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  // One that is not over for each person: SQL-only index IdentityCheck_open_key.
+  // One that is not over for each person, live or test: SQL-only index IdentityCheck_open_key.
   @@index([userId])
+}
+
+enum SellerPlan {
+  PLUS
+  PRO
+}
+
+/// What a seller has paid for, once each time. It ends by itself and never renews.
+model SellerPass {
+  id                String     @id @default(cuid())
+  userId            String     @db.Uuid
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  plan              SellerPlan
+  // Paid with real money, and not with a test card.
+  isLive            Boolean
+  amountCents       Int
+  checkoutSessionId String     @unique
+  // Null when a code paid for all of it.
+  paymentIntentId   String?    @unique
+  // Later than its payment when it goes on after one of the same plan.
+  startsAt          DateTime
+  endsAt            DateTime
+  refundedAt        DateTime?
+  createdAt         DateTime   @default(now())
+
+  @@index([userId, endsAt])
 }
 
 model BuyerBadge {
@@ -938,6 +967,8 @@ model VerificationDocument {
   rejectionReason         String?
   ownershipEvidenceKind   OwnershipEvidenceKind?
   propertyIdentityVersion Int?
+  // The stored file is one the server made from what was sent, see server/uploads/render.ts.
+  isRendered              Boolean                @default(false)
 
   badgeEvidence            BuyerBadge[]                   @relation("BadgeEvidence")
   governmentIdDecisions    PropertyVerificationDecision[] @relation("GovernmentIdDecision")
@@ -1335,12 +1366,13 @@ model PropertyVerificationDecision {
   propertyId                String
   property                  SellerProperty             @relation(fields: [propertyId], references: [id], onDelete: Cascade, onUpdate: Restrict)
   propertyIdentityVersion   Int
-  reviewerUserId            String                     @db.Uuid
-  reviewer                  User                       @relation("PropertyDecisionReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  governmentIdDocumentId    String
-  governmentIdDocument      VerificationDocument       @relation("GovernmentIdDecision", fields: [governmentIdDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  addressEvidenceDocumentId String
-  addressEvidenceDocument   VerificationDocument       @relation("AddressEvidenceDecision", fields: [addressEvidenceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // Nobody, when the seller's checked ID names the owner the county has on file. `checklist` says which check it was.
+  reviewerUserId            String?                    @db.Uuid
+  reviewer                  User?                      @relation("PropertyDecisionReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  governmentIdDocumentId    String?
+  governmentIdDocument      VerificationDocument?      @relation("GovernmentIdDecision", fields: [governmentIdDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  addressEvidenceDocumentId String?
+  addressEvidenceDocument   VerificationDocument?      @relation("AddressEvidenceDecision", fields: [addressEvidenceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   decision                  PropertyVerificationStatus
   checklist                 Json
   notes                     String?

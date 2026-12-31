@@ -4,7 +4,7 @@ import { labelOf } from "@liber/validators";
 export const PEOPLE_ROLES = [{ label: "Buyers", value: "buyer" }, { label: "Sellers", value: "seller" }, { label: "Admins", value: "admin" }] as const;
 export const PEOPLE_STATES = [
   { label: "Suspended", value: "suspended" }, { label: "Waiting for approval", value: "waiting" }, { label: "Seller access on hold", value: "held" },
-  { label: "Profile hidden", value: "hidden" },
+  { label: "Profile hidden", value: "hidden" }, { label: "Closed by them", value: "closed" },
 ] as const;
 export const PEOPLE_PER_PAGE = 50;
 

@@ -10,6 +10,7 @@
     "test:database": "vitest run --mode database"
   },
   "dependencies": {
+    "@hyzyla/pdfium": "3.0.1",
     "@liber/db": "*",
     "@liber/validators": "*",
     "@next/env": "16.5.3",

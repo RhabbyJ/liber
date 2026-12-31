@@ -15,6 +15,7 @@ import { Page } from "../../../../components/ui/page";
 import { Ago } from "../../../../components/ui/time";
 import { historyHref } from "../../../../lib/admin-history";
 import { firstName } from "../../../../lib/person";
+import { CLOSED } from "../../../../server/account/door";
 import { restorePerson, updateSignIn } from "../../../../server/admin/actions";
 import { history } from "../../../../server/admin/history";
 import { personPage } from "../../../../server/admin/person";
@@ -69,8 +70,8 @@ export default async function PersonDetailPage({ params, searchParams }: Route) 
         {suspended || signIn ? (
           <div className={`stack tight ${styles.notices}`}>
             {suspended ? (
-              <Alert action={<PressButton action={restorePerson} className="button secondary sm" fields={{ seen: found.seen, userId }}>Restore</PressButton>} title="This account is suspended." tone="bad">
-                {suspended.reason}{suspended.by && suspended.at ? <> By {suspended.by}, <Ago at={suspended.at} sentence />.</> : null}
+              <Alert action={<PressButton action={restorePerson} className="button secondary sm" fields={{ seen: found.seen, userId }}>Restore</PressButton>} title={suspended.reason === CLOSED ? `${name} closed this account.` : "This account is suspended."} tone={suspended.reason === CLOSED ? "info" : "bad"}>
+                {suspended.reason === CLOSED ? null : <>{suspended.reason}{suspended.by && suspended.at ? <> By {suspended.by}, <Ago at={suspended.at} sentence />.</> : null}</>}
                 {" "}Restoring lets {name} log in again{admin ? ", as an admin" : ""}. What has ended stays ended.
               </Alert>
             ) : null}

@@ -30,7 +30,7 @@ import { afterForm } from "./sync";
  * messages (`thread`), because people type as soon as they have opened a chat.
  */
 export function Foot({ chat, now, onTimes, thread, zone }: { chat: Chat; now: Date; onTimes: () => void; thread?: ThreadState; zone: string }) {
-  const { answered, home, id, inviteId, person, profileId, role, sentAt } = chat;
+  const { answered, home, id, inviteId, person, profileId, role } = chat;
   const name = firstName(person);
   const state = stateNow(chat.state, now);
   /** What was pressed can be gone now, also where the state is the same as before. */
@@ -76,7 +76,7 @@ export function Foot({ chat, now, onTimes, thread, zone }: { chat: Chat; now: Da
               <p className="meta">{thread ? aboutReminder(thread.reminder, name, now, zone) : "\u00a0"}</p>
             </div>
             {reminder && "at" in reminder ? <RemindButton at={reminder.at} inviteId={inviteId} name={name} onDone={again} /> : null}
-            <WithdrawInvite className="link" inviteId={inviteId} name={name} onDone={again} sentAt={sentAt} />
+            <WithdrawInvite className="link" inviteId={inviteId} name={name} onDone={again} />
           </div>
         </footer>
       );
@@ -90,7 +90,7 @@ export function Foot({ chat, now, onTimes, thread, zone }: { chat: Chat; now: Da
             {link ? <Link className="button secondary sm" href={link.href}>{link.label}</Link> : null}
             {/* A review takes nobody the no away. */}
             {answered ? null : role === "BUYER" ? <DeclineInvite className="link" inviteId={inviteId} name={name} onDone={again}>Decline invite</DeclineInvite>
-              : <WithdrawInvite className="link" inviteId={inviteId} name={name} onDone={again} sentAt={sentAt} />}
+              : <WithdrawInvite className="link" inviteId={inviteId} name={name} onDone={again} />}
             <Unsent id={id} />
           </div>
         </footer>

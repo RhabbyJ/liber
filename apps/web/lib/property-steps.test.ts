@@ -13,7 +13,7 @@ it("shows exactly one next step: what takes seconds first, then what takes someb
     step(review, ["photos"]),
     step(review, []),
     step({ kind: "REJECTED", reason: "The ID can't be read." }, ["price"]),
-  ]).toEqual(["Add the address", "Add the price", "Confirm you own it", "Add photos", null, "Fix it"]);
+  ]).toEqual(["Add the address", "Add the price", "Verify this home", "Add photos", null, "Fix it"]);
 });
 
 it("leads a ready home to its buyers, and somebody who may not see them yet to what is missing", () => {

@@ -14,8 +14,6 @@ import styles from "./verification.module.css";
 import { wordsOf } from "./words";
 
 type Props = {
-  /** Whether documents can be sent and opened at all right now. */
-  available: boolean;
   /** Offers the test badge. */
   canTest: boolean;
   /** For the photo ID: what the check at Stripe costs. It takes the place of a document. */
@@ -29,7 +27,7 @@ type Props = {
  * One badge: where it stands, what to do, and the box with the document. The box is the same one in every state, so a
  * document that waits or counts can always be looked at, replaced and taken back in the same place.
  */
-export function BadgeRow({ available, canTest, price = null, standing, time }: Props) {
+export function BadgeRow({ canTest, price = null, standing, time }: Props) {
   const { add, again, anchor, kind, loses, sentence, title, yours } = wordsOf(standing.type);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const paper = paperOf(standing);
@@ -66,7 +64,7 @@ export function BadgeRow({ available, canTest, price = null, standing, time }: P
       <Explanation price={price} standing={standing} time={time} />
       {price && (!paper || (standing.state === "VERIFIED" && standing.soon && !standing.next)) ? (
         standing.state !== "VERIFIED" || standing.soon ? <Link className={`button secondary ${styles.check}`} href="/account/identity?next=/buyer/badges">{standing.state === "NONE" ? "Verify my ID" : "Verify my ID again"}</Link> : null
-      ) : available ? (
+      ) : (
         <DocumentUpload
           current={paper && { id: paper.id, name: paper.name ?? title }}
           label={paper ? yours : standing.state === "NONE" || standing.state === "VERIFIED" ? add : again}
@@ -74,7 +72,7 @@ export function BadgeRow({ available, canTest, price = null, standing, time }: P
           purpose={{ kind }}
           remove={takeBack}
         />
-      ) : takeBack}
+      )}
       {canTest && standing.state !== "VERIFIED" ? (
         <ActionForm action={giveMyselfTestBadge} className={styles.test}>
           <SubmitButton className="button secondary sm">Give myself a test badge</SubmitButton>

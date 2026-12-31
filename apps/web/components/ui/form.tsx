@@ -12,6 +12,7 @@ import { number } from "../../lib/format";
 import { caretAfterDigits, groupDigits, parseWholeNumber, staysAsTyped } from "../../lib/number-input";
 import { useOnline } from "../../lib/online";
 import { Icon } from "../icon";
+import { PlansLink } from "../plans/plans-link";
 import { answerOf, signed } from "./call";
 import { Alert } from "./feedback";
 import { useSending, useSlow } from "./sending";
@@ -171,7 +172,7 @@ export function WayOut({ code }: { code: string }) {
 export function Refusal({ action, refusal }: { action?: ReactNode; refusal: Refused }) {
   const isOnline = useOnline();
   if (refusal.offline && isOnline) return null;
-  const way = refusal.code === "SIGNED_OUT" || needsLoading(refusal.code) ? <WayOut code={refusal.code} /> : action;
+  const way = refusal.code === "SIGNED_OUT" || needsLoading(refusal.code) ? <WayOut code={refusal.code} /> : refusal.code === "PLAN_LIMIT" ? <PlansLink /> : action;
   return <Alert action={way} live tone="bad"><Words text={refusal.message} /></Alert>;
 }
 

@@ -17,8 +17,8 @@ export type Session = Prisma.UploadSessionGetPayload<object>;
 
 /** A folder for a photo, a file for a document. */
 export const storagePathOf = (owner: string, id: string, isPhoto: boolean) => (isPhoto ? `${owner}/${id}` : `${owner}/${id}/file`);
-/** Where the browser sends it. A photo as it came from the camera never stays: only the sizes made from it do. */
-export const arrivalPathOf = ({ purpose, storagePath }: Pick<Session, "purpose" | "storagePath">) => (purpose === "PROPERTY_IMAGE" ? `${storagePath}/original` : storagePath);
+/** Where the browser sends it. What arrives never stays: only what the server makes of it does. */
+export const arrivalPathOf = ({ storagePath }: Pick<Session, "storagePath">) => `${storagePath}/original`;
 
 /** Added to the version of a photo that was deleted. No home ever gets there, so the photo shows nowhere. */
 export const DELETED = 1_000_000;

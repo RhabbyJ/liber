@@ -6,9 +6,9 @@ import type { SessionUser } from "../authz";
 import { inTransaction } from "../core/db";
 import { requireSellerWrites } from "../homes/lock";
 import { photoVariants } from "../photos/variants";
-import { requireConfidentialDocumentAccess } from "../verification/document-access";
 import { addDocument } from "./documents";
-import { documentProblem, fileType } from "./inspect";
+import { fileType } from "./inspect";
+import { renderDocument } from "./render";
 import { holdUpload, refuseWhenFull, savedPhoto, savedPhotoSelect, uploaded } from "./result";
 import { arrivalPathOf, badFile, fileMissing, finalize, uploadGone, type Session } from "./session";
 import { readFile, removeFiles, storeFile } from "./storage";
@@ -25,7 +25,6 @@ export async function finishUpload(user: SessionUser, id: string, { order }: { o
     if (!session.propertyId) throw uploadGone(); // its home was deleted
     requireSellerWrites(user);
   }
-  if (session.purpose !== "PROPERTY_IMAGE") requireConfidentialDocumentAccess();
 
   const bytes = await readFile(session.bucket, arrivalPathOf(session));
   if (!bytes) return finishedMeanwhile(session);
@@ -77,9 +76,13 @@ async function finishPhoto(session: Session, bytes: Uint8Array, order: number | 
 
 async function finishDocument(session: Session, bytes: Uint8Array) {
   const type = fileType(bytes);
-  const problem = type ? await documentProblem(bytes, type) : "This isn't a PDF or a photo. Use PDF, JPG, PNG or WebP.";
-  if (!type || problem) throw await refuse(session, problem!);
-  return addDocument(session, { fileSha256: createHash("sha256").update(bytes).digest("hex"), fileSizeBytes: bytes.length, mimeType: type });
+  if (!type) throw await refuse(session, "This isn't a PDF or a photo. Use PDF, JPG, PNG or WebP.");
+  const made = await renderDocument(bytes, type);
+  if ("problem" in made) throw await refuse(session, made.problem);
+  await storeFile(session.bucket, session.storagePath, made.bytes, made.mimeType);
+  // Before it counts, like the original of a photo: nobody ever opens the file that a stranger sent.
+  await removeFiles(session.bucket, [arrivalPathOf(session)]);
+  return addDocument(session, { fileSha256: createHash("sha256").update(made.bytes).digest("hex"), fileSizeBytes: made.bytes.length, isRendered: true, mimeType: made.mimeType });
 }
 
 /** Notes why a file does not count and takes it away at once. Should that fail, the next cleaning does it (jobs.ts). */

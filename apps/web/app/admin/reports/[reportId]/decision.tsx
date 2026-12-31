@@ -60,7 +60,7 @@ export function ReportDecision({ fields, found }: { fields: Record<string, strin
           >
             {suspendText(name, unfinished)}
           </DecideButton>
-          {hidden ? null : (
+          {hidden || reported.closed ? null : (
             <DecideButton
               action={actOnReport}
               className={main}

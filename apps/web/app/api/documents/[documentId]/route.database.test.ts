@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sentHome } from "../../../../server/admin/fixtures.test-helper";
 import type { Tx } from "../../../../server/core/db";
 import { as, buyer, person, seller, undone } from "../../../../server/test/database";
+import { fakeStorage, smallPdf } from "../../../../server/uploads/storage.test-helper";
 import { GET } from "./route";
 
 const download = vi.hoisted(() => vi.fn());
@@ -11,15 +12,17 @@ vi.mock("../../../../server/supabase", () => ({
   createSupabaseAdminClient: ({ streams = false } = {}) => streams && ({ storage: { from: (bucket: string) => ({ download: (path: string) => ({ asStream: () => download(bucket, path) }) }) } }),
 }));
 
+vi.mock("../../../../server/uploads/storage", async () => (await import("../../../../server/uploads/storage.test-helper")).fakeStorage);
+
 beforeEach(() => { download.mockImplementation(async () => ({ data: new Blob(["%PDF-1.7 private"]).stream(), error: null })); });
 afterEach(() => { vi.unstubAllEnvs(); download.mockReset(); });
 
 const open = (documentId: string) => GET(new NextRequest(`http://localhost:3004/api/documents/${documentId}`), { params: Promise.resolve({ documentId }) });
 
-async function sent(tx: Tx, facts: { mimeType?: string; reviewStatus?: "PENDING" | "WITHDRAWN" } = {}) {
+async function sent(tx: Tx, facts: { isRendered?: boolean; mimeType?: string; reviewStatus?: "PENDING" | "WITHDRAWN" } = {}) {
   const { profileId, userId } = await buyer(tx);
   const { id } = await tx.verificationDocument.create({
-    data: { buyerProfileId: profileId, documentType: "PRE_APPROVAL", mimeType: "application/pdf", originalFilename: "Maya\"\r\nX: 1.pdf", storagePath: `${userId}/letter.pdf`, uploadedByUserId: userId, userId, ...facts },
+    data: { buyerProfileId: profileId, documentType: "PRE_APPROVAL", isRendered: true, mimeType: "application/pdf", originalFilename: "Maya\"\r\nX: 1.pdf", storagePath: `${userId}/letter.pdf`, uploadedByUserId: userId, userId, ...facts },
     select: { id: true },
   });
   return { documentId: id, ownerId: userId };
@@ -82,10 +85,18 @@ describe("opening a private document", () => {
     expect((await as(ownerId, () => open(documentId))).status).toBe(503);
   }));
 
-  it("opens nothing where documents are not scanned for malware yet", () => undone(async (tx) => {
-    const { documentId, ownerId } = await sent(tx);
-    vi.stubEnv("VERCEL_ENV", "production");
-    expect((await as(ownerId, () => open(documentId))).status).toBe(503);
+  it("never shows a file as somebody sent it: an old one becomes a picture first, or stays shut", () => undone(async (tx) => {
+    const [good, bad] = [await sent(tx, { isRendered: false, mimeType: "image/png" }), await sent(tx, { isRendered: false })];
+    const original = await smallPdf();
+    await fakeStorage.storeFile("verification-documents", `${good.ownerId}/letter.pdf`, original);
+    await fakeStorage.storeFile("verification-documents", `${bad.ownerId}/letter.pdf`, Buffer.from("%PDF-1.7 <script>"));
+    const answer = await as(good.ownerId, () => open(good.documentId));
+    expect([answer.status, answer.headers.get("content-type")]).toEqual([200, "application/pdf"]);
+    const kept = await fakeStorage.readFile("verification-documents", `${good.ownerId}/letter.pdf`);
+    expect(kept).not.toEqual(original);
+    expect(await tx.verificationDocument.findUniqueOrThrow({ where: { id: good.documentId } })).toMatchObject({ fileSizeBytes: kept!.length, isRendered: true, mimeType: "application/pdf" });
+    download.mockClear();
+    expect((await as(bad.ownerId, () => open(bad.documentId))).status).toBe(422);
     expect(download).not.toHaveBeenCalled();
   }));
 });

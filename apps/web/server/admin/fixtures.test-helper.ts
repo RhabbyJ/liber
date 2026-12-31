@@ -51,7 +51,7 @@ export async function homePaper(
 
 async function add(tx: Tx, data: Omit<Prisma.VerificationDocumentUncheckedCreateInput, "storagePath">) {
   const { id } = await tx.verificationDocument.create({
-    data: { mimeType: "application/pdf", storagePath: `${data.userId}/${randomUUID()}.pdf`, uploadedByUserId: data.userId, ...data }, select: { id: true },
+    data: { isRendered: true, mimeType: "application/pdf", storagePath: `${data.userId}/${randomUUID()}.pdf`, uploadedByUserId: data.userId, ...data }, select: { id: true },
   });
   return id;
 }

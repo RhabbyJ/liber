@@ -5,6 +5,7 @@ import { JustPublished, MyProfile } from "../../../components/profile/my-profile
 import { verificationNews } from "../../../components/verification/words";
 import { answersFrom, chosenArea } from "../../../lib/buyer-profile";
 import { areaBySlug } from "../../../server/areas/catalogue";
+import { checkAhead } from "../../../server/identity/check";
 import { ownProfile, profileNews, wellKnownPlaces } from "../../../server/buyer/profile";
 import { verification } from "../../../server/buyer/verification";
 import { requireSessionRole } from "../../../server/session";
@@ -20,7 +21,7 @@ export default async function BuyerProfilePage({ searchParams }: PageProps<"/buy
   if (!profile.publishedAt) {
     // From the map to here by signing up, see auth-intent.ts. Whatever they have answered themselves counts.
     const taken = typeof from === "string" && profile.status === null ? await answersOfSearch(from) : undefined;
-    return <FirstProfile answers={profile.answers} me={profile.facts} places={places} taken={taken} />;
+    return <FirstProfile answers={profile.answers} idCheck={await checkAhead(user.id)} me={profile.facts} places={places} taken={taken} />;
   }
   const verified = verificationNews(standings);
   if (published && profile.status === "ACTIVE" && !profile.hidden) return <JustPublished profile={profile} verified={verified} />;

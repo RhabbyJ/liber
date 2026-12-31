@@ -9,7 +9,9 @@ import { findDeals, unfinishedDeals } from "../deals/deals";
 import { homeFacts, homeSelect, numberOf } from "../homes/facts";
 import { homeStatuses, type HomeStatus } from "../homes/status";
 import { failedMail, type FailedMail } from "../notify/health";
+import { hasStripe } from "../payments/stripe";
 import { personSelect } from "../people";
+import { planOf, planText } from "../plans/passes";
 import { testingMode } from "../testing-mode";
 import { canGoBack, documentRule, sentSelect } from "../verification/badges";
 import { paperOf, paperSelect, type Paper } from "../verification/paper";
@@ -76,6 +78,8 @@ export type PersonPage = {
     access: Step & { status: "APPROVED" | "PENDING" | "REJECTED" | "SUSPENDED" };
     homes: Some<{ facts: HomeFacts; href: string; status: HomeStatus }>;
     invites: { answered: number; sent: number };
+    /** "Plus until Mar 31, 2027", or null while there are no plans. */
+    plan: string | null;
     seen: string;
     /** Since when a request waits. */
     since: string | null;
@@ -150,7 +154,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
     }) : [],
   ]);
   const unfinished = [...new Set([...selling, ...buying])];
-  const [deals, found] = await Promise.all([openDeals(id, unfinished, DEALS), findDeals(prisma, unfinished)]);
+  const [deals, found, pass] = await Promise.all([openDeals(id, unfinished, DEALS), findDeals(prisma, unfinished), hasStripe() ? planOf(prisma, id) : null]);
   const countOf = (ids: string[]) => countDeals(found.filter(({ inviteId }) => ids.includes(inviteId)));
   const admin = row.roles.includes("ADMIN");
   const facts = profile && buyerFacts(profile);
@@ -205,6 +209,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
         more: allHomes - homes.length,
       },
       invites: { answered: counts.answered, sent: counts.sent },
+      plan: pass && planText(pass),
       seen: sellerState(access),
       since: access?.status === "PENDING" ? access.updatedAt.toISOString() : null,
       twins: twins.map((twin) => ({ email: twin.email, href: `/admin/people/${twin.id}` })),

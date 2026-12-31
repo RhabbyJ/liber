@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
   const origin = configuredSiteOrigin();
   return {
     rules: {
-      allow: ["/", "/how-it-works", "/login", "/signup"],
+      allow: ["/", "/how-it-works", "/login", "/pricing", "/privacy", "/signup", "/terms"],
       disallow: [...PRIVATE_PAGES, "/api", "/auth"],
       userAgent: "*",
     },

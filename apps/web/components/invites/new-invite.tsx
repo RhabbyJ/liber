@@ -21,7 +21,7 @@ export function NewInviteView({ invite }: { invite: NewInvite }) {
   if (!homes.length) {
     return (
       <ComposeNotice actions={<Link className="button" href={`/seller/properties/new?next=${encodeURIComponent(`/seller/invite/${id}`)}`}>Add your home</Link>} icon="home" title={`Which home is for ${name}?`}>
-        Add your home first. Once we&apos;ve checked that it&apos;s yours to sell, you can invite {name}.
+        Add your home first. Once it&apos;s verified, you can invite {name}.
       </ComposeNotice>
     );
   }

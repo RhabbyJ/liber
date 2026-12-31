@@ -1,3 +1,4 @@
+import { countOf, endTime } from "./format";
 import type { DealState } from "./deal-text";
 
 // What an invite that is over leaves room for. One place, so that the invites, the chat and a buyer's page agree.
@@ -10,6 +11,10 @@ export const turnedDown = (state: DealState) => state.kind === "ended" && !state
 
 /** One of the two said no, as the seller sees it. An invite that ran out, or that the seller took back, was no answer. */
 export const saidNo = (state: DealState) => state.kind === "ended" && !state.interestedAt && state.reason !== "EXPIRED" && state.reason !== "WITHDRAWN_BY_YOU";
+
+/** Why no invite can go out now: the plan has no more, or it were too many for one day. */
+export const noneLeftText = ({ days, most, nextAt }: { days: number; most: number; nextAt: string | null }) =>
+  `${days === 1 ? `You've sent ${countOf(most, "invite")} in the last 24 hours.` : `Your plan has ${countOf(most, "invite")} in ${days} days, and they're used up.`} The next one is possible on ${endTime(nextAt!)}${days === 1 ? "" : " at the earliest"}.`;
 
 /** The button for that step. */
 export function nextStepLink(step: NextStep, { buyerProfileId, homeId }: { buyerProfileId: string; homeId: string }) {

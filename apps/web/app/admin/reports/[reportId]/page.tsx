@@ -80,7 +80,7 @@ export default async function ReportPage({ params, searchParams }: Route) {
             <section className="section">
               <h2>About</h2>
               <PersonLine known={{ open: 0, reports: 0, suspendedBefore: reported.suspendedBefore }} person={reported}>{reported.side}, joined {date(reported.since)}</PersonLine>
-              {reported.suspended ? <Status tone="bad">Suspended</Status> : null}
+              {reported.suspended ? <Status tone="bad">Suspended</Status> : reported.closed ? <Status tone="wait">Closed by them</Status> : null}
             </section>
             <section className="section">
               <h2>Reported by</h2>

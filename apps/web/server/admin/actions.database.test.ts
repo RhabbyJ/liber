@@ -18,10 +18,11 @@ async function emptyDesk(tx: Tx) {
   await tx.sellerProperty.updateMany({ data: { ownershipVerificationStatus: "NOT_SUBMITTED" }, where: { ownershipVerificationStatus: "PENDING" } });
 }
 
+/** Somebody an admin has turned down before. A new seller waits for nobody: a verified home opens everything. */
 async function asking(tx: Tx, name: string, ago: number) {
   const id = await person(tx, ["SELLER"], name);
-  await tx.$executeRaw`INSERT INTO public."SellerAccess" (id, "userId", status, "updatedAt") VALUES (${id}, ${id}::uuid, 'PENDING', ${minutesAgo(ago)})
-    ON CONFLICT ("userId") DO UPDATE SET status = 'PENDING', "updatedAt" = excluded."updatedAt"`;
+  await tx.$executeRaw`INSERT INTO public."SellerAccess" (id, "userId", status, "reviewedAt", "updatedAt") VALUES (${id}, ${id}::uuid, 'PENDING', ${minutesAgo(ago + 60)}, ${minutesAgo(ago)})
+    ON CONFLICT ("userId") DO UPDATE SET status = 'PENDING', "reviewedAt" = excluded."reviewedAt", "updatedAt" = excluded."updatedAt"`;
   return id;
 }
 

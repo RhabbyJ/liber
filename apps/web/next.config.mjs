@@ -19,23 +19,15 @@ const nextConfig = {
   experimental: { agentUpgrade: false, useOffline: true },
   reactStrictMode: true,
   transpilePackages: ["@liber/db", "@liber/validators"],
+  // It finds its WebAssembly file next to itself, which it could not in a bundle.
+  serverExternalPackages: ["@hyzyla/pdfium"],
   outputFileTracingIncludes: {
     "/api/loi/negotiations/*/pdf": ["./server/loi/fonts/DejaVuSans.ttf"],
   },
   // Here and not as pages: a page begins with its frame, and then it is too late to lead anywhere without scripts.
   async redirects() {
-    const staff = {
-      "audit-log": "/history", badges: "?show=documents", "buyer-profiles": "/people?role=buyer", documents: "?show=documents", homes: "?show=homes", invites: "",
-      reports: "?show=reports", users: "/people",
-    };
-    return [
-      // The names of the staff's pages before 2026-12. Emails and bookmarks still lead to them.
-      ...Object.entries(staff).map(([before, now]) => ({ destination: `/admin${now}`, permanent: true, source: `/admin/${before}` })),
-      ...["/buyer/notifications", "/seller/notifications"].map((source) => ({ destination: "/notifications", permanent: true, source })),
-      { destination: "/account", permanent: true, source: "/profile" },
-      // Where password managers send somebody who wants to change a password.
-      { destination: "/account#login", permanent: false, source: "/.well-known/change-password" },
-    ];
+    // Where password managers send somebody who wants to change a password.
+    return [{ destination: "/account#login", permanent: false, source: "/.well-known/change-password" }];
   },
   async headers() {
     const securityHeaders = [

@@ -65,7 +65,11 @@ and badges have rules of their own in `verification-documents-badges.md`.
 - Testing mode makes everybody an admin. Once it is off, a red line on the desk and on the health page says how many are one only
   because of it, and one press takes the role from all of them except for whoever presses and whom an admin has chosen: "Keep as
   admin" on a person's page. Only the audit log knows where a role came from (`test-admins.ts`), nothing else is read from it.
+- A new seller does not wait here: their first verified home gives them access. Only sellers somebody has decided about before, or whose
+  verified home was there first, are cases (`asksForAccess`). The desk still approves anybody by hand from their page.
 - A rejected seller can ask again, three times in seven days. A suspended one cannot.
+- Somebody who closed their own account reads as "closed this account" on their page, and "Restore" brings it back.
+- A person's page says which plan a seller has. Money itself is handled in Stripe: a full refund there ends the pass or the ID check.
 - A hidden profile waits here again as soon as its buyer has changed it. The case shows what is new beside what stood there when it
   was hidden (`hiddenAs`).
 - LiberDoor goes by `User.status`, so a suspended person is out at once. Supabase is told right away and again for about three hours.
@@ -81,6 +85,5 @@ and badges have rules of their own in `verification-documents-badges.md`.
 - A button gets its key from `aria-keyshortcuts` alone. "?" lists what the page has.
 - `app/loading.tsx` lets every page stream: a stranger's redirect arrives inside of an answer with the status 200, without any
   data. A `loading.tsx` also covers the pages below it, which is why the desk and the list of people are in route groups.
-- Emails and old links lead to `/admin/users`, `/admin/documents` and so on. `next.config.mjs` knows where those went.
 
 `npm run journey -- admin` goes through all of it, `server/admin/*.database.test.ts` hold the rules and the races.

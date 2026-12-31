@@ -42,7 +42,7 @@ async function removeAbandoned({ deadline }: { deadline: number }) {
   return { failed, removed };
 }
 
-/** Rows that have done their work. A photo sent a second time to an old address goes with them. */
+/** Rows that have done their work. A file sent a second time to an old address goes with them. */
 async function forgetFinished({ deadline }: { deadline: number }) {
   let forgotten = 0;
   while (Date.now() < deadline) {
@@ -51,7 +51,9 @@ async function forgetFinished({ deadline }: { deadline: number }) {
       where: { status: { in: ["FINALIZED", "CLEANED"] }, updatedAt: { lt: new Date(Date.now() - 2 * 86_400_000) } },
     });
     if (!rows.length) break;
-    await removeFiles(BUCKETS.photo, rows.filter(({ purpose }) => purpose === "PROPERTY_IMAGE").map(arrivalPathOf));
+    const [photos, papers] = [rows.filter(({ purpose }) => purpose === "PROPERTY_IMAGE"), rows.filter(({ purpose }) => purpose !== "PROPERTY_IMAGE")];
+    await removeFiles(BUCKETS.photo, photos.map(arrivalPathOf));
+    await removeFiles(BUCKETS.document, papers.map(arrivalPathOf));
     // Not one that was thrown away in this moment: its row is all that still knows of the file.
     forgotten += (await prisma.uploadSession.deleteMany({ where: { id: { in: rows.map(({ id }) => id) }, status: { in: ["FINALIZED", "CLEANED"] } } })).count;
   }

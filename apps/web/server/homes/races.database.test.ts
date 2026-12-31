@@ -12,7 +12,7 @@ import { sendInvite } from "../invites/send";
 import { buyer, home, leaveSearch, seller, sessionUser } from "../test/database";
 import { finishUpload } from "../uploads/finish";
 import { startUpload } from "../uploads/start";
-import { arrive } from "../uploads/storage.test-helper";
+import { arrive, smallPdf } from "../uploads/storage.test-helper";
 import { addHome } from "./add";
 import { archiveHome, changeAddress } from "./change";
 import { sendForReview } from "./ownership";
@@ -24,7 +24,7 @@ afterAll(() => { vi.unstubAllEnvs(); });
 const db = prisma as unknown as Tx;
 const nothing: Ending = { chats: 0, invites: 0, letters: [], photos: 0, proof: false, tours: [], which: false };
 const OAK = { city: null, street: "1200 Oak Street", unit: null, zip: "91104" };
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\nstartxref\n9\n%%EOF");
+const PDF = await smallPdf();
 
 /**
  * Two requests at the same moment need two real connections, so this seller, and the guests a test invites, have real rows

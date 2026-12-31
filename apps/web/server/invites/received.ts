@@ -9,6 +9,7 @@ import { buyerWishes, wishesSelect } from "../buyers/facts";
 import { notFound } from "../core/errors";
 import { dealState, findMyDeal } from "../deals/deals";
 import { homeSelect } from "../homes/facts";
+import { showsId } from "../identity/checked";
 import { chatsOf } from "../messaging/chats";
 import { chatsOn } from "../messaging/deal";
 import { lineFor, lineSelect } from "../messaging/lines";
@@ -31,6 +32,8 @@ export type ReceivedInvite = AfterEnd & {
   full: boolean;
   home: HomeFacts;
   id: string;
+  /** Stripe has checked the seller's ID. */
+  idVerified: boolean;
   /** What the seller wrote. */
   message: string;
   /** What this buyer wrote down for themselves. */
@@ -55,7 +58,7 @@ export async function receivedInvite(buyerId: string, inviteId: string): Promise
   const deal = await findMyDeal(prisma, buyerId, { inviteId });
   if (deal.role !== "BUYER") throw notFound();
   const { buyerProfileId, conversationId, homeVersion, propertyId } = deal;
-  const [invite, conversation, profile, areas, chats, block, after] = await Promise.all([
+  const [invite, conversation, profile, areas, chats, block, after, idVerified] = await Promise.all([
     prisma.invite.findUniqueOrThrow({ select: { buyerNote: true, property: { select: homeSelect }, seller: { select: personSelect } }, where: { id: inviteId } }),
     prisma.conversation.findUniqueOrThrow({
       select: {
@@ -69,6 +72,7 @@ export async function receivedInvite(buyerId: string, inviteId: string): Promise
     deal.phase === "OPEN" ? chatsOf(buyerId, [conversationId]) : null,
     prisma.userBlock.findFirst({ select: { createdAt: true }, where: { blockedUserId: deal.sellerId, blockerUserId: buyerId } }),
     afterEnd(prisma, inviteId),
+    showsId(prisma, deal.sellerId),
   ]);
   const state = dealState(deal);
   const { full, home } = homeForBuyer(invite.property, { shown: deal.homeShown, snapshot: conversation.propertySnapshot, version: homeVersion });
@@ -88,6 +92,7 @@ export async function receivedInvite(buyerId: string, inviteId: string): Promise
     full,
     home,
     id: inviteId,
+    idVerified,
     message: opening!.text,
     note: invite.buyerNote ?? "",
     online: profile.status === "ACTIVE" && !profile.hiddenAt,

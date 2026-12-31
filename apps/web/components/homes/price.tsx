@@ -19,7 +19,7 @@ type Props = {
   buyers: { close: number; exact: number } | null;
   /** How many fit at every other one. The page does not wait for it. Null when there is nothing to compare. */
   demand: Answer | null;
-  /** That comes once their account is approved. */
+  /** That comes with their first verified home. */
   later: boolean;
   price: number | null;
   /** Somebody was invited to this home, or talks about it. */
@@ -112,7 +112,7 @@ function Asking({ answer, buyers, homeId, later, price, steps }: Omit<Props, "de
           </Suspense>
         </div>
       ) : null}
-      {later ? <p className="soft">Once your account is approved, you&apos;ll see here how many buyers fit at every price. You can change yours then.</p> : null}
+      {later ? <p className="soft">Once your home is verified, you&apos;ll see here how many buyers fit at every price. You can change yours then.</p> : null}
       {/* For those who don't see the line under the box change. The slider says it by itself. */}
       <p className="visually-hidden" role="status">{heard !== null && heard === typed ? fit(heard) : null}</p>
     </div>

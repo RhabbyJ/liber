@@ -1,0 +1,20 @@
+.text {
+  display: grid;
+  gap: 32px;
+}
+
+.text section {
+  display: grid;
+  gap: 8px;
+}
+
+.text h2 {
+  font-size: var(--text-xl);
+}
+
+.text ul {
+  display: grid;
+  gap: 8px;
+  list-style: disc;
+  padding-left: 20px;
+}

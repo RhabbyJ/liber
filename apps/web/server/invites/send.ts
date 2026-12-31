@@ -1,7 +1,8 @@
 import { Prisma } from "@liber/db";
-import { INVITE_HOURS, INVITES_PER_DAY, inviteText, OPENINGS, type newInviteInput } from "@liber/validators";
+import { INVITE_HOURS, inviteText, OPENINGS, type newInviteInput } from "@liber/validators";
 import type { z } from "zod";
 import { endTime } from "../../lib/format";
+import { noneLeftText } from "../../lib/invite-next";
 import { firstName } from "../../lib/person";
 import { inTransaction, isUniqueViolation, type Tx } from "../core/db";
 import { AppError } from "../core/errors";
@@ -51,10 +52,8 @@ export function sendInvite(sellerId: string, { buyerProfileId, homeId, note, ope
     if (sent) return { conversationId: sent.conversation!.id, inviteId: sent.id, name };
 
     await requireIdentity(tx, sellerId, "Verify your ID first, and then send this invite. What you wrote stays here.");
-    const { left, nextAt } = await invitesLeft(sellerId, tx);
-    if (!left) {
-      throw new AppError("NONE_LEFT", `You sent ${INVITES_PER_DAY} invites in the last 24 hours. The next one is possible on ${endTime(nextAt!)}.`, { status: 429 });
-    }
+    const limit = await invitesLeft(sellerId, tx);
+    if (!limit.left) throw new AppError("NONE_LEFT", noneLeftText(limit), { status: 429 });
 
     const home = await tx.sellerProperty.findFirst({ select: { identityVersion: true }, where: { id: homeId, ownerUserId: sellerId } });
     if (!home) throw refused("HOME_NOT_READY");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNamed, recordOf, refusedWith } from "./records-answer";
+import { isNamed, isOwnerOnRecord, recordOf, refusedWith } from "./records-answer";
 
 const answer = (home: object, results = "YS02,YS04") => ({
   Records: [{ Parcel: { FIPSCode: "06037", UnformattedAPN: "5734012008" }, Results: results, ...home }], TotalRecords: 1, TransmissionResults: "", Version: "4.0",
@@ -42,4 +42,14 @@ describe("what public records say", () => {
 it("finds an account's name in the county's words, whatever the order", () => {
   for (const [owner, name] of [["RIVERA MAYA E", "Maya Rivera"], ["RIVERA MAYA & JOSE", "José Rivera"], ["O'NEIL-SMITH ANN", "Ann O'Neil-Smith"], ["THE MAYA RIVERA LIVING TRUST", "Maya Rivera"]] as const) expect(isNamed(owner, name), name).toBe(true);
   for (const [owner, name] of [["RIVERA JOSE", "Maya Rivera"], ["GROVE HOLDINGS LLC", "Maya Rivera"], ["RIVERA MAYA", "Rivera"], ["RIVERA MAYA", ""]] as const) expect(isNamed(owner, name), owner).toBe(false);
+});
+
+it("takes only the person on the ID for the owner on record, never somebody with half the name, a family or a company", () => {
+  for (const [owner, name] of [
+    ["RIVERA MAYA", "MAYA RIVERA"], ["RIVERA MAYA E", "MAYA ELENA RIVERA"], ["RIVERA MAYA", "MAYA ELENA RIVERA"], ["RIVERA JOSE & MAYA", "MAYA RIVERA"], ["Maya Rivera; Theo Marsh", "MAYA RIVERA"], ["O'NEIL ANN", "ANN O'NEIL"], ["RIVERA MAYA LIVING TRUST", "MAYA RIVERA"], ["SMITH JOHN JR", "JOHN SMITH JR"],
+  ] as const) expect(isOwnerOnRecord(owner, name), `${owner} / ${name}`).toBe(true);
+  for (const [owner, name] of [
+    ["GARCIA JOSE M", "JOSE LUIS GARCIA"], ["RIVERA JOSE", "MAYA RIVERA"], ["RIVERA FAMILY TRUST", "MAYA RIVERA"], ["RIVERA HOLDINGS LLC", "MAYA RIVERA"], ["MARSH MAYA & RIVERA THEO", "MAYA RIVERA"], ["", "MAYA RIVERA"], ["RIVERA MAYA", "MAYA"],
+    ["SMITH JOHN SR", "JOHN SMITH JR"], ["SMITH JOHN", "JOHN SMITH JR"], ["SMITH JOHN SR", "JOHN SMITH"], ["SMITH JOHN III & ANN", "JOHN SMITH"],
+  ] as const) expect(isOwnerOnRecord(owner, name), `${owner} / ${name}`).toBe(false);
 });

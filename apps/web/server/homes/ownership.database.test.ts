@@ -34,7 +34,7 @@ describe("sending a home for review", () => {
     expect(await send(sellerId, homeId, { statement: "" })).toMatchObject({ errors: { statement: "Confirm that you own this home or may sell it." }, message: "Add both papers first." });
     expect(await send(sellerId, homeId)).toMatchObject({ code: "INVALID", message: "Add both papers first." });
     await homePaper(tx, { homeId, sellerId }, "GOVERNMENT_ID");
-    expect(await send(sellerId, homeId)).toMatchObject({ message: "Add a bill or tax statement first." });
+    expect(await send(sellerId, homeId)).toMatchObject({ message: "Add a tax bill or deed first." });
     await homePaper(tx, { homeId, sellerId }, "PROPERTY_ADDRESS_PROOF");
     expect(await send(sellerId, homeId, { statement: "" })).toMatchObject({ errors: { statement: "Confirm that you own this home or may sell it." } });
     expect(await kindOf(tx, sellerId, homeId)).toBe("NEEDS_PROOF");
@@ -46,7 +46,7 @@ describe("sending a home for review", () => {
     expect((await tx.sellerProperty.findUniqueOrThrow({ where: { id: homeId } })).authorityAttestedAt).toEqual(since);
 
     const nowhere = await draft(tx, sellerId, { addressLine1: null, city: null, state: null, zip: null });
-    expect(await send(sellerId, nowhere)).toMatchObject({ message: "Add the address first. It has to be on the bill." });
+    expect(await send(sellerId, nowhere)).toMatchObject({ message: "Add the address first. It has to be on the paper." });
   }));
 
   it("after a refusal needs only the paper that was wrong", () => undone(async (tx) => {

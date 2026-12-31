@@ -16,7 +16,7 @@ export function statusText(status: HomeStatus): { text: string; tone?: "bad" | "
   switch (status.kind) {
     case "ARCHIVED": return { text: "Archived" };
     case "NEEDS_DETAILS": return { text: "No address yet" };
-    case "NEEDS_PROOF": return { text: "Ownership not confirmed yet" };
+    case "NEEDS_PROOF": return { text: "Not verified yet" };
     case "IN_REVIEW": return { text: `In review since ${dayName(status.since).replace(/^(Today|Yesterday)$/, (day) => day.toLowerCase())}`, tone: "wait" };
     case "REJECTED": return { text: "Not verified", tone: "bad" };
     case "READY": return { text: "Ready", tone: "good" };
@@ -46,6 +46,6 @@ export function nextStep({ homeId, missing, search, status, yourTurn = 0 }: Home
   if (status.kind === "READY" && search && yourTurn) return { href: lettersHref(homeId), label: yourTurn === 1 ? "Answer the LOI" : `Answer ${yourTurn} LOIs` };
   if (status.kind === "READY" && search) return { href: buyersHref(homeId), label: "Find buyers" };
   if (missing.includes("price")) return step("Add the price", "price");
-  if (status.kind === "NEEDS_PROOF") return step("Confirm you own it", "ownership");
+  if (status.kind === "NEEDS_PROOF") return step("Verify this home", "ownership");
   return missing.includes("photos") ? step("Add photos", "photos") : null;
 }

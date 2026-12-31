@@ -44,7 +44,7 @@ export default async function EditHomePage({ params, searchParams }: Route) {
   const [{ propertyId }, { next }] = await Promise.all([params, searchParams]);
   const home = await load(propertyId);
   if (!home) notFound();
-  const { access, address, buyers, demand, facts, fromRecords, missing, ownership, photos, results, status, talks, testing, user, version, watched } = home;
+  const { access, address, buyers, demand, facts, fromRecords, missing, ownership, photos, price, results, status, talks, testing, user, version, watched } = home;
   const target = { homeId: facts.id, version };
   // Somebody who was about to invite a buyer finds the way back to them.
   const from = safeInternalPath(next, "");
@@ -68,7 +68,7 @@ export default async function EditHomePage({ params, searchParams }: Route) {
   const search = access === "APPROVED";
   const step = buyer && status.kind === "READY" && search ? { href: from, label: "Back to the buyer" } : nextStep({ homeId: facts.id, missing, search, status, yourTurn: talks?.yourTurn });
   // With both papers there, "Send for review" is the main button.
-  const quiet = (status.kind === "NEEDS_PROOF" || status.kind === "REJECTED") && !ownership.toSend.address && !ownership.toSend.photoId && !step?.href.endsWith("#price");
+  const quiet = ownership.way === "PAPERS" && (status.kind === "NEEDS_PROOF" || status.kind === "REJECTED") && !ownership.toSend.address && !ownership.toSend.photoId && !step?.href.endsWith("#price");
   return (
     <AskBeforeLeaving>
       <LiveWhenSaved asOf={new Date().toISOString()} />
@@ -88,7 +88,7 @@ export default async function EditHomePage({ params, searchParams }: Route) {
             <Price buyers={buyers} demand={search && hasAddress ? demand : null} later={!search && hasAddress} price={facts.price} shared={Boolean(talks)} target={target} />
             <Photos home={{ id: facts.id, type: facts.type }} saved={photos} target={target} />
             <Description description={facts.description} target={target} />
-            <Ownership hasAddress={hasAddress} ownership={ownership} status={status} target={target} testing={testing} />
+            <Ownership hasAddress={hasAddress} ownership={ownership} price={price} status={status} target={target} testing={testing} />
           </div>
         </div>
         {step ? <NextStepBar quiet={quiet} step={step} /> : null}

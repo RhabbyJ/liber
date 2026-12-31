@@ -1,0 +1,107 @@
+.head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.plans {
+  display: grid;
+  gap: 16px;
+}
+
+.plan {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 20px;
+  grid-template-rows: auto 1fr auto;
+  padding: 24px;
+}
+
+.plan[data-mine] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.plan h3 {
+  font-size: var(--text-lg);
+}
+
+.price strong {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  letter-spacing: var(--figures);
+  line-height: 1.25;
+}
+
+.price span {
+  color: var(--ink-soft);
+  display: inline-block;
+}
+
+.points {
+  align-content: start;
+  display: grid;
+  gap: 10px;
+}
+
+.points li {
+  align-items: start;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 20px minmax(0, 1fr);
+}
+
+.points svg {
+  color: var(--green);
+  margin-top: 2px;
+}
+
+.way {
+  display: grid;
+  gap: 8px;
+}
+
+.buyers {
+  gap: 20px;
+}
+
+.questions summary {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 12px 20px;
+}
+
+.questions summary svg {
+  transition: rotate var(--dur) var(--ease);
+}
+
+.questions details[open] summary svg {
+  rotate: 180deg;
+}
+
+.questions details > p {
+  color: var(--ink-soft);
+  max-width: 72ch;
+  padding: 0 20px 20px;
+}
+
+.questions summary:focus-visible {
+  border-radius: 0;
+  box-shadow: var(--focus-ring-inset);
+}
+
+@media (min-width: 768px) {
+  .plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .buyers {
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  }
+}

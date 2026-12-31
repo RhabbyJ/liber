@@ -264,6 +264,15 @@ export const NOTICES = {
     mail: { ...account, subject: "Your ID isn't verified yet", text: "Something didn't work out. You can go on without paying again." },
     subject: ({ at, checkId }) => `${checkId}:${at}`, title: () => "Your ID isn't verified yet",
   }),
+  // A pass is paid once and never by itself again, so both say until when.
+  PASS_STARTED: notice<{ passId: string; plan: string; until: string }>({
+    action: "See your plan", body: ({ until }) => `Until ${until}. It doesn't renew by itself.`, href: () => "/pricing",
+    mail: { ...account, subject: "Your LiberDoor pass has started", text: ({ until }) => `It runs until ${until} and doesn't renew by itself.` }, subject: ({ passId }) => passId, title: ({ plan }) => `Your ${plan} pass has started`,
+  }),
+  PASS_ENDING: notice<{ passId: string; plan: string; until: string }>({
+    action: "See plans", body: () => "It doesn't renew by itself. Your homes and chats stay as they are.", href: () => "/pricing",
+    mail: { ...account, subject: ({ until }) => `Your LiberDoor pass ends on ${until}`, text: "It doesn't renew by itself. Your homes and chats stay as they are." }, subject: ({ passId }) => passId, title: ({ plan, until }) => `Your ${plan} pass ends on ${until}`,
+  }),
   // No promise that invites can go out: the seller's own account may still be in review.
   // `watched`: a saved search tells the owner about new buyers from now on.
   HOME_VERIFIED: notice<Home & { decisionId: string; version: number; watched: boolean }>({
@@ -412,6 +421,7 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
   LOI_RECEIVED: [...LETTER, "LOI_DECLINED", "LOI_EXPIRED", "LOI_WITHDRAWN"],
   LOI_WITHDRAWN: LETTER,
   NAME_CHANGED: ["NAME_CHANGED"],
+  PASS_STARTED: ["PASS_ENDING", "PASS_STARTED"],
   PRICE_CHANGED: ["PRICE_CHANGED"],
   PROFILE_AWAY: ["PROFILE_AWAY"],
   PROFILE_HIDDEN: PROFILE,
@@ -439,6 +449,10 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
  * suspended person cannot open anything, so that mail has none.
  */
 export const MAIL_ONLY = {
+  ACCOUNT_CLOSED: {
+    always: true, preference: "emailAccount", replies: "Reply to this email if it wasn't you, or if you want it back.",
+    subject: "Your LiberDoor account is closed", text: "Nobody finds you there anymore, and you can't log in.",
+  },
   ACCOUNT_SUSPENDED: {
     always: true, preference: "emailAccount", replies: "Reply to this email if you think this is a mistake.",
     subject: "Your LiberDoor account is suspended", text: "You can't log in for now.",

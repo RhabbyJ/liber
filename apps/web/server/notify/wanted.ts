@@ -56,6 +56,7 @@ const profileIs = (status: "ACTIVE" | "DRAFT" | "PAUSED", away = false) => found
 /** Kinds that can stop being true between being queued and being sent, which may take two days when mail is down. */
 export const STILL_TRUE = {
   ACCOUNT_SUSPENDED: found(({ userId }) => Prisma.sql`SELECT 1 FROM public."User" WHERE id = ${userId}::uuid AND status = 'SUSPENDED'`),
+  ACCOUNT_CLOSED: found(({ userId }) => Prisma.sql`SELECT 1 FROM public."User" WHERE id = ${userId}::uuid AND status = 'SUSPENDED'`),
   ADMIN_ADDED: found(({ userId }) => Prisma.sql`SELECT 1 FROM public."User" WHERE id = ${userId}::uuid AND 'ADMIN' = ANY (roles)`),
   // On its own day: the next morning has a mail of its own.
   ADMIN_DAILY: found(({ id, userId }) => Prisma.sql`

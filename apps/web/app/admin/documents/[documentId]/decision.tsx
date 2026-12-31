@@ -15,8 +15,8 @@ import type { DocumentCase } from "../../../../server/verification/document-case
 
 const dayText = (day: string) => date(`${day}T12:00:00Z`);
 
-/** What can be decided about this paper now, and what it means for the buyer. `open` is false while private documents are shut. */
-export function DocumentDecision({ fields, found, open }: { fields: Record<string, string>; found: DocumentCase; open: boolean }) {
+/** What can be decided about this paper now, and what it means for the buyer. */
+export function DocumentDecision({ fields, found }: { fields: Record<string, string>; found: DocumentCase }) {
   const { badge, decided, ended, longest, mine, newer, older, owner, paper, profile, rule } = found;
   const name = firstName(owner);
   const wants = profile.wishes.budgetMax;
@@ -37,7 +37,7 @@ export function DocumentDecision({ fields, found, open }: { fields: Record<strin
           <DecideButton action={rejectDocument} confirm="End badge" fields={fields} label="End badge" letter="R" reader={reader} reasons={badgeEndings(!newer)} title={`End the badge ${badgeName}`}>
             Sellers no longer see it. {name} can send another document.
           </DecideButton>
-          {open && rule.dated ? <ApproveDocument className="button secondary" covers={badge.covers} day={badge.day} fields={fields} label="Change badge" longest={longest} name={name} rule={rule} wants={wants} /> : null}
+          {rule.dated ? <ApproveDocument className="button secondary" covers={badge.covers} day={badge.day} fields={fields} label="Change badge" longest={longest} name={name} rule={rule} wants={wants} /> : null}
         </>
       ),
     });
@@ -46,7 +46,6 @@ export function DocumentDecision({ fields, found, open }: { fields: Record<strin
     return bar(<>{name} has sent a newer one since.</>, { other: <Link aria-keyshortcuts="A" className="button" href={fields.show ? `${newer.href}?show=${fields.show}` : newer.href}>Open the newer one</Link> });
   }
   if (owner.suspended) return bar(<>{name}&apos;s account is suspended. This waits until it is active again.</>);
-  if (!open) return bar(<>Private documents can&apos;t be opened at the moment, so this has to wait.</>);
 
   // Once it is decided there is nothing that has to be pressed.
   const className = paper.status === "PENDING" ? "button" : "button secondary";

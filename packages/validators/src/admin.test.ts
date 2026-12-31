@@ -36,8 +36,8 @@ describe("reasons", () => {
   });
 
   it("are the chosen sentence and what the admin added", () => {
-    expect(reasonText(HOME_REJECTIONS, "PAPER_OLD")).toBe("The bill or tax statement is too old. Send a recent one.");
-    expect(reasonText(HOME_REJECTIONS, "PAPER_OLD", "Yours is from 2019.")).toBe("The bill or tax statement is too old. Send a recent one. Yours is from 2019.");
+    expect(reasonText(HOME_REJECTIONS, "PAPER_OLD")).toBe("The tax bill or deed is too old. Send a recent one.");
+    expect(reasonText(HOME_REJECTIONS, "PAPER_OLD", "Yours is from 2019.")).toBe("The tax bill or deed is too old. Send a recent one. Yours is from 2019.");
     expect(reasonText(HOME_REJECTIONS, "OTHER", "Call us first.")).toBe("Call us first.");
   });
 

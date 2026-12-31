@@ -175,10 +175,19 @@ export async function databaseProblems(client, { launch = false } = {}) {
           SELECT decision."reviewerUserId" FROM public."PropertyVerificationDecision" decision
           WHERE decision."propertyId" = home.id AND decision."propertyIdentityVersion" = home."identityVersion" ORDER BY decision."reviewedAt" DESC LIMIT 1
         ) AS giver FROM public."SellerProperty" home WHERE home."ownershipVerificationStatus" = 'APPROVED'
+          -- Without a reviewer: the seller's checked ID named the owner in county records.
+          AND NOT EXISTS (SELECT 1 FROM public."PropertyVerificationDecision" matched WHERE matched."propertyId" = home.id
+            AND matched."propertyIdentityVersion" = home."identityVersion" AND matched."reviewerUserId" IS NULL)
         UNION ALL SELECT 'homes', "ownerUserId", NULL FROM public."SellerProperty" WHERE "testApprovedVersion" IS NOT NULL AND "ownershipVerificationStatus" <> 'APPROVED'
         UNION ALL SELECT 'badges', profile."userId", CASE WHEN NOT badge."isTest" THEN badge."grantedByUserId" END
           FROM public."BuyerBadge" badge JOIN public."BuyerProfile" profile ON profile.id = badge."buyerProfileId" WHERE badge.status = 'ACTIVE'
-        UNION ALL SELECT 'sellers', "userId", CASE WHEN "reviewedAt" IS NOT NULL THEN "reviewedByUserId" END FROM public."SellerAccess" WHERE status = 'APPROVED'
+          -- Stripe checked the ID, with its real keys.
+          AND NOT (badge."badgeType" = 'VERIFIED_IDENTITY' AND badge.source = 'Stripe Identity' AND EXISTS (
+            SELECT 1 FROM public."IdentityCheck" checked WHERE checked."userId" = profile."userId" AND checked."isLive" AND checked.status = 'VERIFIED'))
+        UNION ALL SELECT 'sellers', "userId", CASE WHEN "reviewedAt" IS NOT NULL THEN "reviewedByUserId" END FROM public."SellerAccess" access WHERE status = 'APPROVED'
+          AND NOT (access."reviewedAt" IS NOT NULL AND access."reviewedByUserId" IS NULL AND EXISTS (
+            SELECT 1 FROM public."PropertyVerificationDecision" matched JOIN public."SellerProperty" home ON home.id = matched."propertyId"
+            WHERE home."ownerUserId" = access."userId" AND matched."reviewerUserId" IS NULL))
       ), unchecked AS (
         SELECT what FROM approval WHERE giver IS NULL OR giver = receiver OR giver::text IN (SELECT id FROM tester)
       )

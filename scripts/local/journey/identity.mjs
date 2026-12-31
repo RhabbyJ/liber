@@ -1,14 +1,24 @@
-export const title = "ID checks";
+import { withoutLookups } from "../lookups.mjs";
+
+export const title = "ID checks and passes";
 
 const PAY = /^http:\/\/127\.0\.0\.1:\d+\/pay\//;
 const ID = /^http:\/\/127\.0\.0\.1:\d+\/id\//;
 /** The stand-in's pages have no scripts to wait for. */
 const HERE = { early: true };
 
-/** A buyer and a seller are asked for an ID check where it is needed, pay for it once, and go on where they were. */
-export default async function walk({ assert, cast, db, fine, open, step }) {
-  fine(/Largest Contentful Paint/);
-  const [wren, nora, june, admin] = await Promise.all([cast.buyer("Wren Newcomb", { badges: [] }), cast.seller("Nora Ellison"), cast.buyer("June Alder"), cast.admin()]);
+/**
+ * A buyer and a seller are asked for an ID check where it is needed, pay for it once, and go on where they were. A home is
+ * verified by its owner's ID alone, and a pass gives room for more.
+ */
+export default async function walk({ db, ...tools }) {
+  await withoutLookups(db, () => checks({ db, ...tools }));
+}
+
+async function checks({ assert, cast, db, fine, id, open, step }) {
+  // The second one: every address is typed by hand here.
+  fine(/Largest Contentful Paint/, /50\d \(.*property\/addresses/);
+  const [wren, nora, june, admin, otto] = await Promise.all([cast.buyer("Wren Newcomb", { badges: [] }), cast.seller("Nora Ellison"), cast.buyer("June Alder"), cast.admin(), cast.newcomer("SELLER", { name: "Otto Brandt" })]);
   await db.query(`UPDATE public."BuyerProfile" SET status = 'DRAFT', "publishedAt" = NULL WHERE id = $1`, [wren.profileId]);
   const checkOf = async ({ id }) => (await db.query(`SELECT status, "nameOnId" FROM public."IdentityCheck" WHERE "userId" = $1`, [id])).rows;
   const profileOf = async ({ profileId }) => (await db.query(`SELECT status FROM public."BuyerProfile" WHERE id = $1`, [profileId])).rows[0].status;
@@ -22,12 +32,12 @@ export default async function walk({ assert, cast, db, fine, open, step }) {
   };
   const onPhone = async (page) => assert(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The page is wider than the phone.");
 
-  await Promise.all([buy(), sell()]);
+  await Promise.all([buy(), sell(), own()]);
 
   async function buy() {
     const phone = await open(wren, "/account/identity", { width: 375 });
     await step("a buyer pays, comes back, and can try again without paying again", async () => {
-      await phone.see("Verify your ID once, for $19");
+      await phone.see("Verify your ID, for $19");
       await onPhone(phone);
       await phone.click("Pay $19 and start");
       await isAt(phone, PAY);
@@ -82,15 +92,72 @@ export default async function walk({ assert, cast, db, fine, open, step }) {
     });
   }
 
+  async function own() {
+    const phone = await open(otto, "/seller/properties/new", { width: 375 });
+    const homes = async () => (await db.query(`SELECT id, "ownershipVerificationStatus" AS status FROM public."SellerProperty" WHERE "ownerUserId" = $1 ORDER BY "createdAt"`, [otto.id])).rows;
+    const add = async (street) => {
+      await phone.fill("Address", street);
+      await phone.see("Addresses can't be looked up right now");
+      await phone.click("Enter it yourself");
+      await phone.fill("ZIP code", "91104");
+      await phone.click("House");
+      await phone.click("Add home");
+      await phone.at(/^\/seller\/properties\/[^/]+\/edit/);
+    };
+    const street = `411 Otto ${id} Lane`;
+    await step("the owner's ID is enough: the county knows the name, and the ID knows the address", async () => {
+      await add(street);
+      const [home] = await homes();
+      // What the record service would have said.
+      await db.query(`UPDATE public."SellerProperty" SET "recordOwner" = 'BRANDT OTTO', "recordOwnerVersion" = "identityVersion" WHERE id = $1`, [home.id]);
+      await phone.see("The ID check costs $19, once for all your homes.");
+      await phone.click("I own this home, or I may sell it for its owner.");
+      await phone.click("Verify with my ID");
+      await phone.click("Pay $19 and start");
+      await isAt(phone, PAY);
+      await phone.click("Pay", HERE);
+      await phone.click("Start ID check");
+      await isAt(phone, ID);
+      for (const [label, value] of [["First name on the ID", "OTTO"], ["Last name", "BRANDT"], ["Street on the ID", street.toUpperCase()], ["City on the ID", "PASADENA"], ["ZIP on the ID", "91104"]]) await phone.fill(label, value, HERE);
+      await phone.click("Accept this ID", HERE);
+      await phone.see("Your ID is verified");
+      await phone.click("Continue");
+      await phone.see("Ownership verified");
+      assert.equal((await homes())[0].status, "APPROVED");
+      await phone.go("/", { status: 200 });
+      await phone.gone("Verify your home to see whole profiles");
+    });
+    await step("Free has room for one home, and a pass bought on the way makes room for the next", async () => {
+      await phone.go("/seller/properties/new", { status: 200 });
+      await phone.see("Your plan has room for 1 home.");
+      await phone.click("See plans");
+      await phone.see("Your plan now");
+      await onPhone(phone);
+      await phone.click("Get Plus");
+      await isAt(phone, PAY);
+      await phone.click("Pay", HERE);
+      await phone.see("Your Plus pass is ready.");
+      await onPhone(phone);
+      await phone.click("Continue");
+      await phone.at("/seller/properties/new");
+      await add(`${street.replace("Lane", "Court")}`);
+      assert.equal((await homes()).length, 2);
+      await phone.go("/account", { status: 200 });
+      await phone.see("Plus until");
+      const { rows } = await db.query(`SELECT plan, "amountCents" FROM public."SellerPass" WHERE "userId" = $1`, [otto.id]);
+      assert.deepEqual(rows, [{ amountCents: 4_900, plan: "PLUS" }]);
+    });
+  }
+
   async function sell() {
     const desk = await open(nora, `/seller/invite/${june.profileId}?home=${nora.homeIds[0]}`);
     await step("a seller is asked before the first invite, and comes back to the same invite", async () => {
-      await desk.click("Send invite");
+      await desk.see("Verify your ID before your first invite, for $19.");
       await desk.click("Verify my ID");
       await desk.click("Pay $19 and start");
       await isAt(desk, PAY);
       await desk.click("Back", HERE);
-      await desk.see("Verify your ID once, for $19");
+      await desk.see("Verify your ID, for $19");
       assert.deepEqual(await checkOf(nora), [{ nameOnId: null, status: "UNPAID" }]);
       await desk.click("Pay $19 and start");
       await isAt(desk, PAY);

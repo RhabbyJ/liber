@@ -5,7 +5,6 @@ import { hasRole, type SessionUser } from "../authz";
 import { conflict, notFound } from "../core/errors";
 import { limit, type Limit } from "../core/limit";
 import { findHome, requireSellerWrites } from "../homes/lock";
-import { requireConfidentialDocumentAccess } from "../verification/document-access";
 import { refuseWhenConfirmed, refuseWhenFull, savedPhoto, savedPhotoSelect, uploaded } from "./result";
 import { arrivalPathOf, storagePathOf, uploadGone, type Session } from "./session";
 import { BUCKETS, uploadAddress } from "./storage";
@@ -22,7 +21,6 @@ const LIMITS: Record<FileRule, Limit> = {
  * where to send the file (null when it is there and only needs checking), or what came of it when it is finished.
  */
 export async function startUpload(user: SessionUser, file: StartUpload): Promise<{ done: Uploaded } | { url: string | null }> {
-  if (ruleFor(file.purpose) === "document") requireConfidentialDocumentAccess();
   const known = await prisma.uploadSession.findUnique({ where: { id: file.id } });
   const photo = !known && file.purpose.kind === "PHOTO" ? await storedPhoto(user, file.id, file.purpose) : null;
   if (photo) return { done: { photo } };

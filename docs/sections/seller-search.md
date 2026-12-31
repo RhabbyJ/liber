@@ -48,8 +48,7 @@ Everybody gets the same page and the same numbers. What differs is how much of a
   paper covers. Who is flexible about the time is never too late.
 - The list shows who wants a place on the visible piece of the map (`total` of `all`). Pins depend neither on that nor on the
   chosen place.
-- Everything is in the address. A part that makes no sense is left out and the page says so. Addresses of the old site are
-  translated by `lib/search-old-address.ts`.
+- Everything is in the address. A part that makes no sense is left out and the page says so.
 - "Active" orders by the day, as the cards say it, and then by what stands still. Otherwise whoever comes online while somebody
   reads the first page would push others onto the second.
 - The same filters are the same saved search, whatever the order or the page (`searchKey`). New in it is who came in or changed

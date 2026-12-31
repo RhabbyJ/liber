@@ -24,7 +24,7 @@ const KINDS = {
         SELECT "propertyId", "governmentIdDocumentId", "addressEvidenceDocumentId", min("reviewedAt") AS decided FROM public."PropertyVerificationDecision" GROUP BY 1, 2, 3
       ) first
       JOIN public."SellerProperty" home ON home.id = first."propertyId"
-      JOIN public."VerificationDocument" photo ON photo.id = first."governmentIdDocumentId"
+      LEFT JOIN public."VerificationDocument" photo ON photo.id = first."governmentIdDocumentId"
       JOIN public."VerificationDocument" bill ON bill.id = first."addressEvidenceDocumentId"
       WHERE first.decided > ${since}`,
     list: "homes", say: (within: string) => `Most homes are reviewed within ${within}.`,

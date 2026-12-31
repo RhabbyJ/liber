@@ -64,10 +64,9 @@ Two private buckets. `property-images` for photos, `verification-documents` for 
   the server then looks at what arrived: size, first bytes, and that it opens. Only then does a row exist.
 - Photos are written again at three widths, turned upright and without what the camera noted. `/api/property-images/<id>`
   hands them to the owner, to a buyer with a deal about the home and to admins.
-- Papers are never changed or replaced. `/api/documents/<id>` streams them to their owner and to admins, and writes down
-  when an admin opens one.
+- Papers are kept as pictures the server draws of them, never as the file that was sent. After that they are not changed or replaced.
+  `/api/documents/<id>` streams them to their owner and to admins, and writes down when an admin opens one.
 - No page, log line or answer holds a storage path. Uploads nobody finished are cleared away by a job.
-- Papers need private malware scanning before the public launch: `product/production-decisions.md`.
 
 ## Telling people
 
@@ -88,10 +87,10 @@ are due (`server/jobs/list.ts`). Each works in small steps, may run twice at onc
 ## Outside services
 
 Supabase (accounts, database, storage, live hints), Mapbox (drawing the map, looking up addresses), Melissa (facts about a home and
-its recorded owner, off without a key), Stripe (ID checks and their payment, off without its two keys), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
+its recorded owner, off without a key), Stripe (ID checks, passes and their payment, off without its two keys), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
 only called from the server when it costs money, and its absence must not break a page. What people type goes to them only
 when the feature needs it: an address to look it up, never anything about a person. Only an ID check goes further, and there people type everything
-into Stripe's own pages: we get the result and the name on the ID, and never see a card or a picture.
+into Stripe's own pages: we get the result and the name on the ID, compare its address with a home without keeping it, and never see a card or a picture.
 
 ## Logs
 

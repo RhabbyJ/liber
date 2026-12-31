@@ -6,7 +6,7 @@ import { approveDocument, rejectDocument } from "../verification/badges";
 import { documentCase } from "../verification/document-case";
 import { homeCase } from "../verification/home-case";
 import { approveHome, rejectHome } from "../verification/homes";
-import { suspendPerson } from "./accounts";
+import { closeAccount, suspendPerson } from "./accounts";
 import { admin, buyerPaper, homePaper, minutesAgo, openReport, reportedMessage, reportedPage, sentHome } from "./fixtures.test-helper";
 import { personPage } from "./person";
 import { reportCase } from "./report-case";
@@ -34,7 +34,7 @@ describe("the case of a home", () => {
     await tx.sellerProperty.update({ data: { addressLine1: "14 Oak Street" }, where: { id: first.homeId } });
     expect(await homeCase(first.homeId, avery)).toMatchObject({
       attestedAt: null, decisions: [{
-        forOldAddress: true, papers: expect.arrayContaining([{ id: first.addressPaper, label: "Bill or tax statement" }]), reason: expect.stringContaining("too old"), what: "REJECTED",
+        forOldAddress: true, papers: expect.arrayContaining([{ id: first.addressPaper, label: "Tax bill or deed" }]), reason: expect.stringContaining("too old"), what: "REJECTED",
       }], papers: { address: null, photoId: null },
       status: "NOT_SUBMITTED",
     });
@@ -184,6 +184,9 @@ it("tells whoever decides that somebody was suspended before, and how often they
   // That it is so now stands on the page already.
   expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: false });
   await tx.user.update({ data: { status: "ACTIVE", suspendedAt: null }, where: { id: deal.sellerId } });
+  expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: true });
+  // Leaving afterwards does not hide it.
+  await closeAccount(deal.sellerId);
   expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: true });
   // An admin does not learn from a case of their own that somebody reported them.
   expect((await homeCase(homeId, deal.sellerId))!.owner.known).toEqual({ open: 0, reports: 0, suspendedBefore: false });

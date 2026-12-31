@@ -10,6 +10,7 @@ import { countDeals } from "../admin/open-deals";
 import { findDeals, unfinishedDeals } from "../deals/deals";
 import { homeFacts, homeSelect } from "../homes/facts";
 import { isNamed } from "../homes/records-answer";
+import { checkedId } from "../identity/checked";
 import { personSelect } from "../people";
 import { homePapers, homeState, reasonIn, verifiedTwin, waitingTwin } from "./homes";
 import { paperOf, type Paper } from "./paper";
@@ -19,8 +20,7 @@ const caseSelect = {
   owner: {
     select: {
       ...personSelect, _count: { select: { sellerProperties: { where: { archivedAt: null } } } }, createdAt: true,
-      identityChecks: { orderBy: { verifiedAt: "desc" }, select: { nameOnId: true, verifiedAt: true }, take: 1, where: { status: "VERIFIED" } },
-      sellerAccess: { select: { status: true } }, status: true,
+      sellerAccess: { select: { reviewedAt: true, status: true } }, status: true,
     },
   },
 } as const satisfies Prisma.SellerPropertySelect;
@@ -28,7 +28,8 @@ type Row = Prisma.SellerPropertyGetPayload<{ select: typeof caseSelect }>;
 
 export type HomeDecision = {
   at: string;
-  by: string;
+  /** Null when nobody had to look: the checked ID named the owner in county records. */
+  by: string | null;
   /** Before the seller changed the address. */
   forOldAddress: boolean;
   id: string;
@@ -50,7 +51,7 @@ export type HomeCase = {
   home: HomeFacts;
   /** It belongs to the admin who asks, and there is another one to decide it. */
   mine: boolean;
-  owner: AccountPerson & { access: NonNullable<Row["owner"]["sellerAccess"]>["status"] | null; homes: number; known: Known; since: string; suspended: boolean };
+  owner: AccountPerson & { access: NonNullable<Row["owner"]["sellerAccess"]>["status"] | null; /** Nobody has decided about the seller before, so the first verified home does. */ opens: boolean; homes: number; known: Known; since: string; suspended: boolean };
   papers: { address: Paper | null; photoId: Paper | null };
   /** Whom the county has as the owner of this address, and whether that can be this account. Null: not known. */
   recorded: { matches: boolean; owner: string } | null;
@@ -71,7 +72,7 @@ const paperThen = { id: true, reviewStatus: true } as const;
 export async function homeCase(id: string, adminId: string): Promise<HomeCase | null> {
   const row = await prisma.sellerProperty.findUnique({ select: caseSelect, where: { id } });
   if (!row) return null;
-  const [papers, verified, waiting, decisions, deals, known, mine] = await Promise.all([
+  const [papers, verified, waiting, decisions, deals, known, mine, checked] = await Promise.all([
     homePapers(prisma, row),
     verifiedTwin(prisma, row),
     waitingTwin(prisma, row),
@@ -87,6 +88,7 @@ export async function homeCase(id: string, adminId: string): Promise<HomeCase | 
     unfinishedDeals(prisma, { propertyId: id }).then((ids) => findDeals(prisma, ids)),
     knownAbout(row.ownerUserId, adminId),
     isForOthers(adminId, row.ownerUserId),
+    checkedId(prisma, row.ownerUserId),
   ]);
   const home = homeFacts(row);
   const attested = row.authorityAttestedIdentityVersion === row.identityVersion ? row.authorityAttestedAt : null;
@@ -99,9 +101,9 @@ export async function homeCase(id: string, adminId: string): Promise<HomeCase | 
       const before = decisions[index + 1];
       const takenBack = before?.decision === "APPROVED" && before.propertyIdentityVersion === one.propertyIdentityVersion;
       return {
-        at: one.reviewedAt.toISOString(), by: accountName(one.reviewer), forOldAddress: one.propertyIdentityVersion !== row.identityVersion, id: one.id,
-        papers: ([["Photo ID", one.governmentIdDocument, papers.photoId], ["Bill or tax statement", one.addressEvidenceDocument, papers.address]] as const)
-          .flatMap(([label, then, now]) => (then.reviewStatus === "WITHDRAWN" || then.id === now?.id ? [] : [{ id: then.id, label }])),
+        at: one.reviewedAt.toISOString(), by: one.reviewer && accountName(one.reviewer), forOldAddress: one.propertyIdentityVersion !== row.identityVersion, id: one.id,
+        papers: ([["Photo ID", one.governmentIdDocument, papers.photoId], ["Tax bill or deed", one.addressEvidenceDocument, papers.address]] as const)
+          .flatMap(([label, then, now]) => (!then || then.reviewStatus === "WITHDRAWN" || then.id === now?.id ? [] : [{ id: then.id, label }])),
         reason: one.notes,
         what: one.decision === "APPROVED" ? "APPROVED" : isOurMistake(reasonIn(one.checklist)) ? "REOPENED" : takenBack ? "TAKEN_BACK" : "REJECTED",
       };
@@ -109,11 +111,11 @@ export async function homeCase(id: string, adminId: string): Promise<HomeCase | 
     home,
     mine,
     owner: {
-      ...accountPerson(row.owner), access: row.owner.sellerAccess?.status ?? null, homes: row.owner._count.sellerProperties, known, since: row.owner.createdAt.toISOString(),
+      ...accountPerson(row.owner), access: row.owner.sellerAccess?.status ?? null, opens: !row.owner.sellerAccess?.reviewedAt, homes: row.owner._count.sellerProperties, known, since: row.owner.createdAt.toISOString(),
       suspended: row.owner.status === "SUSPENDED",
     },
     papers: { address: papers.address && paperOf(papers.address), photoId: papers.photoId && paperOf(papers.photoId) },
-    checked: row.owner.identityChecks[0] ? { at: row.owner.identityChecks[0].verifiedAt!.toISOString(), name: row.owner.identityChecks[0].nameOnId! } : null,
+    checked: checked && { at: checked.at.toISOString(), name: checked.name },
     recorded: row.recordOwner && row.recordOwnerVersion === row.identityVersion ? { matches: isNamed(row.recordOwner, row.owner.name ?? ""), owner: row.recordOwner } : null,
     rival: rival && { href: `/admin/homes/${rival.id}`, owner: accountName(rival.owner), verified: Boolean(verified) },
     seen: homeState(row, papers),

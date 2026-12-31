@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PEOPLE_PER_PAGE, peopleQuery } from "../../lib/admin-people";
+import { CLOSED } from "../account/door";
 import { audit } from "../audit";
 import { publicIdentityCode } from "../public-identity";
 import { buyer, home, person, seller, undone } from "../test/database";
@@ -55,20 +56,22 @@ describe("looking for people", () => {
 
   it("filters by role and by what is wrong", () => undone(async (tx) => {
     const [admin, shut, asking, held] = [await person(tx, ["ADMIN"], "Qz Admin"), await person(tx, ["BUYER"], "Qz Shut"), await person(tx, ["SELLER"], "Qz Asking"), await seller(tx, "Qz Held")];
-    const hidden = await buyer(tx, "Qz Hidden");
+    const [gone, hidden] = [await person(tx, ["BUYER"], "Qz Gone"), await buyer(tx, "Qz Hidden")];
+    await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date(), suspendedReason: CLOSED }, where: { id: gone } });
     await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date(), suspendedReason: "x" }, where: { id: shut } });
-    await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: asking }, update: { status: "PENDING" }, where: { userId: asking } });
+    await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId: asking }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId: asking } });
     await tx.sellerAccess.update({ data: { status: "SUSPENDED" }, where: { userId: held } });
     await tx.buyerProfile.update({ data: { hiddenAt: new Date(), hiddenReason: "x" }, where: { id: hidden.profileId } });
     const of = async (params: Record<string, string>) => (await names({ q: "Qz", ...params })).sort();
     expect(await of({ role: "admin" })).toEqual(["Qz Admin"]);
     expect(await of({ role: "seller" })).toEqual(["Qz Asking", "Qz Held"]);
     expect(await of({ state: "suspended" })).toEqual(["Qz Shut"]);
+    expect(await of({ state: "closed" })).toEqual(["Qz Gone"]);
     expect(await of({ state: "waiting" })).toEqual(["Qz Asking"]);
     expect(await of({ state: "held" })).toEqual(["Qz Held"]);
     expect(await of({ role: "buyer", state: "hidden" })).toEqual(["Qz Hidden"]);
     expect(Object.fromEntries((await people(peopleQuery({ q: "Qz" }))).rows.map(({ person: { id }, state }) => [id, state?.label]))).toEqual({
-      [admin]: undefined, [asking]: "Waiting for approval", [held]: "Seller access on hold", [hidden.userId]: "Profile hidden", [shut]: "Suspended",
+      [admin]: undefined, [asking]: "Waiting for approval", [gone]: "Closed by them", [held]: "Seller access on hold", [hidden.userId]: "Profile hidden", [shut]: "Suspended",
     });
   }));
 

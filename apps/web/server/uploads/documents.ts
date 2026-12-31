@@ -5,7 +5,7 @@ import { holdUpload, refuseWhenConfirmed } from "./result";
 import { finalize, throwAway, type Session } from "./session";
 
 /** Makes a file that was looked into the document to decide on. An earlier one of its kind that waits for a decision makes room. */
-export async function addDocument(upload: Session, file: { fileSha256: string | null; fileSizeBytes: number | null; mimeType: string | null }): Promise<Uploaded> {
+export async function addDocument(upload: Session, file: { fileSha256: string | null; fileSizeBytes: number | null; isRendered: boolean; mimeType: string | null }): Promise<Uploaded> {
   return inTransaction(async (tx) => {
     const { done, home, session } = await holdUpload(tx, upload);
     if (done) return done;

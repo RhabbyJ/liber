@@ -10,21 +10,30 @@ const secretKey = () => process.env.STRIPE_SECRET_KEY?.trim() ?? "";
 const webhookSecret = () => process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? "";
 /** Without both keys nobody is asked for a check, and everything else works as before. */
 export const hasStripe = () => Boolean(secretKey() && webhookSecret());
+/** Real cards and real IDs. What the test keys gave counts no longer once this is true. */
+export const isLive = () => /^[rs]k_live_/.test(secretKey());
+/** Whether an ID from there proves anything. With test keys anybody passes with a made-up one; the stand-in is only ever here. */
+export const isProof = () => isLive() || origin() !== STRIPE;
 
+const STRIPE = "https://api.stripe.com";
 /** Somewhere else only on this computer: the local site has a stand-in (scripts/local/stripe.mjs). */
 function origin() {
   const own = process.env.STRIPE_LOCAL_ORIGIN?.trim();
-  return own && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(own) ? own : "https://api.stripe.com";
+  return own && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(own) ? own : STRIPE;
 }
 
 type Fields = Record<string, string>;
-export type Checkout = { amount_total: number | null; id: string; payment_intent: string | null; payment_status: "no_payment_required" | "paid" | "unpaid"; status: "complete" | "expired" | "open"; url: string | null };
+/** What Stripe tells us. Only which thing it is about is taken from it: how that stands is asked for. */
+export type StripeEvent = { data?: { object?: { client_reference_id?: unknown; id?: unknown; metadata?: { check?: unknown; plan?: unknown }; payment_intent?: unknown; refunded?: unknown } }; type?: unknown };
+export type Checkout = {
+  amount_total: number | null; client_reference_id: string | null; created: number; id: string; metadata: Record<string, string> | null; payment_intent: string | null; payment_status: "no_payment_required" | "paid" | "unpaid"; status: "complete" | "expired" | "open"; url: string | null;
+};
 export type Verification = {
   id: string;
   last_error: { code: string | null } | null;
   status: "canceled" | "processing" | "requires_input" | "verified";
   url: string | null;
-  verified_outputs?: { first_name: string | null; last_name: string | null } | null;
+  verified_outputs?: { address?: { city: string | null; line1: string | null; line2: string | null; postal_code: string | null } | null; first_name: string | null; last_name: string | null } | null;
 };
 
 /** `once`: the same words never make a second one, also when an answer got lost and we ask again. */
@@ -44,6 +53,8 @@ async function ask<T>(path: string, { fields, once }: { fields?: Fields; once?: 
 
 export const openCheckout = (fields: Fields, once: string) => ask<Checkout>("checkout/sessions", { fields, once });
 export const readCheckout = (id: string) => ask<Checkout>(`checkout/sessions/${encodeURIComponent(id)}`);
+/** Also when a code took the whole price off: then nothing was paid, and nothing is owed. */
+export const isPaid = ({ payment_status, status }: Pick<Checkout, "payment_status" | "status">) => payment_status === "paid" || (payment_status === "no_payment_required" && status === "complete");
 export const closeCheckout = (id: string) => ask<Checkout>(`checkout/sessions/${encodeURIComponent(id)}/expire`, { fields: {} });
 export const openVerification = (fields: Fields, once: string) => ask<Verification>("identity/verification_sessions", { fields, once });
 export const readVerification = (id: string) => ask<Verification>(`identity/verification_sessions/${encodeURIComponent(id)}?expand[]=verified_outputs`);

@@ -84,7 +84,7 @@ export const badgeName = ({ isTest, type }: Pick<BuyerBadge, "isTest" | "type">,
 const MEANS: Record<BuyerBadge["type"], string> = {
   PRE_APPROVED: "LiberDoor checked the lender's letter. The loan itself still has to be approved.",
   VERIFIED_FUNDS: "LiberDoor checked proof that the money was there. Nobody holds or reserves it.",
-  VERIFIED_IDENTITY: "LiberDoor checked a photo ID.",
+  VERIFIED_IDENTITY: "A photo ID was checked. It has the same name as this account.",
 };
 
 /** What LiberDoor has seen, and what that does not mean. It never promises that a loan or a sale will happen. */
@@ -102,7 +102,7 @@ export function checksOf({ badges, financing, person }: Pick<BuyerFacts, "badges
   return [...checks, {
     key: "none",
     text: financing ? `This is what ${name} says. Ask for ${ask} when you talk.` : `${name} hasn't said how they will pay. Ask when you talk.`,
-    title: "Money not verified yet",
+    title: "How they pay",
     verified: false,
   }];
 }

@@ -489,7 +489,7 @@ describe("what the admins see", () => {
 
 async function somebodyWaits(tx: Tx) {
   const userId = await person(tx, ["SELLER"]);
-  await tx.sellerAccess.upsert({ create: { status: "PENDING", userId }, update: { status: "PENDING" }, where: { userId } });
+  await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId } });
 }
 const daily = (tx: Tx, userId: string, on: Date, at = ago(1_000)) =>
   queueMail(tx, { at, data: { list: "1 seller" }, eventKey: `ADMIN_DAILY:${dayKey(on)}`, href: "/admin", kind: "ADMIN_DAILY", subjectId: dayKey(on), userId });

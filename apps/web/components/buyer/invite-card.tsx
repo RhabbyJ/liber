@@ -1,15 +1,16 @@
 "use client";
 
-import { INVITE_HOURS, INVITES_PER_DAY } from "@liber/validators";
+import { INVITE_HOURS } from "@liber/validators";
 import Link from "next/link";
 import { useRef } from "react";
 import { dealWords, type DealState } from "../../lib/deal-text";
 import { endTime } from "../../lib/format";
-import { saidNo } from "../../lib/invite-next";
+import { noneLeftText, saidNo } from "../../lib/invite-next";
 import { missText } from "../../lib/match";
 import { FitBar, matchHeadline } from "../home/match-list";
 import { Status } from "../ui/feedback";
 import { PanelLink } from "../ui/panel-link";
+import { PlansLink } from "../plans/plans-link";
 import { useCurrentPage } from "./current-page";
 import { HomePicker } from "./home-picker";
 import styles from "./invite-card.module.css";
@@ -112,7 +113,7 @@ function Offer({ name, offer }: { name: string; offer: InviteOffer }) {
     }
     case "away": return <p className="soft">{name} isn&apos;t looking right now, so you can&apos;t send a new invite.</p>;
     case "not-ready": return <p className="soft">{notReadyText(offer.status, name).text}</p>;
-    case "none-left": return <p className="soft" id="none-left">You&apos;ve sent {INVITES_PER_DAY} invites in the last 24 hours. The next one is possible on {endTime(offer.from)}.</p>;
+    case "none-left": return <div className="stack tight"><p className="soft" id="none-left">{noneLeftText(offer.limit)}</p>{offer.limit.days > 1 ? <p><PlansLink /></p> : null}</div>;
     case "invite": return offer.before ? <p className="soft">{beforeText(offer.before, name)}</p> : null;
   }
 }

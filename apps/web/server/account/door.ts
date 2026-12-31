@@ -70,8 +70,10 @@ const invalidPassword = (message: string) => invalid(message, { password: messag
 /** An older account uses the address, and only a person can find out whose it is. See docs/sections/auth-access.md. */
 export const heldByAnother = () => new AppError("NEEDS_CHECK", `We have to check something before this address can be used.${writeToUs()}`);
 
+/** What an account that its owner has closed says as its reason. */
+export const CLOSED = "You closed this account.";
 export const suspended = (reason: string | null) => new AppError(
-  "SUSPENDED", `This account is suspended.${reason ? ` Reason: ${reason.trim().replace(/[.\s]*$/, ".")}` : ""}${writeToUs()}`,
+  "SUSPENDED", reason === CLOSED ? `${CLOSED}${writeToUs().replace(/\.$/, " if you want it back.")}` : `This account is suspended.${reason ? ` Reason: ${reason.trim().replace(/[.\s]*$/, ".")}` : ""}${writeToUs()}`,
 );
 
 /**

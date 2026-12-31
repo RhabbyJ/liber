@@ -12,9 +12,10 @@ async function mine(ids: string[], list: Parameters<typeof waitingCases>[0] = "a
 }
 const counted = async () => (await prisma.$queryRaw<{ waiting: number }[]>`SELECT ${waitingFor()} AS waiting`)[0].waiting;
 
+/** An admin has decided about them before. */
 const pendingSeller = async (tx: Tx, ago = 0) => {
   const id = await person(tx, ["SELLER"], "Pending Seller");
-  await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: id }, update: { status: "PENDING" }, where: { userId: id } });
+  await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId: id }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId: id } });
   await tx.$executeRaw`UPDATE public."SellerAccess" SET "updatedAt" = ${minutesAgo(ago)} WHERE "userId" = ${id}::uuid`;
   return id;
 };
@@ -33,7 +34,10 @@ describe("what waits for an admin", () => {
     const spam = await reportedMessage(tx, deal, { ago: 400, body: "Buy my course", category: "SPAM" });
     const threat = await reportedMessage(tx, deal, { ago: 1, body: "I know where you live", category: "HARASSMENT_OR_THREAT" });
 
-    const ids = [asking, homeId, paper, hidden.profileId, spam.reportId, threat.reportId];
+    // Whoever has just come is nobody's work: their first verified home gives them their access.
+    const newcomer = await person(tx, ["SELLER"]);
+    await tx.sellerAccess.upsert({ create: { status: "PENDING", userId: newcomer }, update: { status: "PENDING" }, where: { userId: newcomer } });
+    const ids = [newcomer, asking, homeId, paper, hidden.profileId, spam.reportId, threat.reportId];
     const all = await mine(ids);
     expect(all.map(({ kind }) => kind)).toEqual(["REPORT", "REPORT", "SELLER", "HOME", "DOCUMENT", "PROFILE"]);
     expect(all.map(({ id }) => id)).toEqual([threat.reportId, spam.reportId, asking, homeId, paper, hidden.profileId]);

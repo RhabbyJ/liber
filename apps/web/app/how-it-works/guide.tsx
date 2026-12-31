@@ -23,7 +23,7 @@ const buying: Step[] = [
 const selling: Step[] = [
   ["See who's looking", <>Every buyer has an area, a budget and a wish list. <Link className="link" href="/">Look around the map</Link> before you sign up. We check every seller before they see whole profiles.</>],
   ["Add your home", "Photos, price and facts. Nobody sees it until you invite them."],
-  ["Show it's yours", "We check your photo ID and a bill or tax statement. Buyers never see either."],
+  ["Show it's yours", "We compare your ID with county records, or look at a tax bill or deed. Buyers never see either."],
   ["Invite buyers who fit", `They have ${INVITE_HOURS} hours to ask a question, plan a tour or say no.`],
 ];
 

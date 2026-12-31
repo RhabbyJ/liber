@@ -1,5 +1,5 @@
-// A stand-in for Stripe on this computer: the few answers server/identity/stripe.ts asks for, a page to "pay" on and one to
-// "show an ID" on, and the signed messages to the site. No money, no ID and no real Stripe account is near it.
+// A stand-in for Stripe on this computer: the few answers server/payments/stripe.ts asks for, a page to "pay" on and one to
+// "show an ID" on, and the signed messages to the site. A POST to /pay/<id>/refund gives the money back. No money, no ID and no real Stripe account is near it.
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
@@ -28,9 +28,11 @@ export function startStripe(siteUrl) {
     if (action === "expire") return Object.assign(all.get(id), { status: "expired", url: null });
     if (kind === "checkout/sessions" && !id) {
       const session = {
-        amount_total: Number(fields.get("line_items[0][price_data][unit_amount]")), cancel_url: fields.get("cancel_url"), client_reference_id: fields.get("client_reference_id"), id: `cs_local_${randomUUID()}`,
-        payment_intent: null, payment_status: "unpaid", status: "open", success_url: fields.get("success_url"),
+        amount_total: Number(fields.get("line_items[0][price_data][unit_amount]")), cancel_url: fields.get("cancel_url"), client_reference_id: fields.get("client_reference_id"), created: Math.floor(Date.now() / 1000), id: `cs_local_${randomUUID()}`,
+        metadata: Object.fromEntries([...fields].flatMap(([name, value]) => { const key = /^metadata\[(\w+)\]$/.exec(name)?.[1]; return key ? [[key, value]] : []; })),
+        payment_intent: null, payment_status: "unpaid", status: "open", success_url: null,
       };
+      session.success_url = fields.get("success_url").replace("{CHECKOUT_SESSION_ID}", session.id);
       session.url = `${ORIGIN}/pay/${session.id}`;
       checkouts.set(session.id, session);
       return session;
@@ -61,11 +63,14 @@ export function startStripe(siteUrl) {
       response.writeHead(answer ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify(answer ?? { error: { code: "resource_missing" } }));
       return;
     }
-    const [, what, id] = pathname.split("/");
+    const [, what, id, then] = pathname.split("/");
     const session = (what === "pay" ? checkouts : verifications).get(id);
     if (what === "favicon.ico") { response.writeHead(204).end(); return; }
     if (!session) { response.writeHead(404).end("Not here."); return; }
-    if (what === "pay" && request.method === "GET") {
+    if (then === "refund" && request.method === "POST") {
+      await tell("charge.refunded", { payment_intent: session.payment_intent, refunded: true });
+      response.writeHead(204).end();
+    } else if (what === "pay" && request.method === "GET") {
       html(page("Pay", `<p><strong>$${(session.amount_total / 100).toFixed(2)}</strong></p><form method="post"><button>Pay</button></form><a href="${session.cancel_url}">Back</a>`));
     } else if (what === "pay") {
       if (session.status === "open") {
@@ -74,11 +79,12 @@ export function startStripe(siteUrl) {
       }
       goTo(session.success_url);
     } else if (request.method === "GET") {
-      html(page("Show your ID", `<form method="post"><label>First name on the ID<input name="first" required value="MAYA"></label><label>Last name<input name="last" required value="RIVERA"></label><button name="how" value="verified">Accept this ID</button><button name="how" value="slow">Accept it after ten seconds</button><button name="how" value="document_expired">Refuse: expired</button><button name="how" value="selfie_face_mismatch">Refuse: another face</button></form>`));
+      html(page("Show your ID", `<form method="post"><label>First name on the ID<input name="first" required value="MAYA"></label><label>Last name<input name="last" required value="RIVERA"></label><label>Street on the ID<input name="line1"></label><label>Unit on the ID<input name="line2"></label><label>City on the ID<input name="city"></label><label>ZIP on the ID<input name="zip"></label><button name="how" value="verified">Accept this ID</button><button name="how" value="slow">Accept it after ten seconds</button><button name="how" value="document_expired">Refuse: expired</button><button name="how" value="selfie_face_mismatch">Refuse: another face</button></form>`));
     } else {
       const how = fields.get("how");
       const accept = () => {
-        Object.assign(session, { last_error: null, status: "verified", url: null, verified_outputs: { first_name: fields.get("first"), last_name: fields.get("last") } });
+        const address = fields.get("line1") ? { city: fields.get("city") || null, line1: fields.get("line1"), line2: fields.get("line2") || null, postal_code: fields.get("zip") || null } : null;
+        Object.assign(session, { last_error: null, status: "verified", url: null, verified_outputs: { address, first_name: fields.get("first"), last_name: fields.get("last") } });
         return tell("identity.verification_session.verified", session);
       };
       if (how === "verified") void accept();

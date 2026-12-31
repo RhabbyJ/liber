@@ -1,9 +1,11 @@
+import { prisma } from "@liber/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SettingGroup, Setting } from "../../components/account/setting";
 import { ChangeEmail } from "../../components/account/email-setting";
 import { ChangeName } from "../../components/account/name-setting";
 import { ChangePassword } from "../../components/account/password-setting";
+import { CloseAccount } from "../../components/account/close-account";
 import { ColorSetting } from "../../components/account/color-setting";
 import { RoleForm } from "../../components/account/role-form";
 import styles from "../../components/account/account.module.css";
@@ -23,11 +25,14 @@ import { newAddressOf } from "../../server/account/addresses";
 import { mailPauseLeft } from "../../server/account/limits";
 import { isNameChecked, isOpenElsewhere } from "../../server/account/me";
 import { logOutOthers } from "../../server/account/settings";
+import { hasRole } from "../../server/authz";
 import { supportEmail, writeToUs } from "../../server/account/support";
 import { blockedPeople } from "../../server/blocks/blocks";
+import { checkedId } from "../../server/identity/checked";
 import { checkPrice } from "../../server/identity/price";
 import { emailPreferences } from "../../server/notify/preferences";
 import { publicPerson } from "../../server/people";
+import { planOf, planText } from "../../server/plans/passes";
 import { requireUser } from "../../server/session";
 
 export const metadata: Metadata = { title: "Account" };
@@ -36,8 +41,9 @@ export default async function AccountPage() {
   const user = await requireUser("/account");
   if (!user.roles.length) return <AuthFrame><AuthPage title="One more thing"><RoleForm name={user.name ?? ""} /></AuthPage></AuthFrame>;
 
-  const [blocked, change, isElsewhere, isFixed, preferences] = await Promise.all([
-    blockedPeople(user.id), newAddressOf(user.id), isOpenElsewhere(user.id), isNameChecked(user.id), emailPreferences(user.id),
+  const [blocked, change, isElsewhere, isFixed, preferences, idChecked, plan] = await Promise.all([
+    blockedPeople(user.id), newAddressOf(user.id), isOpenElsewhere(user.id), isNameChecked(user.id), emailPreferences(user.id), checkedId(prisma, user.id),
+    checkPrice() && hasRole(user, "SELLER") ? planOf(prisma, user.id) : null,
   ]);
   const seen = publicPerson(user);
   const support = supportEmail();
@@ -54,7 +60,16 @@ export default async function AccountPage() {
               <span className="meta">Others see {seen.name} <span className="fine">{seen.code}</span></span>
               {isFixed ? <span className="meta">It&apos;s on your ID or on papers you sent us.<Words text={writeToUs() ? `${writeToUs().replace(/\.$/, "")} if it has changed.` : ""} /></span> : null}
             </Setting>
-            {checkPrice() ? <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">Open<span className="visually-hidden"> your ID check</span></Link>} label="ID check" /> : null}
+            {checkPrice() ? (
+              <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">{idChecked ? "Open" : "Verify"}<span className="visually-hidden"> your ID</span></Link>} label="ID check">
+                <span className={idChecked ? styles.value : "soft"}>{idChecked ? `Verified on ${date(idChecked.at)}` : "Not verified yet"}</span>
+              </Setting>
+            ) : null}
+            {plan ? (
+              <Setting action={<Link className={`link ${styles.change}`} href="/pricing">See plans</Link>} label="Plan">
+                <span className={styles.value}>{planText(plan)}</span>
+              </Setting>
+            ) : null}
             {/* Somebody else can log in while the page stands here. */}
             <Setting action={<ColorSetting color={seen.color} key={user.id} name={user.name ?? ""} />} label="Color" />
           </ul>
@@ -101,18 +116,11 @@ export default async function AccountPage() {
           <ul className="rows">
             <Setting action={<Link className={`link ${styles.change}`} href="/how-it-works">Open<span className="visually-hidden"> How it works</span></Link>} label="How it works" />
             {support ? (
-              <>
-                <Setting action={<a className={`link ${styles.change}`} href={`mailto:${support}`}>Write to us</a>} label="Questions or problems">
-                  <span className={`soft ${styles.value}`}>{support}</span>
-                </Setting>
-                <Setting
-                  action={<a className={`link ${styles.change}`} href={`mailto:${support}?subject=${encodeURIComponent("Delete my account")}`}>Ask us<span className="visually-hidden"> to delete your account</span></a>}
-                  label="Delete account"
-                >
-                  <span className="soft">We close it for you, and nobody sees you anymore. We can&apos;t erase everything for good yet.</span>
-                </Setting>
-              </>
+              <Setting action={<a className={`link ${styles.change}`} href={`mailto:${support}`}>Write to us</a>} label="Questions or problems">
+                <span className={`soft ${styles.value}`}>{support}</span>
+              </Setting>
             ) : null}
+            <Setting action={<CloseAccount />} label="Close account"><span className="soft">Nobody finds or sees you here anymore.</span></Setting>
           </ul>
         </SettingGroup>
       </div>

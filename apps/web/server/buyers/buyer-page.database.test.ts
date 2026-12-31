@@ -124,7 +124,7 @@ describe("a buyer's page", () => {
 
   it("offers an admin who doesn't sell no homes and no invite", () => undone(async (tx) => {
     const { profileId } = await buyer(tx);
-    expect(await page(tx, await person(tx, ["ADMIN"]), profileId)).toMatchObject({ deals: [], homeId: null, homes: [], invitesFrom: null, selling: false });
+    expect(await page(tx, await person(tx, ["ADMIN"]), profileId)).toMatchObject({ deals: [], homeId: null, homes: [], noneLeft: null, selling: false });
   }));
 });
 

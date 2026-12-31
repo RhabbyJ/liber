@@ -7,7 +7,7 @@ import { saveProfile } from "../buyer/change";
 import { acceptDeal, findDeals, lockMyDeal } from "../deals/deals";
 import { buyer, home, invite, person, refusal, seller, undone, waitingDeal } from "../test/database";
 import {
-  addAdmin, approveSeller, askAgain, hideProfile, keepOnlyMe, personState, profileState, rejectSeller, removeAdmin, renamePerson, restorePerson, sellerState, showProfile,
+  addAdmin, approveSeller, askAgain, closeAccount, hideProfile, keepOnlyMe, personState, profileState, rejectSeller, removeAdmin, renamePerson, restorePerson, sellerState, showProfile,
   suspendPerson, suspendSeller,
 } from "./accounts";
 import { admin, beenHere, logged, minutesAgo, nobodyElse, testingOn, told } from "./fixtures.test-helper";
@@ -90,6 +90,34 @@ describe("suspending a person", () => {
     // Alex pressed the same button for Avery at the same moment and comes second.
     expect(await refusal(tx, () => suspendPerson(alex, { ...REASON, userId: avery }))).toMatchObject({ code: "NOT_FOUND" });
     expect(await account(tx, avery)).toMatchObject({ status: "ACTIVE" });
+  }));
+});
+
+describe("closing one's own account", () => {
+  it("ends everything like a suspension, tells the person, and can be undone by an admin", () => undone(async (tx) => {
+    const avery = await admin(tx);
+    const { buyerId, inviteId } = await waitingDeal(tx);
+    for (let times = 0; times < 2; times += 1) await closeAccount(buyerId);
+    expect(await account(tx, buyerId)).toMatchObject({ status: "SUSPENDED", suspendedByUserId: buyerId, suspendedReason: "You closed this account." });
+    expect(await findDeals(tx, [inviteId])).toMatchObject([{ phase: "ENDED" }]);
+    expect(await logged(tx, buyerId)).toMatchObject([{ action: "person.closed", actorUserId: buyerId }]);
+    expect(await tx.emailOutbox.findMany({ select: { kind: true }, where: { userId: buyerId } })).toContainEqual({ kind: "ACCOUNT_CLOSED" });
+    expect(await tx.authOperation.findMany({ select: { type: true }, where: { userId: buyerId } })).toEqual([{ type: "BAN_USER" }]);
+    await restorePerson(avery, await page(tx, buyerId));
+    expect(await account(tx, buyerId)).toMatchObject({ status: "ACTIVE" });
+  }));
+
+  it("does not keep an admin from suspending them", () => undone(async (tx) => {
+    const [avery, id] = [await admin(tx), await person(tx, ["BUYER"], "Maya Rivera")];
+    await closeAccount(id);
+    for (let times = 0; times < 2; times += 1) await suspendPerson(avery, { ...REASON, userId: id });
+    expect(await account(tx, id)).toMatchObject({ status: "SUSPENDED", suspendedByUserId: avery, suspendedReason: WORDS });
+    expect((await logged(tx, id)).map(({ action }) => action).sort()).toEqual(["person.closed", "person.suspended"]);
+  }));
+
+  it("is not for an admin", () => undone(async (tx) => {
+    const avery = await admin(tx);
+    expect(await refusal(tx, () => closeAccount(avery))).toMatchObject({ code: "CONFLICT", message: "You're an admin. Ask another admin to take that role first." });
   }));
 });
 

@@ -1,7 +1,7 @@
 # Section: Homes, photos and ownership papers
 
 A seller adds a home by its address, says what it is like, shows it, and proves that it is theirs to sell. Then it can invite
-buyers (`invites.md`). It is never a public listing: only its owner, the team and the buyers it was shown to ever see it.
+buyers (`invites.md`). How many homes fit in a plan is in `plans.md`. It is never a public listing: only its owner, the team and the buyers it was shown to ever see it.
 
 ## Where things are
 
@@ -32,8 +32,10 @@ buyers (`invites.md`). It is never a public listing: only its owner, the team an
 - Each part saves by itself, and only what was changed in it: `was` brings along what the boxes were filled with, so a page that is
   hours old does not undo what another device has saved since. A description that was changed elsewhere is refused instead: two texts
   cannot be put together.
-- A review needs the address, a photo ID, a bill or tax statement with this address, and the seller's word. The reviewer refuses one
-  paper or both; the other one still counts. Until it is sent a paper can be taken back, then only replaced. Nothing is added after
+- `components/homes/ownership.tsx` offers one way at a time: the ID when Stripe is on (`verifyOwnHome`), a paper when that did not settle it.
+  What makes a home verified is in `verification-documents-badges.md`.
+- A review needs the address, a tax bill or deed with this address, the seller's word, and a photo ID unless Stripe has checked one.
+  The reviewer refuses one paper or both; the other one still counts. Until it is sent a paper can be taken back, then only replaced. Nothing is added after
   an approval.
 - Only one account can have an address verified. A home that comes back from the archive after another account has got there has to
   be verified again, and nobody hears why.
@@ -45,8 +47,8 @@ buyers (`invites.md`). It is never a public listing: only its owner, the team an
   `agreed`, so nobody agrees to less than what then happens.
 - Archiving ends open invites and chats too. The home can come back, they cannot. A home nobody was ever invited to, and nobody has
   checked, can be deleted for good from the archive. When a chat begins while the question is open, it is asked again.
-- One address is one home for each seller; adding it again opens the one that is there. Fifty homes are the most, archived ones not
-  counted.
+- One address is one home for each seller; adding it again opens the one that is there. The plan says how many there can be, fifty at
+  the most, archived ones not counted. Bringing one back needs room again. A home that is there never goes because a plan ended.
 - Only Los Angeles County, decided by the ZIP code, which also suggests the town letters go to. A home has a position only when the
   lookup knows exactly this address. Otherwise it counts for its ZIP code: a guess would show the wrong buyers. `locatedAt` says
   that the lookup has answered; while it is empty, `positions.ts` asks again once a day.
@@ -54,14 +56,15 @@ buyers (`invites.md`). It is never a public listing: only its owner, the team an
   public records also for 30 days, because Melissa gives 1,000 free credits a month. The owner they name is kept for the admin, and
   typing the address by hand always works. What public records said is marked until the seller saves the details.
 - `changedAt` is when something buyers can see was changed last. A save that changes nothing does not count.
-- A seller who still waits for approval, or was refused, can do all of this, except find and invite buyers. One on hold sees every
+- A seller without a verified home, or who was refused, can do all of this, except find and invite buyers. One on hold sees every
   home the way a buyer does, with the reason above.
 
 ## How a file gets in
 
 1. The browser chooses an id and asks `POST /api/uploads` for an address, good for one file.
 2. It sends the file there. People have no rights of their own in storage.
-3. `POST /api/uploads/<id>/finish` opens the file on the server. Only then it counts.
+3. `POST /api/uploads/<id>/finish` opens the file on the server and makes what is kept of it: photos in up to three sizes, papers as
+   pictures (`verification-documents-badges.md`). Only then it counts.
 
 Asking twice, a double click and a lost answer all end with one file. A photo's id comes from what is in it, so whoever chooses the
 same photos again for a home only sends the ones that are missing. Each file names the version of the address it was chosen for,

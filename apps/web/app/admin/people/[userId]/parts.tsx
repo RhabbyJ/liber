@@ -44,13 +44,13 @@ function Part({ actions, children, title }: { actions?: ReactNode; children: Rea
 const More = ({ count }: { count: number }) => (count ? <p className="soft">And {count} more.</p> : null);
 
 const ACCESS: Record<NonNullable<PersonPage["seller"]>["access"]["status"], Words> = {
-  APPROVED: { text: "Approved", tone: "good" }, PENDING: { text: "Waiting for approval", tone: "wait" }, REJECTED: { text: "Rejected", tone: "bad" },
+  APPROVED: { text: "Can invite buyers", tone: "good" }, PENDING: { text: "No verified home yet" }, REJECTED: { text: "Rejected", tone: "bad" },
   SUSPENDED: { text: "On hold", tone: "bad" },
 };
 
 /** What somebody sells, and whether they may look for buyers. A request that waits is decided in the bar below the page. */
 export function SellerPart({ active, person, seller }: { active: boolean; person: PersonPage["person"]; seller: NonNullable<PersonPage["seller"]> }) {
-  const { access, homes, invites, seen, twins, unfinished } = seller;
+  const { access, homes, invites, plan, seen, twins, unfinished } = seller;
   const [name, fields] = [firstName(person), { seen, userId: person.id }];
   const actions = !active || access.status === "PENDING" ? null : access.status === "APPROVED" ? (
     <DecideButton action={suspendSeller} className="button secondary sm" confirm="Put on hold" fields={fields} label="Put on hold" reader={`${name} reads this.`} reasons={reasonsFrom(SELLER_HOLDS)} title="Put the seller access on hold">
@@ -70,7 +70,8 @@ export function SellerPart({ active, person, seller }: { active: boolean; person
   const again = access.status === "PENDING" && access.reason;
   return (
     <Part actions={actions} title="Seller">
-      <State means={means} step={access.status === "PENDING" ? undefined : access} {...ACCESS[access.status]} />
+      <State means={means} step={access.status === "PENDING" ? undefined : access} {...access.status === "PENDING" && access.at ? { text: "Waiting for approval", tone: "wait" } : ACCESS[access.status]} />
+      {plan ? <p className="soft">{plan}</p> : null}
       {again ? <p className="soft">Rejected before{access.at ? <>, <Ago at={access.at} sentence /></> : null}: {access.reason}</p> : null}
       {twins.length ? (
         <p className="soft">

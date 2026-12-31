@@ -13,7 +13,7 @@ import { dealsOf, dealState } from "../deals/deals";
 import { homeName } from "../homes/facts";
 import { myHomes } from "../homes/mine";
 import { homeStatuses, type HomeStatus } from "../homes/status";
-import { invitesLeft } from "../invites/limits";
+import { invitesLeft, type InvitesLeft } from "../invites/limits";
 import { marksOf, newsOf, type Marks } from "../search/marks";
 import { buyersOpenTo } from "./access";
 import { buyerFacts, buyerSelect } from "./facts";
@@ -40,12 +40,12 @@ export type BuyerPage = {
   deals: PageDeal[];
   /** Only for admins: this person at the desk. */
   desk: string | null;
+  /** Why no invite can go out now, and when the next one can. */
+  noneLeft: InvitesLeft | null;
   /** The home the page starts with. */
   homeId: string | null;
   /** The ones that can invite first, the best fitting at the top. Empty for an admin who does not sell. */
   homes: PageHome[];
-  /** When the next invite is possible, while none are left. */
-  invitesFrom: string | null;
   /** False for somebody who paused: this seller still deals with them, but cannot invite them again. */
   listed: boolean;
   marks: Marks;
@@ -91,7 +91,7 @@ export async function buyerPage(viewer: SessionUser, id: string, { home, lastHom
     ?? deals.find(({ state }) => state.kind === "ended" && state.interestedAt);
   return {
     asOf, buyer, deals, desk: hasRole(viewer, "ADMIN") ? `/admin/people/${profile.userId}` : null, homeId: startWith(compared, { lastUsed: lastHome, tried: triedHomes(deals), wanted: [home, unfinished?.homeId] }), homes: compared,
-    invitesFrom: invites?.left === 0 ? invites.nextAt : null, listed: access.listed, marks: mine, selling,
+    listed: access.listed, marks: mine, noneLeft: invites?.left === 0 ? invites : null, selling,
     ...newsOf({ seen, viewedAt: mine.viewedAt }, profile.criteriaChangedAt, buyer.wishes),
   };
 }

@@ -10,7 +10,6 @@ import { conflict, invalid, notFound } from "../core/errors";
 import { numberOf } from "../homes/facts";
 import { notify } from "../notify/notify";
 import { personSelect } from "../people";
-import { requireConfidentialDocumentAccess } from "./document-access";
 import { UNDECIDED } from "./paper";
 
 const REPLACED = "Replaced by a newer document.";
@@ -97,7 +96,6 @@ function endOfDay(day: string) {
  * another day or price, it changes the badge.
  */
 export async function approveDocument(actorId: string, { covers, validUntil, ...input }: { covers?: number; documentId: string; seen: string; validUntil?: string }) {
-  requireConfidentialDocumentAccess(); // nobody can have looked at it
   const now = new Date();
   const longest = (document: Document) => longestDay(approvedOn(document, now), documentRule(document.documentType)!);
   const amountOf = ({ documentType }: Document) => (isAboutMoney(documentRule(documentType)!) ? covers ?? null : null);
@@ -158,11 +156,10 @@ export async function rejectDocument(actorId: string, { note, reason, ...input }
     const { active, document, done, name, rule } = await lockForDecision(tx, actorId, input, isDone);
     const answer = { badgeEnded, name, rule };
     if (done) return answer;
-    if (active) { // always possible, also while papers can't be opened
+    if (active) {
       await endNow(tx, actorId, { badge: { badgeType: rule.badge, evidenceDocument: document, id: active.id }, reason, userId: document.userId, words });
       return answer;
     }
-    requireConfidentialDocumentAccess();
     const now = new Date();
     await tx.verificationDocument.update({
       data: { rejectionReason: words, reviewedAt: now, reviewedByUserId: actorId, reviewStatus: "REJECTED" }, select: { id: true }, where: { id: document.id },

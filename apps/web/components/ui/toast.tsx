@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FLASH_COOKIE, readFlash } from "../../lib/flash";
 import { loginFor } from "../../lib/login-link";
+import { plansFrom } from "../../lib/plans-link";
 import { useDisconnected } from "../../lib/online";
 import { Icon } from "../icon";
 import { PanelLink } from "./panel-link";
@@ -55,7 +56,8 @@ export const needsLoading = (code: string) => ["OTHER_PERSON", "OUTDATED"].inclu
 /** Says why something was refused. Somebody whose session has ended logs in and comes back here. */
 export function toastRefusal({ code, message }: { code: string; message: string }) {
   toast(message, code === "SIGNED_OUT" ? { href: loginFor(location.pathname + location.search), label: "Log in" }
-    : needsLoading(code) ? { label: "Load page", onClick: () => location.reload() } : undefined, message);
+    : needsLoading(code) ? { label: "Load page", onClick: () => location.reload() }
+      : code === "PLAN_LIMIT" ? { href: plansFrom(location.pathname + location.search), label: "See plans" } : undefined, message);
 }
 
 /** Rendered once by the shell. Also shows the message that logging in or out left behind with `flash()`. */

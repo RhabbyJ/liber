@@ -11,7 +11,7 @@ offer, holds money or decides anything for them.
 
 1. A buyer signs up, describes the home they look for and publishes the profile. Before the first time they
    verify their ID. Papers reviewed by LiberDoor earn it more badges.
-2. A seller signs up, asks for access and adds a home. LiberDoor checks who they are and that the home is theirs to sell.
+2. A seller signs up, adds a home and shows that it is theirs to sell. With the first verified home they can search and invite.
 3. The seller searches, sees who fits and why, and sends an invite by hand.
 4. The buyer sees the private home, replies, asks for a tour or declines.
 5. Both agree on a tour, and if they like, on terms for a contract that is prepared elsewhere.
@@ -23,8 +23,9 @@ Nobody can make themselves an admin.
 
 - **Guest**: the map with up to four buyers, the filters, and how LiberDoor works.
 - **Signed in, without access as a seller**: the same careful cards, but all of them.
-- **Approved seller**: full search, buyers' pages, invites from homes that are ready.
-- **Admin**: reviews access, homes, papers and reports. Admins see what a decision needs and never browse chats.
+- **Approved seller**: full search, buyers' pages, invites from homes that are ready. The first verified home gives this access.
+- **Admin**: reviews homes, papers, reports and the sellers somebody has decided about before. Admins see what a decision needs
+  and never browse chats.
 
 **A name is never shown in full to other people.** They see the first name and the first letter of the last name, or a name of
 one word as it is, with a short code and an avatar with initials. The code tells apart two people with the same name. The full
@@ -88,8 +89,30 @@ The CEO's decision of December 2026: buyers and sellers both show who they are, 
   state ID or passport with a selfie. A failed photo is tried again without paying again. After a refund the check doesn't count.
 - Every name of the account, at least a first and a last one, has to stand on the ID. If not, the account can take the
   name on the ID, unless papers were already sent under the other one. Then only we can change it.
-- A passed check gives a buyer the identity badge. For a seller it says nothing about the home, whose papers are still reviewed.
+- A passed check gives a buyer the identity badge, for a year. A seller can use it to verify a home, and the buyers they invite
+  read "ID verified".
+- Whoever has to do one reads so, with the price, before the work and not at the last button.
 - Until both of Stripe's keys are there, nobody pays and nobody is asked for a check.
+
+## Plans for sellers
+
+The CEO's wish of December 2026. Buyers never pay for a plan.
+
+| Plan | Homes | Invites in 30 days | Price |
+| --- | --- | --- | --- |
+| Free | 1 | 3 | $0, plus $19 for the ID check |
+| Plus | 3 | 20 | $49 once, for 3 months |
+| Pro | 10 | 60 | $99 once, for 6 months |
+
+- A pass is paid once and ends by itself. Nothing is ever charged again, so there is nothing to cancel. The seller hears of the
+  end a week before.
+- The ID check is part of every pass.
+- Another pass goes on after the one that is there. While a bigger one runs, a smaller one waits and loses nothing. A refund ends
+  the pass it was paid for.
+- An invite that nobody answered in time does not count against the plan. The 25 a day hold for every plan.
+- When a pass ends, homes, invites and chats all stay. Only another home or invite needs room in the plan again.
+- A pass is never sold as anything else: no badge, no better place in a list, no more about a buyer.
+- `/pricing` says all of this on one page. Without Stripe's keys there are no plans, no such page and no limits but the daily one.
 
 ## Badges
 
@@ -102,7 +125,7 @@ gets one who does not pass.
 | Funds verified | A statement of the money the buyer brings, in cash or as a down payment | 90 days |
 | Identity verified | An ID check with Stripe, or before there was one a government photo ID | A year; a photo ID until the day on it, at most a year |
 
-- A paper is a PDF, or photos of its pages, which become one PDF. Approving it gives the badge in the same step. The reviewer
+- A paper is a PDF of up to 25 pages, or photos of its pages, which become one PDF. Approving it gives the badge in the same step. The reviewer
   copies the day from the paper, and a badge never counts longer than its kind can. A newer paper replaces one that still waits,
   and the older badge counts until the newer paper is approved. When a paper is withdrawn, rejected later or runs out, its badge
   ends.
@@ -172,15 +195,19 @@ A home in LiberDoor is private. It is not a listing: nobody finds it, and only i
 
 - The address comes first, and its ZIP code decides whether it lies in the county. The unit is asked for with a condo, townhouse
   or manufactured home. Public records and the map service help to fill in the rest, and what they filled in is marked until the
-  seller has checked it. The owner those records name is shown to the admin who decides about the home, never to the seller. One seller has each address once, up to 50 homes with up to 50 photos each. Descriptions and captions
+  seller has checked it. The owner those records name is used to verify the home and shown to the admin who decides about it, never to the seller. One seller has each address once, as many homes as the plan has room for (50 at most) and up to 50 photos of each. Descriptions and captions
   hold no contact details or links.
-- **Ready for invites** means: the seller has access, a government ID and a utility, tax or mortgage bill with this name and
-  address were reviewed, and the seller stated that they own the home or may sell it for its owner. Price and photos are asked
-  for but not required.
+- **Ready for invites** means: the home is verified, the seller has access and stated that they own the home or may sell it for its
+  owner. Price and photos are asked for but not required.
+- **A home is verified in one of two ways.** At once, without papers: Stripe has checked the seller's ID, the name on it is the
+  owner in the county's records, and the address on it is this home. "Jr" or "Sr" on only one of the two is a doubt and waits for an admin. Or by an admin, who sees a tax bill, mortgage statement or deed with the
+  name and address, beside the checked ID. That is the way for a home the seller does not live in, a trust, a company or a record that is old.
+  The first way never overrules what an admin has decided, and never decides between two people who claim one address.
+- Without Stripe's keys everybody goes the second way and sends a photo ID as well.
 - One of the two papers can be refused alone, with a reason; the other one still counts. A paper can be taken back until it is
   sent for review, then only replaced. An ID can be used for several homes, and each home is reviewed by itself. Nothing is
   added to the papers after the approval.
-- A seller who waits for access can prepare homes completely. One whose access is on hold sees them the way a buyer does, with
+- A seller without a verified home can prepare homes completely. One whose access is on hold sees them the way a buyer does, with
   the reason, and can't change them.
 - Another address is another home. It needs new proof and ends the invites and chats of the old one, which keep showing the home
   as it was. The photo ID comes along, and so do photos and a bill that nobody has reviewed. Once a buyer was invited, the seller
@@ -199,8 +226,8 @@ A home in LiberDoor is private. It is not a listing: nobody finds it, and only i
 
 ## Invites
 
-- Sent by hand, by one approved seller, for one ready home, to one buyer. At most 25 in any 24 hours, and the form says how many
-  are left and when the next one is possible. Never automatic.
+- Sent by hand, by one approved seller, for one ready home, to one buyer. At most 25 in any 24 hours and as many in 30 days as the
+  plan has. The form says how many are left and when the next one is possible. Never automatic.
 - The opening is one of four reviewed sentences, kept with its version and its finished words, and a note of up to 500
   characters if the seller wants one. No contact details or links. Before sending, the seller sees exactly what the buyer gets.
   The words the seller wrote last about this home are one press away for the next buyer; nothing is filled in by itself.
@@ -351,13 +378,16 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - No answer reveals whether an address has an account; only its own mailbox hears of it.
 - `/account` has the name and how others see it, the address, the password, the other devices, which mails to get, blocked
   people and, for sellers, where their approval stands. Changing the address or the password needs the current password.
-- Deleting an account is a request to LiberDoor for now: how long papers and chats are kept is still to be decided.
+- Closing an account takes one press and a yes. The person is logged out everywhere, nobody finds or can write to them, and what
+  was open ends. An admin brings it back when they ask. Erasing everything is a request to LiberDoor for now: how long papers and chats
+  are kept is still to be decided.
+- Signing up means agreeing to the terms of use and the privacy policy, which stand below the button and at `/terms` and `/privacy`.
 - A name that a review relied on is changed by LiberDoor, not by its owner.
 
 ## Reviews
 
-- Access for sellers, ownership of homes, buyers' papers, changed hidden profiles and reports wait in one list: urgent reports
-  first, then the oldest. Every no has a reason, which the person reads.
+- Ownership of homes, buyers' papers, changed hidden profiles, reports, and sellers whose access somebody has decided about before
+  wait in one list: urgent reports first, then the oldest. Every no has a reason, which the person reads.
 - A seller who was turned down can ask again, three times in seven days. One whose access is on hold cannot.
 - Admins find everybody by name, e-mail address, code or the address of one of their homes. They can hide a profile, put a seller's access on hold, end an invite
   or a chat, hide a message, and suspend and restore accounts, always with a reason.
@@ -384,7 +414,8 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 
 - Nothing filters, sorts or describes people by race, color, religion, sex, gender, orientation, family, origin, disability,
   age, source of income or anything that stands for one of these. Fit is about the home and the ability to buy it.
-- Papers are private: their owner and an admin with a reason. They never appear in a link, a mail or a log.
+- Papers are private: their owner and an admin with a reason. They never appear in a link, a mail or a log. LiberDoor keeps and shows
+  only pictures it has made of them, never the file that was sent.
 - LiberDoor is not a lender, broker, escrow holder, adviser or closing agent and never sounds like one. A badge promises no loan and
   no deal.
 
@@ -393,7 +424,6 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 Until launch, only the team uses LiberDoor. **Testing mode** (owner, 16 October 2026) is one setting for that time. While it is on:
 
 - Everybody who signs up becomes an admin and an approved seller.
-- Papers are accepted without a virus scan. With testing mode off, papers are refused until there is one.
 - A home can get a "Test approval, ownership not verified" for the address it has now, and a buyer can take a test
   badge for 24 hours. It never replaces a real one.
 - Messages and letters are open to everybody, and search engines are kept out.

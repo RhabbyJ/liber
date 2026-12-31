@@ -64,7 +64,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     }
     const { json: all } = await request(null, "/api/search?page=3");
     assert.deepEqual([all.previews.length, all.page], [4, 1]);
-    assert((await request(pending, here)).text.includes("You can see whole profiles and invite buyers once"), "A seller who waits is not told when the cards open.");
+    assert((await request(pending, here)).text.includes("Verify your home to see whole profiles and invite buyers."), "A seller without access is not told how the cards open.");
     // Another buyer learns what these people are to them, or what waits for them.
     assert((await request(hugo, "/")).text.includes("Homes stay private"), "A buyer is not told where homes come from.");
     const { inviteId } = await cast.invite(theo, hugo);

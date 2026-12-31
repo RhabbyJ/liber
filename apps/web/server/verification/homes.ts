@@ -1,20 +1,19 @@
-import type { prisma } from "@liber/db";
+import type { Prisma, prisma } from "@liber/db";
 import { HOME_REJECTIONS, HOME_REVOCATIONS, isOurMistake, reasonText, wrongPaper, type HomeDocument } from "@liber/validators";
-import { randomUUID } from "node:crypto";
 import { audit } from "../audit";
 import { changedMeanwhile, decidedAlready, lockOwner, partsOf, stateOf } from "../admin/decided";
 import { inTransaction, type Tx } from "../core/db";
 import { conflict, notFound } from "../core/errors";
 import { homeName } from "../homes/facts";
+import { checkedId } from "../identity/checked";
 import { notify } from "../notify/notify";
 import { personSelect } from "../people";
 import { watchHome } from "../search/saved-searches";
-import { requireConfidentialDocumentAccess } from "./document-access";
 import { paperSelect, UNDECIDED } from "./paper";
 
 type Reader = Pick<typeof prisma, "sellerProperty" | "verificationDocument">;
 
-/** The two papers a home is decided on: of each kind the newest for its present address that its seller has not replaced. */
+/** The papers a home is decided on: of each kind the newest for its present address that its seller has not replaced. */
 export async function homePapers(client: Reader, { id, identityVersion }: { id: string; identityVersion: number }) {
   const papers = await client.verificationDocument.findMany({
     orderBy: [{ uploadedAt: "desc" }, { id: "desc" }], select: { ...paperSelect, ownershipEvidenceKind: true },
@@ -24,6 +23,9 @@ export async function homePapers(client: Reader, { id, identityVersion }: { id: 
   return { address: newest("PROPERTY_ADDRESS_PROOF"), photoId: newest("GOVERNMENT_ID") };
 }
 export type HomePapers = Awaited<ReturnType<typeof homePapers>>;
+
+/** What still has to be there before anybody can decide. An ID that Stripe has checked takes the place of the photo ID. */
+export const missingPapers = ({ address, photoId }: HomePapers, isIdChecked: boolean) => ({ address: !address, photoId: !photoId && !isIdChecked });
 
 type Decidable = { identityVersion: number; ownershipVerificationStatus: string };
 /** Everything the decision depends on. When the seller sends another paper or somebody decides, it is another state. */
@@ -65,17 +67,18 @@ async function lockForDecision(tx: Tx, actorId: string, { propertyId, seen }: { 
   const status = home.ownershipVerificationStatus;
   const owner = await lockOwner(tx, actorId, home.ownerUserId, { always: status === "APPROVED" });
   const papers = await homePapers(tx, home);
-  const known = { home, name: homeName(home), owner, papers };
+  const missing = missingPapers(papers, await checkedId(tx, home.ownerUserId) !== null);
+  const known = { home, isComplete: !missing.address && !missing.photoId, name: homeName(home), owner, papers };
   const last = await tx.propertyVerificationDecision.findFirst({
     orderBy: [{ reviewedAt: "desc" }, { id: "desc" }],
     select: { addressEvidenceDocumentId: true, checklist: true, decision: true, governmentIdDocumentId: true, notes: true, reviewer: { select: personSelect } },
     where: { propertyId, propertyIdentityVersion: home.identityVersion },
   });
   // The last word on exactly these papers, as long as nothing has happened since.
-  const isLast = last?.governmentIdDocumentId === papers.photoId?.id && last?.addressEvidenceDocumentId === papers.address?.id
-    && status === (isOurMistake(reasonIn(last?.checklist)) ? "PENDING" : last?.decision);
+  const isLast = last && last.governmentIdDocumentId === (papers.photoId?.id ?? null) && last.addressEvidenceDocumentId === (papers.address?.id ?? null)
+    && status === (isOurMistake(reasonIn(last.checklist)) ? "PENDING" : last.decision);
   const latest = isLast ? last : null;
-  if (latest?.reviewer.id === actorId && latest.decision === asked.decision && latest.notes === asked.words) return { ...known, done: true };
+  if (latest?.reviewer?.id === actorId && latest.decision === asked.decision && latest.notes === asked.words) return { ...known, done: true };
   // An approval can always be taken back: brought back from the archive, the home would be verified again without a word.
   if (home.archivedAt && status !== "APPROVED") throw conflict("The seller has archived this home, so there is nothing to decide.");
   if (homeState(home, papers) !== seen) {
@@ -95,36 +98,62 @@ export function reasonIn(checklist: unknown) {
 
 /**
  * The owner is who the seller says: a photo ID in the owner's name, or of somebody who decides for the owning company,
- * and a recent bill or tax statement for this address in the same name. Whoever approves has checked exactly that.
+ * and a recent bill, tax statement or deed for this address in the same name. Whoever approves has checked exactly that.
  */
 const CHECKED = { addressMatchesProperty: true, authorityConfirmed: true, identityMatchesOwner: true, ownerOrEntityMatches: true };
 
+type Verified = { address?: { id: string } | null; checklist: Prisma.InputJsonObject; photoId?: { id: string } | null };
+
+/**
+ * Makes a home the verified one for its address, and lets its seller invite. The caller holds the account and the home, has
+ * locked the address and knows that it is right. `actorId` is null when nobody had to look (by-records.ts). Returns the decision.
+ */
+export async function verifyHome(
+  tx: Tx, home: Parameters<typeof homeName>[0] & { id: string; identityVersion: number; ownerUserId: string }, { actorId, address, checklist, photoId }: Verified & { actorId: string | null },
+) {
+  const now = new Date();
+  const name = homeName(home);
+  await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "APPROVED", testApprovedVersion: null }, select: { id: true }, where: { id: home.id } });
+  const { id: decisionId } = await tx.propertyVerificationDecision.create({
+    data: {
+      addressEvidenceDocumentId: address?.id, checklist, decision: "APPROVED", governmentIdDocumentId: photoId?.id, propertyId: home.id, propertyIdentityVersion: home.identityVersion,
+      reviewedAt: now, reviewerUserId: actorId,
+    },
+    select: { id: true },
+  });
+  await openAccess(tx, home.ownerUserId, actorId, now);
+  const watched = await watchHome(tx, { id: home.id, name, ownerId: home.ownerUserId });
+  await notify(tx, "HOME_VERIFIED", home.ownerUserId, { decisionId, home: name, propertyId: home.id, version: home.identityVersion, watched });
+  return decisionId;
+}
+
+/**
+ * With the first verified home a seller may see whole profiles and invite: there is nothing more to check about them. Not
+ * when an admin has decided about the seller before. That decision stays, and asking again is for an admin too.
+ */
+async function openAccess(tx: Tx, userId: string, actorId: string | null, now: Date) {
+  const access = await tx.sellerAccess.findUnique({ select: { reviewedAt: true, status: true }, where: { userId } });
+  if (access?.reviewedAt) return;
+  const open = { reason: null, reviewedAt: now, reviewedByUserId: actorId, status: "APPROVED" } as const;
+  await tx.sellerAccess.upsert({ create: { ...open, userId }, select: { id: true }, update: open, where: { userId } });
+  if (access?.status !== "APPROVED") await audit(tx, { action: "seller.opened", actorId, target: { id: userId, type: "user" } });
+}
+
 export async function approveHome(actorId: string, input: { propertyId: string; seen: string }) {
-  requireConfidentialDocumentAccess(); // nobody can have looked at the papers
   return inTransaction(async (tx) => {
-    const { done, home, name, owner, papers: { address, photoId } } = await lockForDecision(tx, actorId, input, { decision: "APPROVED", words: null });
+    const { done, home, isComplete, name, owner, papers: { address, photoId } } = await lockForDecision(tx, actorId, input, { decision: "APPROVED", words: null });
     if (done) return { name, owner };
     if (home.ownershipVerificationStatus === "APPROVED") throw conflict("This home is already verified.");
-    if (!photoId || !address) throw conflict("One of the two papers is missing.");
+    if (!isComplete) throw conflict("A paper is missing.");
     if (home.authorityAttestedIdentityVersion !== home.identityVersion) throw conflict("The seller hasn't confirmed that this home is theirs to sell.");
     await lockAddress(tx, home.addressFingerprint);
     if (await verifiedTwin(tx, home)) throw conflict("There is a verified home at this address already. Take that approval back first if it was wrong.");
 
-    const now = new Date();
     await tx.verificationDocument.updateMany({
-      data: { rejectionReason: null, reviewedAt: now, reviewedByUserId: actorId, reviewStatus: "APPROVED" }, where: { id: { in: [photoId.id, address.id] } },
+      data: { rejectionReason: null, reviewedAt: new Date(), reviewedByUserId: actorId, reviewStatus: "APPROVED" }, where: { id: { in: [photoId, address].flatMap((paper) => paper?.id ?? []) } },
     });
-    await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "APPROVED", testApprovedVersion: null }, select: { id: true }, where: { id: home.id } });
-    const decision = await tx.propertyVerificationDecision.create({
-      data: {
-        addressEvidenceDocumentId: address.id, checklist: CHECKED, decision: "APPROVED", governmentIdDocumentId: photoId.id, propertyId: home.id,
-        propertyIdentityVersion: home.identityVersion, reviewedAt: now, reviewerUserId: actorId,
-      },
-      select: { id: true },
-    });
-    await audit(tx, { action: "home.approved", actorId, details: { address: name, decision: decision.id, version: home.identityVersion }, target: { id: home.id, type: "home" } });
-    const watched = await watchHome(tx, { id: home.id, name, ownerId: home.ownerUserId });
-    await notify(tx, "HOME_VERIFIED", home.ownerUserId, { decisionId: decision.id, home: name, propertyId: home.id, version: home.identityVersion, watched });
+    const decision = await verifyHome(tx, home, { actorId, address, checklist: CHECKED, photoId });
+    await audit(tx, { action: "home.approved", actorId, details: { address: name, decision, version: home.identityVersion }, target: { id: home.id, type: "home" } });
     return { name, owner };
   });
 }
@@ -135,14 +164,13 @@ export async function approveHome(actorId: string, input: { propertyId: string; 
  */
 export async function rejectHome(actorId: string, { note, reason, ...input }: { note?: string; propertyId: string; reason: string; seen: string }) {
   const takenBack = partsOf(input.seen)[0] === "APPROVED";
-  if (!takenBack) requireConfidentialDocumentAccess();
   const words = reasonText(takenBack ? HOME_REVOCATIONS : HOME_REJECTIONS, reason, note);
   if (!words) throw changedMeanwhile(); // a reason for the other of the two decisions
   const again = takenBack && isOurMistake(reason);
   return inTransaction(async (tx) => {
-    const { done, home, name, owner, papers: { address, photoId } } = await lockForDecision(tx, actorId, input, { decision: "REJECTED", words });
+    const { done, home, isComplete, name, owner, papers: { address, photoId } } = await lockForDecision(tx, actorId, input, { decision: "REJECTED", words });
     if (done) return { name, owner, takenBack };
-    if (again && !(address && photoId)) throw conflict("One of the two papers is missing, so there is nothing to look at again. Choose another reason.");
+    if (again && !isComplete) throw conflict("There are no papers to look at again. Choose another reason.");
 
     const now = new Date();
     const about = wrongPaper(reason);
@@ -153,14 +181,13 @@ export async function rejectHome(actorId: string, { note, reason, ...input }: { 
     });
     await tx.verificationDocument.updateMany({ data: UNDECIDED, where: { id: { in: papers.map(({ id }) => id), notIn: wrong } } });
     await tx.sellerProperty.update({ data: { ownershipVerificationStatus: again ? "PENDING" : "REJECTED" }, select: { id: true }, where: { id: home.id } });
-    // Homes from before 2026-12 can be verified without both papers. Their history is in the audit log only.
-    const decision = photoId && address ? await tx.propertyVerificationDecision.create({
+    const decision = await tx.propertyVerificationDecision.create({
       data: {
-        addressEvidenceDocumentId: address.id, checklist: { reason }, decision: "REJECTED", governmentIdDocumentId: photoId.id, notes: words, propertyId: home.id,
+        addressEvidenceDocumentId: address?.id, checklist: { reason }, decision: "REJECTED", governmentIdDocumentId: photoId?.id, notes: words, propertyId: home.id,
         propertyIdentityVersion: home.identityVersion, reviewedAt: now, reviewerUserId: actorId,
       },
       select: { id: true },
-    }) : { id: randomUUID() };
+    });
     await audit(tx, {
       action: takenBack ? "home.approval_ended" : "home.rejected", actorId, details: { address: name, again, decision: decision.id, reason: words, version: home.identityVersion },
       target: { id: home.id, type: "home" },

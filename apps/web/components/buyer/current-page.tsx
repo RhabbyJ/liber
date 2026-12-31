@@ -61,7 +61,7 @@ export function CurrentPage({ children, page }: { children: ReactNode; page: Buy
       }
       if (response?.ok || response?.status === 404) setGone(!response.ok);
     },
-    until: [...newest.deals.flatMap(({ state }) => (state.kind === "waiting" ? [state.replyBy] : [])), ...(newest.invitesFrom ? [newest.invitesFrom] : [])].sort()[0],
+    until: [...newest.deals.flatMap(({ state }) => (state.kind === "waiting" ? [state.replyBy] : [])), ...(newest.noneLeft?.nextAt ? [newest.noneLeft.nextAt] : [])].sort()[0],
   });
 
   if (gone) return <NotAvailable />;

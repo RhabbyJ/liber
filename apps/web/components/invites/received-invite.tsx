@@ -75,10 +75,10 @@ function Card({ invite }: Props) {
 }
 
 /** Who it is from; every state of the card begins with it. */
-function Frame({ children, invite: { seller, sentAt } }: { children: ReactNode; invite: ReceivedInvite }) {
+function Frame({ children, invite: { idVerified, seller, sentAt } }: { children: ReactNode; invite: ReceivedInvite }) {
   return (
     <section aria-label={`Invite from ${seller.name}`} className="card">
-      <From person={seller}>Invited you <Ago at={sentAt} sentence /></From>
+      <From idVerified={idVerified} person={seller}>Invited you <Ago at={sentAt} sentence /></From>
       {children}
     </section>
   );

@@ -99,13 +99,13 @@
 
     /* Initials avatars: white text holds 4.5:1 on each. Order is stored per account; never reorder. */
     --avatar-color-0: #5f6b7c;
-    --avatar-color-1: #007ba3;
-    --avatar-color-2: #2563eb;
-    --avatar-color-3: #6d4fe0;
-    --avatar-color-4: #b83a9b;
-    --avatar-color-5: #d6336c;
-    --avatar-color-6: #c8500a;
-    --avatar-color-7: #9a45c0;
+    --avatar-color-1: #2f7279;
+    --avatar-color-2: #3f659c;
+    --avatar-color-3: #5d5a9e;
+    --avatar-color-4: #8a4f7d;
+    --avatar-color-5: #a04a5f;
+    --avatar-color-6: #99582f;
+    --avatar-color-7: #75569a;
   }
 
   /* Breakpoints used everywhere: 480, 640, 768, 1008 (links in the top bar instead of tabs at the bottom), 1280, 1600. */
