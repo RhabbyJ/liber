@@ -1,3 +1,16 @@
+import type { Check } from "../../server/identity/check";
+
+/** Where somebody stands, in a few words, and what the way to their ID check is called. */
+export function checkText(status: Check["status"] | undefined, on: string | null): { action: string; text: string } {
+  switch (status) {
+    case "PAID": return { action: "Finish", text: "Paid. Show your ID to finish." };
+    case "PROCESSING": return { action: "Open", text: "Stripe is checking your ID" };
+    case "FAILED": return { action: "Open", text: "It didn't work yet" };
+    case "OTHER_NAME": return { action: "Open", text: "Your ID shows another name" };
+    default: return on ? { action: "Open", text: `Verified on ${on}` } : { action: "Start", text: "Not verified yet" };
+  }
+}
+
 /** Why Stripe could not verify an ID, by its code, and what helps. */
 const PROBLEMS: Record<string, string> = {
   abandoned: "The check was closed before it was done.",

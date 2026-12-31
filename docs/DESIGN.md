@@ -22,7 +22,11 @@ Zillow and Redfin, exactly: layout, controls, shadows, motion and flow. The guid
 
 ## How it behaves
 
-- Motion takes 0.1 to 0.3 seconds, and stops for people who ask for less of it.
+- Motion takes 0.1 to 0.3 seconds, and stops for people who ask for less of it. What closes leaves as softly as it came, and
+  holds nobody up: the next press counts at once.
+- On a phone what a page asks for stays at the bottom, and the navigation and the logo make room for it. The way back and the
+  tools of the page stay at the top.
+- Red is only for what ends or deletes something, in every menu. Reporting somebody does not.
 - Everything works with the keyboard, with a visible focus ring. Touch targets are at least 44 px.
 - An error keeps what the person typed, says what to do next, and sits where they are looking.
 - Empty, loading, offline and refused states are designed, not left over.

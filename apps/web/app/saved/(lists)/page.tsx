@@ -1,7 +1,7 @@
 import { KeepCurrent } from "../../../components/buyer/keep-current";
+import { NothingSavedYet } from "../../../components/saved/nothing-saved-yet";
 import { A_PAGE, idsIn, mostIn, sortIn } from "../../../components/saved/saved-address";
 import { SavedBuyers } from "../../../components/saved/saved-buyers";
-import { SellerAccessNote } from "../../../components/seller-access-note";
 import { isApprovedSeller } from "../../../server/authz";
 import { savedBuyers } from "../../../server/buyers/saved";
 import { homesToCompare, one, savedViewer, type Query } from "../viewer";
@@ -10,7 +10,7 @@ export const metadata = { title: "Saved buyers" };
 
 export default async function SavedBuyersPage({ searchParams }: { searchParams: Query }) {
   const { allowed, user } = await savedViewer("/saved");
-  if (!allowed) return <SellerAccessNote user={user} />;
+  if (!allowed) return <NothingSavedYet user={user} />;
   const [asOf, query] = [new Date().toISOString(), await searchParams];
   const { home, homes } = await homesToCompare(user, one(query.home));
   const [most, sort] = [mostIn(one(query.most)), sortIn(one(query.sort))];

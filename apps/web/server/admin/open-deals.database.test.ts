@@ -1,6 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Tx } from "../core/db";
 import { acceptDeal, endDeals, findDeals, lockMyDeal } from "../deals/deals";
+import { endLetter } from "../loi/answer";
+import { seen, submit } from "../loi/letters.test-helper";
+import { startLetter } from "../loi/start";
 import { buyer, home, invite, refusal, seller, undone, waitingDeal } from "../test/database";
 import { admin, logged, told } from "./fixtures.test-helper";
 import { endDeal } from "./open-deals";
@@ -26,6 +30,41 @@ describe("what is going on between somebody and others", () => {
     expect((await deals(deal.sellerId, avery)).list).toMatchObject([{ what: "chat", words: { label: "On hold", tone: "wait" } }]);
     await endDeals(tx, { actorId: deal.buyerId, inviteIds: [deal.inviteId], reason: "CLOSED_BY_BUYER" });
     expect(await deals(deal.sellerId, avery)).toEqual({ list: [], more: 0 });
+  }));
+
+  it("says how far they have come, and nothing of a letter that was not submitted", () => undone(async (tx) => {
+    const avery = await admin(tx);
+    const deal = await waitingDeal(tx);
+    await accept(tx, deal);
+    const step = async () => {
+      const [mine, theirs] = [await deals(deal.sellerId, avery), await deals(deal.buyerId, avery)].map(({ list }) => list.map(({ words }) => words.label).join());
+      expect(mine).toBe(theirs);
+      return mine;
+    };
+    const tour = await tx.tour.create({
+      data: { clientActionId: randomUUID(), conversationId: deal.conversationId, durationMinutes: 30, proposedByUserId: deal.sellerId, slots: [new Date(Date.now() + 86_400_000)], status: "PROPOSED" },
+    });
+    expect(await step()).toBe("Tour suggested");
+    await tx.tour.update({ data: { decidedAt: new Date(), decidedByUserId: deal.buyerId, startsAt: tour.slots[0], status: "CONFIRMED" }, where: { id: tour.id } });
+    expect(await step()).toMatch(/^Tour on \w{3},\s/);
+    await tx.tour.update({ data: { startsAt: new Date(Date.now() - 86_400_000), status: "DONE" }, where: { id: tour.id } });
+    const letterId = await startLetter(deal.buyerId, deal.conversationId);
+    expect(await step()).toBe("Toured the home");
+    await submit(tx, deal.buyerId, letterId);
+    expect(await step()).toBe("Letter waits for the seller");
+    await endLetter(deal.sellerId, "agree", await seen(tx, letterId));
+    expect(await step()).toBe("Terms aligned");
+    const says = (data: { contractAt?: Date; fellThroughAt?: Date | null; saleClosedAt?: Date }) => tx.loiNegotiation.update({ data: { ...data, outcomeByUserId: deal.sellerId }, where: { id: letterId } });
+    await says({ contractAt: new Date() });
+    expect(await step()).toBe("Under contract");
+    await says({ fellThroughAt: new Date() });
+    expect(await step()).toBe("Fell through");
+    const at = new Date();
+    await says({ fellThroughAt: null, saleClosedAt: at });
+    expect(await step()).toBe("Sale closed");
+    // The home is put away with the sale, which ends the chat. It stays here, and there is nothing left to end.
+    await endDeals(tx, { actorId: deal.sellerId, inviteIds: [deal.inviteId], reason: "HOME_ARCHIVED" });
+    expect((await deals(deal.buyerId, avery)).list).toMatchObject([{ bought: true, what: "chat", words: { label: "Sale closed", tone: "good" } }]);
   }));
 
   it("shows the newest twenty and counts the others", () => undone(async (tx) => {

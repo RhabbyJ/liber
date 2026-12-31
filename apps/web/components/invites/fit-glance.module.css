@@ -5,17 +5,6 @@
   gap: 4px 20px;
 }
 
-.fit > button {
-  position: relative;
-}
-
-/* A thumb gets more than the letters. */
-.fit > button::after {
-  content: "";
-  inset: -10px -8px;
-  position: absolute;
-}
-
 .fit > .marks {
   display: contents;
 }

@@ -13,7 +13,7 @@ import { useMouse } from "./use-start";
 export function ForgotForm({ email, next }: { email?: string; next: string }) {
   return (
     <>
-      <ActionForm action={submitForgot} className={styles.form} fields={{ next }} noValidate refused={refused}>
+      <ActionForm action={submitForgot} attempt className={styles.form} fields={{ next }} noValidate refused={refused}>
         <EmailField defaultValue={email} starts={useMouse()} />
         <SubmitButton className="button lg block">Send code</SubmitButton>
       </ActionForm>

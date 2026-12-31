@@ -6,7 +6,7 @@ import { person, refusal, undone } from "../test/database";
 import { endLetter } from "./answer";
 import { oldLetter, READY, seen, sentLetter, submit } from "./letters.test-helper";
 import { saveOwnCosts } from "./own-costs";
-import { alignedPdf, letterPdf, wrapText } from "./pdf";
+import { alignedPdf, costsPdf, letterPdf, wrapText } from "./pdf";
 import { readExchange } from "./read";
 
 const pagesOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount();
@@ -16,10 +16,10 @@ async function aligned(tx: Tx, change: Partial<LoiTerms> = {}) {
   return deal;
 }
 /** The file of a letter as if every letter were the same one at the same time. */
-async function paper(userId: string, letterId: string, example: Awaited<ReturnType<typeof readExchange>>) {
+async function paper(make: typeof costsPdf, userId: string, letterId: string, example: Awaited<ReturnType<typeof readExchange>>) {
   const { shown, ...letter } = await readExchange(userId, letterId);
-  const { ended, sentAt } = example.shown!;
-  return Buffer.from(await letterPdf({ ...letter, home: example.home, letterId: example.letterId, other: example.other, shown }, { ...shown!, ended, sentAt }));
+  const { home, letterId: id, other, outcome } = example;
+  return Buffer.from(await make({ ...letter, home, letterId: id, other, outcome, shown }, { ...shown!, sentAt: example.shown!.sentAt }));
 }
 
 describe("the agreed terms on paper", () => {
@@ -30,9 +30,13 @@ describe("the agreed terms on paper", () => {
     for (const userId of [buyerId, sellerId]) {
       const { bytes, name } = await alignedPdf(userId, letterId);
       expect(name).toMatch(/^LiberDoor LOI [\w -]+\.pdf$/);
-      // Two pages for the letter, one for what it comes to.
-      expect(await pagesOf(bytes)).toBe(3);
+      expect(await pagesOf(bytes)).toBe(2);
+      const own = await alignedPdf(userId, letterId, "costs");
+      expect([own.name.startsWith("Only for you"), await pagesOf(own.bytes)]).toEqual([true, 1]);
     }
+    // The one to pass on is the same for both.
+    const [one, other] = [await alignedPdf(buyerId, letterId), await alignedPdf(sellerId, letterId)];
+    expect(Buffer.from(one.bytes).equals(Buffer.from(other.bytes))).toBe(true);
     const stranger = await person(tx, ["ADMIN", "BUYER", "SELLER"]);
     expect(await refusal(tx, () => alignedPdf(stranger, letterId))).toMatchObject({ code: "NOT_FOUND" });
   }));
@@ -47,9 +51,10 @@ describe("the agreed terms on paper", () => {
     };
     const [plain, costly] = [await exchange(), await exchange({ agent: { cents: 3_133_777 }, other: 1_234_567 })];
     const [buyer, seller] = [await readExchange(plain.buyerId, plain.letterId), await readExchange(plain.sellerId, plain.letterId)];
-    expect((await paper(costly.buyerId, costly.letterId, buyer)).equals(await paper(plain.buyerId, plain.letterId, buyer))).toBe(true);
-    // The seller's own copy does tell them apart, so the comparison means something.
-    expect((await paper(costly.sellerId, costly.letterId, seller)).equals(await paper(plain.sellerId, plain.letterId, seller))).toBe(false);
+    for (const make of [letterPdf, costsPdf]) expect((await paper(make, costly.buyerId, costly.letterId, buyer)).equals(await paper(make, plain.buyerId, plain.letterId, buyer))).toBe(true);
+    // The letter the seller passes on does not tell either. Their own page does, so the comparison means something.
+    const forSeller = async (make: typeof costsPdf) => (await paper(make, costly.sellerId, costly.letterId, seller)).equals(await paper(make, plain.sellerId, plain.letterId, seller));
+    expect([await forSeller(letterPdf), await forSeller(costsPdf)]).toEqual([true, false]);
   }));
 
   it("have room for everything somebody wrote, in any script", () => undone(async (tx) => {
@@ -61,8 +66,13 @@ describe("the agreed terms on paper", () => {
   it.each([1, 3, 5, 7] as const)("print a letter from an earlier version of LiberDoor (calculation %i)", (version) => undone(async (tx) => {
     const { buyerId, letterId, sellerId } = await oldLetter(tx, version);
     await endLetter(sellerId, "agree", await seen(tx, letterId));
-    // The very first letters had no sums, so there is no page for them.
-    for (const userId of [buyerId, sellerId]) expect(await pagesOf((await alignedPdf(userId, letterId)).bytes)).toBeGreaterThanOrEqual(version === 1 ? 2 : 3);
+    for (const userId of [buyerId, sellerId]) {
+      expect(await pagesOf((await alignedPdf(userId, letterId)).bytes)).toBeGreaterThanOrEqual(2);
+      // The very first letters had no sums, so there is no page for them.
+      const own = () => alignedPdf(userId, letterId, "costs");
+      if (version === 1) expect(await refusal(tx, own)).toMatchObject({ code: "NOT_FOUND" });
+      else expect(await pagesOf((await own()).bytes)).toBe(1);
+    }
   }));
 });
 

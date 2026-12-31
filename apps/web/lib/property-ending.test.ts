@@ -19,7 +19,7 @@ it("names what two people have agreed on, and an LOI that waits", () => {
   expect(lines({ chats: 1, letters: [{ name: "Amy", state: "aligned" }] })).toEqual(["1 chat ends, and with it the terms you and Amy agreed on. The buyer is told."]);
   expect(lines({ chats: 2, letters: [{ name: "Amy", state: "mine" }] })).toEqual(["2 chats end, and with them the LOI from Amy that waits for your answer. The buyers are told."]);
   expect(lines({ chats: 3, letters: [{ name: "Amy", state: "aligned" }, { name: "Ella", state: "theirs" }], tours: [{ at, name: "Ben" }] })).toEqual([
-    "3 chats end. The buyers are told.", "The terms you and Amy agreed on end.", "The LOI that waits for Ella's answer ends.", "The tour with Ben on Mon, Dec 28 at 11:00 AM PT is cancelled.",
+    "3 chats end. The buyers are told.", "The terms you and Amy agreed on end.", "The LOI that waits for Ella's answer ends.", "The tour with Ben on Mon, Dec 28 at 11:00 AM PT is canceled.",
   ]);
 });
 

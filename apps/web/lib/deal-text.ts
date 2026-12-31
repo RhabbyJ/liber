@@ -1,4 +1,4 @@
-import { money } from "./format";
+import { endTime, money } from "./format";
 
 /**
  * One invite and everything that hangs on it (chat, tours, letter) is a "deal". This is its state as one of
@@ -14,6 +14,8 @@ export type DealState =
 
 export type DealEnd =
   | "ENDED"
+  /** The other person has closed their account. */
+  | "LEFT"
   | "ENDED_BY_OTHER"
   | "ENDED_BY_YOU"
   | "BLOCKED_BY_YOU"
@@ -23,6 +25,10 @@ export type DealEnd =
   | "HOME_ARCHIVED_BY_YOU"
   | "HOME_CHANGED_BY_YOU"
   | "HOME_GONE"
+  /** To its seller: it went to another buyer. */
+  | "HOME_SOLD_BY_YOU"
+  /** To this buyer. */
+  | "SOLD"
   | "WITHDRAWN"
   | "WITHDRAWN_BY_YOU";
 
@@ -36,9 +42,12 @@ const ENDS: Record<DealEnd, { label: string; sentence: string }> = {
   ENDED_BY_OTHER: { label: "Ended", sentence: "The other person ended this chat." },
   ENDED_BY_YOU: { label: "Ended", sentence: "You ended this chat." },
   EXPIRED: { label: "Expired", sentence: "This invite expired without a reply." },
+  LEFT: { label: "Ended", sentence: "The other person closed their account, which ended this chat." },
   HOME_ARCHIVED_BY_YOU: { label: "Ended", sentence: "You archived this home, which ended its chats." },
   HOME_CHANGED_BY_YOU: { label: "Ended", sentence: "The home's address changed, which ended its chats." },
   HOME_GONE: { label: "Ended", sentence: "This home is no longer available." },
+  HOME_SOLD_BY_YOU: { label: "Ended", sentence: "You sold this home, which ended its other chats." },
+  SOLD: { label: "Sale closed", sentence: "The sale has closed, and with it this chat." },
   WITHDRAWN: { label: "Withdrawn", sentence: "The seller withdrew this invite." },
   WITHDRAWN_BY_YOU: { label: "Withdrawn", sentence: "You withdrew this invite." },
 };
@@ -68,9 +77,17 @@ export function dealWords(state: DealState, role: DealRole): Words & { tone: "go
   }
 }
 
+/** On hold nobody can answer a letter of intent, but its time runs on. Everywhere it shows, it says until when, and what can be done after that. */
+export function heldLetter(held: { by: "them" | "you"; until: string } | null, name: string, now: Date) {
+  const again = "the same terms can be submitted again";
+  if (!held || new Date(held.until) <= now) return `The LOI has expired. Once the hold is lifted, ${again}.`;
+  return `Once the hold is lifted, ${held.by === "you" ? "you" : name} can answer the LOI until ${endTime(held.until)}. After that ${again}.`;
+}
+
 export type SystemEvent =
   | "DEAL_ENDED" | "INVITE_ACCEPTED"
   | "LOI_AGREED" | "LOI_CORRECTED" | "LOI_COUNTERED" | "LOI_DECLINED" | "LOI_EXPIRED" | "LOI_SUBMITTED" | "LOI_WITHDRAWN"
+  | "LOI_CONTRACT" | "LOI_CORRECTED_OUTCOME" | "LOI_FELL_THROUGH" | "LOI_SALE_CLOSED" | "LOI_SELLER_NAMED"
   | "PRICE_CHANGED"
   | "TOUR_CANCELLED" | "TOUR_CONFIRMED" | "TOUR_DECLINED" | "TOUR_PROPOSED";
 
@@ -79,11 +96,16 @@ const DID: Record<Exclude<SystemEvent, "LOI_CORRECTED" | "LOI_EXPIRED" | "PRICE_
   DEAL_ENDED: "ended this chat",
   INVITE_ACCEPTED: "accepted the invite",
   LOI_AGREED: "agreed to the terms for contract preparation",
+  LOI_CONTRACT: "said that there is a contract now",
+  LOI_CORRECTED_OUTCOME: "corrected where the sale stands",
   LOI_COUNTERED: "submitted a counter",
   LOI_DECLINED: "declined the letter of intent",
+  LOI_FELL_THROUGH: "said that the sale fell through",
+  LOI_SALE_CLOSED: "said that the sale has closed",
+  LOI_SELLER_NAMED: "added the seller's contact to the LOI",
   LOI_SUBMITTED: "submitted a letter of intent",
   LOI_WITHDRAWN: "withdrew the letter of intent",
-  TOUR_CANCELLED: "cancelled the tour",
+  TOUR_CANCELLED: "canceled the tour",
   TOUR_CONFIRMED: "confirmed the tour",
   TOUR_DECLINED: "can't make it then",
   TOUR_PROPOSED: "suggested a tour",

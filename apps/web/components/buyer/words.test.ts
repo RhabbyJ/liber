@@ -77,6 +77,14 @@ describe("what a card says about the home somebody wants", () => {
     expect(want(["HOME"])).toBe("House");
   });
 
+  it("says why somebody is there who named a larger place than the one that was asked for", () => {
+    const glendale = { city: null, name: "Glendale", slug: "glendale", type: "city", within: ["san-fernando-valley"] } as const;
+    const want = (...slugs: string[]) => plainSpaces(wantText({ areas: slugs.map((slug) => ({ name: { glendale: "Glendale", "los-angeles-county": "Anywhere in Los Angeles County", "san-fernando-valley": "San Fernando Valley" }[slug]!, slug })), homeTypes: ["HOME"] }, { ...glendale, within: [...glendale.within] }));
+    expect(want("los-angeles-county")).toBe("House in Los Angeles County, including Glendale");
+    expect(want("san-fernando-valley", "los-angeles-county")).toBe("House in San Fernando Valley, including Glendale +1");
+    expect(want("glendale", "san-fernando-valley")).toBe("House in Glendale, San Fernando Valley");
+  });
+
   it("always says a size, also when any will do", () => {
     const none = { ...wishes, bathroomsMin: null, bedroomsMin: null, lotSizeMax: null, lotSizeMin: null, squareFeetMax: null, squareFeetMin: null };
     expect(sizeCounts({ ...none, bedroomsMin: 3, squareFeetMin: 1_500 })).toEqual(["3+ bds", "1,500+ sqft"]);
@@ -98,7 +106,7 @@ describe("checksOf", () => {
   it("explain a checked identity too, which says nothing about the money", () => {
     const checks = checksOf(buyer({ badges: [{ ...badge("VERIFIED_IDENTITY"), expiresAt: null }], financing: "CASH" }));
     expect(checks.map(({ text, title }) => [title, text])).toEqual([
-      ["Verified identity", "A photo ID was checked. It has the same name as this account."], ["How they pay", "This is what Maya says. Ask for proof of funds when you talk."],
+      ["ID verified", "A photo ID was checked. It has the same name as this account."], ["How they pay", "This is what Maya says. Ask for proof of funds when you talk."],
     ]);
   });
 

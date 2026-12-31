@@ -4,13 +4,12 @@ import type { ReactNode } from "react";
 import { ApproveDocument } from "../../../../components/admin/approve-document";
 import { DecideButton } from "../../../../components/admin/decide-button";
 import { DecisionBar } from "../../../../components/admin/decision-bar";
-import { PressButton } from "../../../../components/admin/press-button";
 import { badgeEndings, reasonsFrom } from "../../../../components/admin/reasons";
 import { Ago } from "../../../../components/ui/time";
 import { isCovered } from "../../../../lib/badge-review";
 import { date, dayKey, money } from "../../../../lib/format";
 import { firstName } from "../../../../lib/person";
-import { approveDocument, rejectDocument } from "../../../../server/admin/actions";
+import { rejectDocument } from "../../../../server/admin/actions";
 import type { DocumentCase } from "../../../../server/verification/document-case";
 
 const dayText = (day: string) => date(`${day}T12:00:00Z`);
@@ -37,7 +36,7 @@ export function DocumentDecision({ fields, found }: { fields: Record<string, str
           <DecideButton action={rejectDocument} confirm="End badge" fields={fields} label="End badge" letter="R" reader={reader} reasons={badgeEndings(!newer)} title={`End the badge ${badgeName}`}>
             Sellers no longer see it. {name} can send another document.
           </DecideButton>
-          {rule.dated ? <ApproveDocument className="button secondary" covers={badge.covers} day={badge.day} fields={fields} label="Change badge" longest={longest} name={name} rule={rule} wants={wants} /> : null}
+          <ApproveDocument badge={badge} className="button secondary" fields={fields} label="Change badge" longest={longest} name={name} rule={rule} wants={wants} />
         </>
       ),
     });
@@ -49,9 +48,7 @@ export function DocumentDecision({ fields, found }: { fields: Record<string, str
 
   // Once it is decided there is nothing that has to be pressed.
   const className = paper.status === "PENDING" ? "button" : "button secondary";
-  const approve = (label: string) => (rule.dated
-    ? <ApproveDocument className={className} covers={wants} fields={fields} label={label} longest={longest} name={name} rule={rule} wants={wants} />
-    : <PressButton action={approveDocument} className={className} fields={{ ...fields, noDate: "on" }} letter="A" looked>{label}</PressButton>);
+  const approve = (label: string) => <ApproveDocument className={className} fields={fields} label={label} longest={longest} name={name} rule={rule} wants={wants} />;
   // It counts from the day it was approved for the first time, so that day can be over.
   const counts = longest >= dayKey(new Date());
   if (paper.status === "APPROVED") {
@@ -79,7 +76,7 @@ export function DocumentDecision({ fields, found }: { fields: Record<string, str
   }
   return bar(
     older ? <>{name} has the badge <strong>{badgeName}</strong>{older.expiresAt ? ` until ${date(older.expiresAt)}` : ""}. Approving replaces it.</>
-      : <>Approving gives {name} the badge <strong>{badgeName}</strong>{rule.dated ? "" : ` until ${dayText(longest)}`}.</>,
+      : <>Approving gives {name} the badge <strong>{badgeName}</strong>.</>,
     { approve: approve("Approve"), other: reject("Reject", `Reject this ${rule.sentence}`) },
   );
 }

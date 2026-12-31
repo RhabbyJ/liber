@@ -11,12 +11,12 @@ with 48 hours to respond, until both want the same. `/negotiations/[id]` is one 
   PDF read it, so a new term is one entry there, its type in `loi-terms.ts` and its editor in `edit-line.tsx`.
 - `components/loi/proposal.ts`: who may write which line, what counts as a change, and what is missing. Browser and server use it.
 - `server/loi`: `thread.ts` reads an exchange, `read.ts` what one person may see of it, `list.ts` the lists, `letters.ts` what the
-  chat and the homes show of letters; `start.ts`, `draft.ts`, `send.ts`, `answer.ts`, `jobs.ts` change it; `own-costs.ts` and
-  `seller.ts` keep what stands beside a letter; `pdf.ts` prints it.
-- `components/loi`: `letter-page.tsx` the page, `desk.tsx` switches it to `editor.tsx`, `first-letter.tsx` the questions of
-  a first one (`first-steps.ts`),
-  `draft-keeper.ts` saves what is written, `typed.ts` understands what people type. `/negotiations?home=<id>` compares what came
-  in for one home.
+  chat and the homes show of letters; `start.ts`, `draft.ts`, `send.ts`, `answer.ts`, `outcome.ts`, `jobs.ts` change it;
+  `own-costs.ts` and `seller.ts` keep what stands beside a letter; `others.ts` who else is still waiting; `pdf.ts` prints it.
+- `components/loi`: `letter-page.tsx` the page, `desk.tsx` switches it to `editor.tsx`, `first-letter.tsx` the questions of a
+  first one (`first-steps.ts`, which also keeps in this browser at which question somebody left), `aligned.tsx` what stands
+  there once both have agreed (`next-lines.ts`: what usually comes next), `draft-keeper.ts` saves what is written, `typed.ts`
+  understands what people type. `/negotiations?home=<id>` compares what came in for one home.
 
 ## Rules
 
@@ -25,6 +25,12 @@ with 48 hours to respond, until both want the same. `/negotiations/[id]` is one 
 - Versions never change. Buyer and seller take turns; the author can replace a version nobody has answered yet, and the 48 hours
   start again. What is sent is the saved draft the person saw, never what the request says. Whoever writes on after the press takes
   it back.
+- A first letter starts with what LiberDoor knows: name and email of the account, the money of the profile, and whether the map puts the
+  home inside the City of Los Angeles. All of it can be changed, and nobody but the buyer sees it before it is submitted.
+- When the 48 hours would run out before a tour of the two is over, the dialog says so before anything is submitted (`BesideTour`), and
+  the letter can wait as a draft. It stops nobody.
+- On a page the first mention is "letter of intent (LOI)", after that "LOI". Lines whose name does not explain itself open a short
+  explanation (`about` in `fields.ts`). The seller also reads how far the price is from the asking price.
 - After no, withdrawal or lost time the buyer can write again, filled with the last terms; the seller only after lost time. That is
   a new row (`attempt`), but one exchange with one count for people.
 - On hold the time runs on, because the end is written in the letter. Nobody can submit or agree, both can decline or take back,
@@ -33,13 +39,22 @@ with 48 hours to respond, until both want the same. `/negotiations/[id]` is one 
   seller's. The deposit is always 3 %. When a seller's counter changes the price, the down payment keeps its share and is no
   change of its own; a sum a buyer has typed stays.
 - **Own costs** (`own-costs.ts`: the seller's agent, other closing costs) belong to one person and one home, count in all their
-  letters for it, and never leave the server for the other person: not as a line, a change, a total or in the PDF. The seller's
+  letters for it, and never leave the server for the other person: not as a line, a change, a total or in the PDF. The PDF of the
+  letter is the same for both, to pass on; one's own sums are a file of their own (`?part=costs`). The seller's
   loan payoff is not even sent to us.
 - A letter with a loan needs the lender's contact and, when the buyer submits it or agrees to it, a valid pre-approval badge or a
   document that waits for review (`evidence.ts`). With cash a proof of funds is offered, never asked for. Whatever the price, the
   pre-approval lets the buyer send it; the seller reads the badge beside the letter only when it covers that price.
 - Once both have agreed, the seller can add who sells, for whoever prepares the agreement (`seller.ts`). The buyer sees it and it
   stands in the PDF, but it is no part of the terms and no version.
+- **What became of it** (`outcome.ts`): contract, escrow and closing happen elsewhere, so one of the two says "We have a contract",
+  "The sale closed" or "It fell through", the other one is told and can take it back, one step at a time. Only who said that it fell through can take that back. We check none of it, and
+  no mail or page says that we did. `stateOf()` makes `contract`, `sold` and `fell` of it; the stored status stays `TERMS_ALIGNED`.
+- Whoever says something changes only what is theirs. When the seller says that the sale closed, the home goes to the archive as
+  sold and everything open about it ends. When the buyer says it, the seller is asked to confirm. The one who bought it keeps the
+  page of the home (`boughtIt` in `server/deals/deals.ts`); everybody else reads that it is no longer available, never of a sale.
+- After it fell through the chat goes on, and the buyer can begin again. When nobody says anything, both are asked a week after they
+  agreed, a week after the planned closing, and once more a month later each (`jobs.ts`).
 - Money is in cents, and a stored result is shown as it was calculated then. `LOI_CALCULATION_VERSION` tells them apart; versions
   1, 3, 5 and 7 are in production, and `loi-old-letters.fixture.ts` holds one of each. What we work out is an estimate and is read
   in whole dollars that add up (`sums.ts`); cents only stand in sums somebody typed.

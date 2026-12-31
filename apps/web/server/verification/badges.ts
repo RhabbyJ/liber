@@ -1,7 +1,7 @@
 import type { prisma, Prisma } from "@liber/db";
 import { BADGE_ENDINGS, BADGES, BUYER_DOCUMENTS, DOCUMENT_REJECTIONS, isOurMistake, labelOf, reasonText, type Badge, type BuyerDocument } from "@liber/validators";
 import { wordsOf } from "../../components/verification/words";
-import { isCovered, lastDay, longestDay } from "../../lib/badge-review";
+import { isAboutMoney, isCovered, lastDay, longestDay } from "../../lib/badge-review";
 import { dayKey } from "../../lib/format";
 import { audit } from "../audit";
 import { changedMeanwhile, decidedAlready, lockOwner, partsOf, stateOf } from "../admin/decided";
@@ -16,8 +16,6 @@ const REPLACED = "Replaced by a newer document.";
 const OTHER_WORDS = "What it covers was changed.";
 
 export const documentRule = (type: string) => BUYER_DOCUMENTS.find(({ value }) => value === type);
-/** A paper about money is enough for homes up to some price; a photo ID is not about that. */
-export const isAboutMoney = ({ badge }: { badge: Badge }) => badge !== "VERIFIED_IDENTITY";
 /** The badge's own row where its buyer sees all of them. */
 export const badgeHref = (badge: Badge) => `/buyer/badges#${wordsOf(badge).anchor}`;
 

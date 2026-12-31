@@ -1,5 +1,5 @@
 import { firstTerms, type LoiKey, type LoiRole, type LoiTerms } from "@liber/validators/src/loi-terms";
-import { countOf } from "../../lib/format";
+import { countOf, listOf } from "../../lib/format";
 import { LOI_FIELDS, readLetter, shareOf, type LoiRow } from "./fields";
 
 /** The few facts people weigh letters by, in words. The same ones on top of a letter, in a list and side by side. */
@@ -58,3 +58,7 @@ export function firstLetterInShort(terms: LoiTerms): LoiRow[] {
       .map(({ key, label, note, value }) => ({ ...line(key, label, value), note })),
   ];
 }
+
+/** Whoever has a contract should not agree with somebody else by the way. */
+export const contractText = ({ contractWith, selling }: { contractWith: string[]; selling: boolean }) =>
+  (contractWith.length ? `There is already a contract ${selling ? `with ${listOf(contractWith)} for this home` : `for ${listOf(contractWith)}`}.` : null);

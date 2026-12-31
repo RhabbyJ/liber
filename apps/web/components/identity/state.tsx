@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { date } from "../../lib/format";
-import { goToCheck, takeName } from "../../server/identity/actions";
+import { date, money } from "../../lib/format";
+import { PLAN_DAYS, PLANS } from "@liber/validators";
+import { goToCheck, takeName, tryAnotherId } from "../../server/identity/actions";
 import type { Check } from "../../server/identity/check";
 import { writeToUs } from "../../server/account/support";
+import { ChangeName } from "../account/name-setting";
+import { PlansLink } from "../plans/plans-link";
 import { PublishAgain } from "../profile/findable";
 import { Icon } from "../icon";
 import { Alert, Status } from "../ui/feedback";
@@ -20,6 +23,8 @@ type Props = {
   /** Their buyer profile waits for this. */
   isDraft: boolean;
   isSelling: boolean;
+  /** The name can still be changed. */
+  mayRename: boolean;
   /** Of the account. */
   name: string;
   /** Where they were asked for it. */
@@ -32,11 +37,19 @@ type Props = {
 
 /** One state, and the one thing to do next. */
 export function IdentityState(props: Props) {
-  const { check, isBuying, isSelling, name, next, price, suggested } = props;
+  const { check, isBuying, isDraft, isSelling, mayRename, name, next, price, suggested } = props;
+  const { homes, invites, price: monthly } = PLANS.PLUS;
+  /** Before the photos are taken: the check compares the two. */
+  const named = (
+    <div className={styles.name}>
+      <p>Your account says <strong>{name}</strong>. {/\s/.test(name.trim()) ? "It has to be the name on your ID." : "Add your last name, as on your ID."}</p>
+      {mayRename ? <ChangeName name={name} /> : null}
+    </div>
+  );
   const go = (words: string) => <ActionForm action={goToCheck} fields={next ? { next } : undefined}><SubmitButton className="button lg">{words}</SubmitButton></ActionForm>;
   switch (check?.status) {
     case "PAID":
-      return <Part text="Have your driver's license, state ID or passport at hand. You also take a selfie. It works best on a phone." title={price ? "Paid. Now show your ID." : "Now show your ID"}>{go("Start ID check")}</Part>;
+      return <Part text="Have your driver's license, state ID or passport at hand. You also take a selfie. It works best on a phone." title={price ? "Paid. Now show your ID." : "Now show your ID"}>{named}{go("Start ID check")}</Part>;
     case "PROCESSING":
       return <Part text="This usually takes less than a minute. We'll tell you when it's done, so you can close this page." title="Stripe is checking your ID"><Status tone="wait">Checking</Status></Part>;
     case "FAILED":
@@ -50,24 +63,28 @@ export function IdentityState(props: Props) {
               <p className="soft">Others still see only your first name and last initial.</p>
             </>
           ) : <p>Your account&apos;s name is on papers you sent us, so only we can change it.<Words text={writeToUs()} /></p>}
+          <ActionForm action={tryAnotherId}><SubmitButton className="button secondary">Use another ID</SubmitButton></ActionForm>
+          <p className="soft">You don&apos;t pay again.{suggested && writeToUs() ? <> Still stuck?<Words text={writeToUs()} /></> : null}</p>
         </Part>
       );
     case "VERIFIED": return <Verified {...props} until={check.expiresAt!}>{props.canRenew ? go(price ? `Renew for ${price}` : "Renew") : null}</Verified>;
     default:
       return (
         <Part
-          text={isBuying && isSelling ? "Before sellers can find you, and before you invite a buyer, we make sure you are who you say."
-            : isSelling ? "Before you invite a buyer, we make sure you are who you say. Buyers do the same." : "Before sellers can find you, we make sure you are who you say. Sellers do the same."}
+          text={`${isDraft && next === "/buyer/profile" ? "Your profile is ready. This is the last step before sellers can find you." : isBuying && isSelling ? "You do this before sellers can find you, and before you invite a buyer."
+            : isSelling ? "You do this before you see whole profiles and invite." : "You do this before sellers can find you."} You'll meet at somebody's home, so both sides show who they are.`}
           title={price ? `Verify your ID, for ${price}` : "Verify your ID"}
         >
           {check?.status === "REFUNDED" ? <Alert>Your payment was refunded, so the last check doesn&apos;t count.</Alert> : null}
           <ol className={styles.steps}>
-            {price ? <li><Icon name="money" size={24} /><span>Pay {price}.</span></li> : null}
+            {price ? <li><Icon name="money" size={24} /><span>Pay {price} once.</span></li> : null}
             <li><Icon name="doc" size={24} /><span>Take a photo of your driver&apos;s license, state ID or passport.</span></li>
             <li><Icon name="user" size={24} /><span>Take a selfie.</span></li>
           </ol>
+          {named}
+          {price ? <p>You never need another check. Others see &quot;ID verified&quot; for a year, and renewing it is up to you.</p> : <p>It comes with your plan.</p>}
           {go(price ? `Pay ${price} and start` : "Start ID check")}
-          {price ? null : <p>It comes with your plan.</p>}
+          {price && isSelling ? <p className="soft">Plus comes with this check: {homes} homes and {invites} invites in {PLAN_DAYS} days, for {money(monthly)} a month. <PlansLink /></p> : null}
           <p className="soft">Stripe checks your ID and keeps it. Nobody you meet on LiberDoor sees it. {price ? "If a photo doesn't work out, you try again without paying again." : ""}</p>
         </Part>
       );
@@ -78,7 +95,7 @@ function Verified({ children, isDraft, isSelling, next, until }: Props & { child
   const isOver = new Date(until) < new Date();
   return (
     // A whole new page: with a Link the invite would open over this one, and close back onto it once it is sent.
-    <Part text={isOver ? `Your badge counted until ${date(until)}. Everything else goes on as before.` : `Your check counts until ${date(until)}.`} title="Your ID is verified">
+    <Part text={isOver ? `Others saw "ID verified" until ${date(until)}. Everything else goes on as before.` : `Others see "ID verified" until ${date(until)}. You never need another check. Renewing is up to you.`} title="Your ID is verified">
       {children}
       {isDraft ? (
         <>

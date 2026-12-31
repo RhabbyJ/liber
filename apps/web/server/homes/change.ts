@@ -6,7 +6,7 @@ import type { SessionUser } from "../authz";
 import { inTransaction, type Tx } from "../core/db";
 import { AppError, conflict, invalid } from "../core/errors";
 import { limit } from "../core/limit";
-import { dealNames, endDeals, findDeals, unfinishedDeals } from "../deals/deals";
+import { dealNames, endDeals, findDeals, lockDeals, unfinishedDeals } from "../deals/deals";
 import { openLetters } from "../loi/letters";
 import { UNDECIDED_PAPER } from "../uploads/documents";
 import { throwAway } from "../uploads/session";
@@ -213,9 +213,7 @@ export async function deleteHome(user: SessionUser, { homeId }: { homeId: string
 async function openTalks(tx: Tx, sellerId: string, homeId: string): Promise<Pick<Ending, "chats" | "invites" | "letters" | "tours"> & { inviteIds: string[] }> {
   const found = await unfinishedDeals(tx, { propertyId: homeId });
   // Held still: a first message on its way right now would make a chat of an invite, and the seller agreed to something else.
-  await tx.$queryRaw`
-    SELECT 1 FROM public."Invite" invite JOIN public."Conversation" conversation ON conversation."inviteId" = invite.id
-    WHERE invite.id = ANY (${found}::text[]) ORDER BY invite.id FOR NO KEY UPDATE OF invite, conversation`;
+  await lockDeals(tx, found);
   const deals = (await findDeals(tx, found)).filter(({ phase }) => phase !== "ENDED");
   const inviteIds = deals.map(({ inviteId }) => inviteId);
   const chats = deals.filter(({ phase }) => phase === "OPEN");

@@ -1,7 +1,7 @@
 import { prisma, type Prisma } from "@liber/db";
 import { TOUR_DAYS_AHEAD, TOUR_NOTICE_MINUTES, type TourAnswer, type TourInput } from "@liber/validators";
 import { dateTime } from "../../lib/format";
-import { clashAt, fromPacificClock, inTime, TOURED_DAYS, tourEnd, tourName, type Busy, type Tour } from "../../lib/tour-times";
+import { clashAt, fromPacificClock, inTime, TOURED_DAYS, tourEnd, tourName, WAY_IN, type Busy, type Tour } from "../../lib/tour-times";
 import { inTransaction, type Tx } from "../core/db";
 import { AppError, conflict, invalid, notFound } from "../core/errors";
 import { acceptDeal, addSystemLine, closedError, dealNames, requireOpen, type MyDeal } from "../deals/deals";
@@ -105,7 +105,7 @@ async function cancel(tx: Tx, { conversationId, deal, mine, tour, userId }: Chan
   await addSystemLine(tx, conversationId, "TOUR_CANCELLED", userId, tour.id);
   await forgetReminder(tx, conversationId, userId);
   // Times nobody had agreed to are simply gone; the line in the chat is enough, and the bell no longer asks for an answer.
-  if (!tour.startsAt) await tx.notification.deleteMany({ where: { eventKey: `TOUR_PROPOSED:${tour.id}`, readAt: null, userId: deal.otherId } });
+  if (!tour.startsAt) await tx.notification.deleteMany({ where: { eventKey: { in: [`TOUR_PROPOSED:${tour.id}`, `TOUR_WAITING:${tour.id}`] }, readAt: null, userId: deal.otherId } });
   if (tour.startsAt) await notify(tx, "TOUR_CANCELLED", deal.otherId, { ...await about(tx, deal, tour.id), when: dateTime(tour.startsAt) });
 }
 
@@ -177,6 +177,7 @@ export async function seenBy(viewerId: string, rows: Row[]): Promise<Tour[]> {
   const who = (id: string | null) => (id === viewerId ? "me" : id ? "them" : null);
   // Only somebody who has to choose a time needs to know what else they have planned.
   const busy = rows.some(waits) ? await busyTimes(viewerId) : [];
+  const ways = await waysIn(rows.filter(({ status }) => status === "CONFIRMED").map(({ conversationId }) => conversationId));
   return rows.map((row) => ({
     by: who(row.proposedByUserId)!,
     decidedBy: who(row.decidedByUserId),
@@ -188,7 +189,20 @@ export async function seenBy(viewerId: string, rows: Row[]): Promise<Tour[]> {
     }),
     startsAt: row.startsAt?.toISOString() ?? null,
     status: row.status,
+    ...(row.status === "CONFIRMED" && ways.has(row.conversationId) ? { wayIn: ways.get(row.conversationId)! } : {}),
   }));
+}
+
+/** What the seller of each of these chats wrote last about how to get in. It is one of their messages, so it goes when that is removed. */
+async function waysIn(conversationIds: string[]) {
+  if (!conversationIds.length) return new Map<string, string>();
+  const rows = await prisma.$queryRaw<{ body: string; id: string }[]>`
+    SELECT DISTINCT ON (message."conversationId") message."conversationId" AS id, message.body
+    FROM public."Message" message JOIN public."Conversation" chat ON chat.id = message."conversationId" JOIN public."Invite" invite ON invite.id = chat."inviteId"
+    WHERE message."conversationId" = ANY(${conversationIds}::uuid[]) AND message."senderUserId" = invite."sellerId" AND message.kind = 'FREE_TEXT'
+      AND message."moderationStatus" <> 'REDACTED' AND starts_with(message.body, ${WAY_IN})
+    ORDER BY message."conversationId", message.seq DESC`;
+  return new Map(rows.map(({ body, id }) => [id, body.slice(WAY_IN.length).trim()]));
 }
 
 /** How many agreed tours somebody has ahead of them, and how many tours there have ever been, also those that came to nothing. */

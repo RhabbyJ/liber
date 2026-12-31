@@ -9,6 +9,7 @@ import { conflict, invalid, notFound } from "../core/errors";
 import { endDeals, findDeals, unfinishedDeals } from "../deals/deals";
 import { compareAgain } from "../identity/check";
 import { notify, queueMail } from "../notify/notify";
+import { isLive } from "../payments/stripe";
 import { personSelect } from "../people";
 import { testingMode } from "../testing-mode";
 import { changedMeanwhile, decidedAlready, isForOthers, lockOwner, ownCase, partsOf, stateOf, suspendedAccount } from "./decided";
@@ -104,12 +105,14 @@ export async function restorePerson(actorId: string, { seen, userId }: { seen: s
     if (person.status === "ACTIVE") return { name: person.name };
     if (personState(person) !== seen) throw decidedAlready("suspended this account again", person.suspendedBy, actorId);
     const now = new Date();
+    // The job for plans has stopped it since (settleDue in plans/plans.ts).
+    const cancelled = await tx.sellerSubscription.count({ where: { isLive: isLive(), readAt: { gte: person.suspendedAt ?? now }, renews: false, userId } }) > 0;
     await tx.user.update({
       data: { status: "ACTIVE", suspendedAt: null, suspendedByUserId: null, suspendedReason: null }, select: { id: true }, where: { id: userId },
     });
     await queueSignIn(tx, userId, "UNBAN_USER");
     await audit(tx, { action: "person.restored", actorId, target: { id: userId, type: "user" } });
-    await notify(tx, "ACCOUNT_RESTORED", userId, { decision: now.toISOString() });
+    await notify(tx, "ACCOUNT_RESTORED", userId, { cancelled, decision: now.toISOString() });
     return { name: person.name };
   });
 }
@@ -242,11 +245,11 @@ export async function rejectSeller(actorId: string, { note, reason, seen, userId
   });
 }
 
-/** Takes an approved seller's access away. Their invites and chats go on hold and come back with the access. Approved by mistake: it waits for a decision again. */
+/** Takes an approved seller's access away. Their invites and chats go on hold and come back with the access. Approved by mistake: it waits for a decision again, and says so. */
 export async function suspendSeller(actorId: string, { note, reason, seen, userId }: Reason & SellerCase) {
   const words = reasonText(SELLER_HOLDS, reason, note);
   const again = isOurMistake(reason);
-  const asked = again ? { status: "PENDING", words: null } as const : { status: "SUSPENDED", words } as const;
+  const asked = { status: again ? "PENDING" : "SUSPENDED", words } as const;
   return inTransaction(async (tx) => {
     const { before, done, name } = await lockAccess(tx, actorId, { seen, userId }, asked);
     if (done) return { again, name };
@@ -258,7 +261,7 @@ export async function suspendSeller(actorId: string, { note, reason, seen, userI
   });
 }
 
-/** After a rejection only: a suspension is not the seller's to undo. The earlier reason stays for whoever decides next. True when it is being checked now. */
+/** After a rejection only: a hold is not the seller's to undo. The earlier reason stays for whoever decides next. True when it is being checked now. */
 export async function askAgain(userId: string) {
   return inTransaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM public."SellerAccess" WHERE "userId" = ${userId}::uuid FOR NO KEY UPDATE`;

@@ -18,7 +18,7 @@ type Ending = {
 export function DeclineInvite({ children = "Decline", className = "button secondary", inviteId, name, onDone }: Ending) {
   return (
     <ConfirmButton action={declineInvite} cancel="Keep it" className={className} confirm="Decline" fields={{ inviteId }} label={children} onSuccess={onDone} title="Decline this invite?">
-      <p>This ends the invite, and {name} is told. If you change your mind, {name} can invite you again.</p>
+      <p>This ends the invite, and {name} is told. If you change your mind, you can let {name} know here.</p>
     </ConfirmButton>
   );
 }

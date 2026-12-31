@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { undone } from "../test/database";
+import { sessionUser, undone } from "../test/database";
 import { endLetter } from "./answer";
 import { jobs } from "./jobs";
-import { lettersIn, linesIn, noticesOf, pass, READY, seen, sentLetter, submit, write } from "./letters.test-helper";
+import { ago, lettersIn, linesIn, noticesOf, pass, READY, seen, sentLetter, submit, write } from "./letters.test-helper";
+import { sayOutcome } from "./outcome";
 import { startLetter } from "./start";
 
 afterEach(() => vi.unstubAllEnvs());
 
-const run = (name: "Expire" | "Remind") => jobs.find((job) => job.name.startsWith(name))!.run({ deadline: Date.now() + 5_000, now: new Date() });
+const run = (name: "Ask" | "Expire" | "Remind") => jobs.find((job) => job.name.startsWith(name))!.run({ deadline: Date.now() + 5_000, now: new Date() });
 
 describe("letters nobody answers", () => {
   it("expire once, keep the drafts, and both people hear of it", () => undone(async (tx) => {
@@ -78,6 +79,15 @@ describe("letters nobody answers", () => {
     expect(await reminders(tx, sellerId)).toEqual(["Maya"]);
   }));
 
+  it("say when they run out on hold that nobody can submit anything until it is lifted", () => undone(async (tx) => {
+    const { buyerId, letterId, sellerId } = await sentLetter(tx);
+    await tx.sellerAccess.update({ data: { status: "PENDING" }, where: { userId: sellerId } });
+    await pass(tx, letterId);
+    await run("Expire");
+    const said = async (userId: string) => (await tx.notification.findFirstOrThrow({ where: { type: "LOI_EXPIRED", userId } })).body;
+    expect([await said(buyerId), await said(sellerId)]).toEqual(Array(2).fill("Once the hold is lifted, the same terms can be submitted again."));
+  }));
+
   it("of people for whom letters are switched off do not stand in the way of the others", () => undone(async (tx) => {
     const off = [await sentLetter(tx), await sentLetter(tx)];
     for (const { letterId } of off) await pass(tx, letterId, 24.6);
@@ -96,6 +106,30 @@ describe("letters nobody answers", () => {
     await run("Expire");
     expect(await lettersIn(tx, conversationId)).toMatchObject([{ status: "EXPIRED" }]);
     expect(await noticesOf(tx, sellerId)).toEqual(["Maya R. sent you a letter of intent"]);
+  }));
+
+  it("are over when both agree, and then both are asked how it went until one of them says it", () => undone(async (tx) => {
+    const { buyerId, letterId, sellerId } = await sentLetter(tx);
+    await endLetter(sellerId, "agree", await seen(tx, letterId));
+    const asked = (userId: string) => tx.notification.count({ where: { type: "LOI_CHECK_IN", userId } });
+    await run("Ask");
+    expect(await asked(buyerId)).toBe(0);
+    await ago(tx, letterId, { closedAt: 7.1 });
+    for (let again = 0; again < 2; again += 1) await run("Ask");
+    expect([await asked(buyerId), await asked(sellerId)]).toEqual([1, 1]);
+
+    await sayOutcome((await sessionUser(tx, buyerId))!, { letterId, say: "CONTRACT", was: "aligned" });
+    // Whoever answers is not asked any more, and the other one reads the answer.
+    expect(await asked(buyerId)).toBe(0);
+    await run("Ask");
+    expect(await asked(buyerId)).toBe(0);
+    // The closing was planned for 30 days after the contract.
+    await ago(tx, letterId, { closedAt: 40, contractAt: 37.1 });
+    await run("Ask");
+    expect(await asked(buyerId)).toBe(1);
+    await sayOutcome((await sessionUser(tx, buyerId))!, { letterId, say: "SALE_CLOSED", was: "contract" });
+    await run("Ask");
+    expect(await asked(buyerId)).toBe(0);
   }));
 
   it("leave a letter alone that is not submitted yet", () => undone(async (tx) => {

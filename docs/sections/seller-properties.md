@@ -20,8 +20,12 @@ buyers (`invites.md`). How many homes fit in a plan is in `plans.md`. It is neve
 - `homeStatuses` alone decides where a home stands. "Ready" is a column the database keeps by itself (`SellerProperty.ready`), which
   also admits the invites. Price and photos are asked for, but hold nothing up. Once somebody is invited the price can be changed,
   not removed. A price far away from the one before is asked about once.
+- `nextStep` (`lib/property-steps.ts`) names one thing to do: a contract or a sale, then a letter, then a buyer who has asked for a tour or written last
+  (`asks` in `server/homes/talks.ts`), then more buyers. `sellerTurnCount` counts the same ones for the menu.
+- The button to the next part saves what is typed in another one. While a home is not verified, its invites and chats are on hold,
+  and its card and its page say so.
 - A seller sees from the first day how many buyers want each home (`countMatches`), on the list, on its page and on the map with
-  that home chosen, and always the same number. Until the account is approved it goes by the rounded budgets that previews show, and
+  that home chosen, and always the same number. It says that they fit only once price and size are known (`foundText`). Until the account is approved it goes by the rounded budgets that previews show, and
   the buyers themselves stay previews. An account on hold sees nothing of it.
 - From its approval on a saved search tells the owner about new buyers, and the page says so (`watchHome` in
   `server/search/saved-searches.ts`).
@@ -33,7 +37,8 @@ buyers (`invites.md`). How many homes fit in a plan is in `plans.md`. It is neve
   hours old does not undo what another device has saved since. A description that was changed elsewhere is refused instead: two texts
   cannot be put together.
 - `components/homes/ownership.tsx` offers one way at a time: the ID when Stripe is on (`verifyOwnHome`), a paper when that did not settle it.
-  What makes a home verified is in `verification-documents-badges.md`.
+  What makes a home verified is in `verification-documents-badges.md`. "In review" says why the home is there again when a paper was
+  refused, and counts from then.
 - A review needs the address, a tax bill or deed with this address, the seller's word, and a photo ID unless Stripe has checked one.
   The reviewer refuses one paper or both; the other one still counts. Until it is sent a paper can be taken back, then only replaced. Nothing is added after
   an approval.
@@ -45,10 +50,13 @@ buyers (`invites.md`). How many homes fit in a plan is in `plans.md`. It is neve
   for nobody any more. The same address in other words changes nothing.
 - Whatever ends is said first, with numbers, and a tour or a letter of intent by the buyer's name. The answer goes back as
   `agreed`, so nobody agrees to less than what then happens.
+- A home both have agreed on terms for says so in place of its status (`agreedText()` in `lib/property-steps.ts`), and can still be
+  offered to others. When the seller says in the letter that the sale closed, it goes to the archive as "Sold"
+  (`docs/sections/loi-negotiation.md`).
 - Archiving ends open invites and chats too. The home can come back, they cannot. A home nobody was ever invited to, and nobody has
   checked, can be deleted for good from the archive. When a chat begins while the question is open, it is asked again.
 - One address is one home for each seller; adding it again opens the one that is there. The plan says how many there can be, fifty at
-  the most, archived ones not counted. Bringing one back needs room again. A home that is there never goes because a plan ended.
+  the most, archived ones not counted. Bringing one back needs room again. `listFull` says why there is none, before the press as well. A home that is there never goes because a plan ended.
 - Only Los Angeles County, decided by the ZIP code, which also suggests the town letters go to. A home has a position only when the
   lookup knows exactly this address. Otherwise it counts for its ZIP code: a guess would show the wrong buyers. `locatedAt` says
   that the lookup has answered; while it is empty, `positions.ts` asks again once a day.

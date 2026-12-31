@@ -3,7 +3,7 @@
 import { systemLine } from "../../lib/deal-text";
 import { dateTime } from "../../lib/format";
 import { firstName } from "../../lib/person";
-import { lengthText, tourState, tourWhen, type Tour } from "../../lib/tour-times";
+import { lengthText, tourState, tourWhen, WAY_IN, type Tour } from "../../lib/tour-times";
 import type { Chat } from "./chat";
 import { keepFocus } from "./focus";
 import { HELD_TOUR, nextTour } from "./next-step";
@@ -46,7 +46,7 @@ function Proposal(props: Props) {
         <strong>{suggested(chat, tour, now)} for {before ? "your" : "a"} tour</strong>
         <span className="meta">{lengthText(tour.minutes)}{before ? `, instead of ${tourWhen(before, now, zone)}` : ` at ${chat.home.name}`}</span>
       </div>
-      <TourTimes {...props} {...answering(props)}>{tour.by === "me" ? <span className="meta">Waiting for {firstName(chat.person)}</span> : null}</TourTimes>
+      <TourTimes {...props} {...answering(props)} />
     </>
   );
 }
@@ -62,6 +62,7 @@ function Agreed(props: Props) {
         <span className="meta">{lengthText(tour.minutes)} at {[home.address ?? home.name, home.city].filter(Boolean).join(", ")}</span>
         {chat.state.kind === "hold" ? <span>{HELD_TOUR}</span> : null}
       </div>
+      {tour.wayIn ? <p>{WAY_IN}{tour.wayIn}</p> : null}
       <TourSteps {...props} {...answering(props)}><Directions chat={chat} /></TourSteps>
     </>
   );

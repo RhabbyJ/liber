@@ -5,7 +5,8 @@ import { inTransaction, type Tx } from "../core/db";
 import { AppError, conflict, notFound, unavailable } from "../core/errors";
 import { reportError } from "../core/report";
 import { isNamed } from "../homes/records-answer";
-import { notify } from "../notify/notify";
+import { eachDue } from "../jobs/job";
+import { notify, queueMail } from "../notify/notify";
 import { includesCheck } from "../plans/plans";
 import { verifyHomesOf } from "../verification/by-records";
 import { configuredSiteOrigin } from "../site-origin";
@@ -38,7 +39,7 @@ export const canBeginAnew = ({ expiresAt, status }: Pick<Check, "expiresAt" | "s
  * Whether somebody still has to have their ID checked. Once is enough for this, also when the badge has run out since, and so is
  * a photo ID that an admin has approved.
  */
-async function needsCheck(client: Pick<Tx, "buyerBadge" | "identityCheck">, userId: string) {
+export async function needsCheck(client: Pick<Tx, "buyerBadge" | "identityCheck">, userId: string) {
   if (!hasStripe()) return false;
   if (await client.identityCheck.count({ take: 1, where: { isLive: isLive(), status: "VERIFIED", userId } })) return false;
   return !await client.buyerBadge.count({ take: 1, where: { badgeType: "VERIFIED_IDENTITY", buyerProfile: { userId }, isTest: false, status: "ACTIVE" } });
@@ -50,6 +51,8 @@ export async function requireIdentity(client: Pick<Tx, "buyerBadge" | "identityC
 
 /** Null for whoever needs no check any more. */
 export type CheckAhead = {
+  /** They have paid, and Stripe has not said yes yet. */
+  isPaid: boolean;
   /** Null when it is paid already, or comes with their plan. */
   price: string | null;
 } | null;
@@ -58,7 +61,8 @@ export type CheckAhead = {
 export async function checkAhead(userId: string): Promise<CheckAhead> {
   if (!await needsCheck(prisma, userId)) return null;
   const [check, isIncluded] = await Promise.all([newest(userId), includesCheck(prisma, userId)]);
-  return { price: isIncluded || (check && check.status !== "UNPAID" && check.status !== "REFUNDED") ? null : checkPrice() };
+  const isPaid = Boolean(check && check.status !== "UNPAID" && check.status !== "REFUNDED");
+  return { isPaid: isPaid && !isIncluded, price: isPaid || isIncluded ? null : checkPrice() };
 }
 
 /** After somebody else has changed the name of the account: an ID that said another one may fit now. */
@@ -66,6 +70,9 @@ export async function compareAgain(userId: string) {
   const check = await newest(userId);
   if (check?.status === "OTHER_NAME") await settle(check);
 }
+
+/** Where somebody stood the last time anybody asked Stripe. */
+export const lastCheckStatus = async (userId: string) => (await newest(userId))?.status;
 
 /** Where somebody stands, after asking Stripe about whatever is open. `isStale`: Stripe did not answer. */
 export async function currentCheck(userId: string): Promise<{ check: Check | null; isStale: boolean }> {
@@ -141,16 +148,38 @@ async function showIdAt(check: Check, page: string) {
   const open = check.verificationSessionId ? await readVerification(check.verificationSessionId) : null;
   if (open?.status === "requires_input" && open.url) return open.url;
   if (open && open.status !== "canceled") return null;
-  const session = await openVerification({
-    "metadata[check]": check.id,
-    "options[document][require_live_capture]": "true",
-    "options[document][require_matching_selfie]": "true",
-    return_url: page,
-    type: "document",
-  }, `identity:${check.id}:${check.verificationSessionId ?? "first"}`);
+  const session = await openSession(check, page);
   await prisma.identityCheck.updateMany({ data: { verificationSessionId: session.id }, where: { id: check.id, status: { in: ["FAILED", "PAID"] } } });
   return session.url;
 }
+
+/** Somebody took the wrong ID, or it was read wrong. The same payment covers another one, and the first is forgotten. */
+export async function anotherId(userId: string): Promise<string | null> {
+  const check = await newest(userId);
+  const site = configuredSiteOrigin();
+  if (check?.status !== "OTHER_NAME" || !site) return null;
+  try {
+    const session = await openSession(check, `${site}${IDENTITY_PAGE}`);
+    const { count } = await prisma.identityCheck.updateMany({
+      data: { expiresAt: null, nameOnId: null, problem: null, status: "PAID", verificationSessionId: session.id, verifiedAt: null },
+      where: { id: check.id, status: "OTHER_NAME", verificationSessionId: check.verificationSessionId },
+    });
+    if (!count) return null;
+    await prisma.notification.deleteMany({ where: { type: "ID_OTHER_NAME", userId } });
+    return session.url;
+  } catch (error) {
+    throw unavailable(error);
+  }
+}
+
+/** A new one after each that is over: the key is the last one's. */
+const openSession = (check: Check, page: string) => openVerification({
+  "metadata[check]": check.id,
+  "options[document][require_live_capture]": "true",
+  "options[document][require_matching_selfie]": "true",
+  return_url: page,
+  type: "document",
+}, `identity:${check.id}:${check.verificationSessionId ?? "first"}`);
 
 /** Writes down how a check stands at Stripe by now. The homes of whoever is verified by that are looked up at once. */
 async function settle(check: Check) {
@@ -202,8 +231,10 @@ async function compareName(tx: Tx, check: Check, before: Check["status"] = check
   if (isNamed(check.nameOnId!, name ?? "")) {
     await tx.identityCheck.update({ data: { status: "VERIFIED" }, select: { id: true }, where: { id: check.id } });
     await giveIdentityBadge(tx, check.userId);
+    // What was said on the way here is no longer so, read or not.
+    await tx.notification.deleteMany({ where: { type: { in: ["ID_CHECK_FAILED", "ID_CHECK_PAID", "ID_OTHER_NAME"] }, userId: check.userId } });
     await notify(tx, "ID_VERIFIED", check.userId, { checkId: check.id });
-  } else if (before !== "OTHER_NAME") await notify(tx, "ID_CHECK_FAILED", check.userId, { at: Date.now(), checkId: check.id });
+  } else if (before !== "OTHER_NAME") await notify(tx, "ID_OTHER_NAME", check.userId, { at: Date.now(), checkId: check.id });
 }
 
 /** The account, the profile and then the check, like everything else that changes them. */
@@ -270,6 +301,19 @@ export async function settleOpen(deadline: number) {
   return changed;
 }
 
+/** Whoever has paid and shown no ID an hour later hears of it once, and by mail a day after they paid. */
+export const remindPaid = (deadline: number) => eachDue(deadline, (tx, skip) => tx.$queryRaw<{ id: string; paidAt: Date; userId: string }[]>`
+  SELECT paid.id, paid."paidAt", paid."userId"::text AS "userId"
+  FROM public."IdentityCheck" paid JOIN public."User" person ON person.id = paid."userId" AND person.status = 'ACTIVE'
+  WHERE paid.status = 'PAID' AND paid."isLive" = ${isLive()} AND paid."paidAt" BETWEEN timezone('utc', now()) - interval '7 days' AND timezone('utc', now()) - interval '1 hour'
+    AND NOT EXISTS (SELECT 1 FROM public."Notification" told WHERE told."userId" = paid."userId" AND told."eventKey" = 'ID_CHECK_PAID:' || paid.id)
+    AND paid.id <> ALL (${skip}::text[])
+  ORDER BY paid."paidAt" LIMIT 1 FOR NO KEY UPDATE OF paid SKIP LOCKED`,
+async (tx, { id, paidAt, userId }) => {
+  await notify(tx, "ID_CHECK_PAID", userId, { checkId: id });
+  await queueMail(tx, { at: new Date(Math.max(Date.now(), paidAt.getTime() + DAY_MS)), eventKey: `ID_CHECK_WAITS:${id}`, href: IDENTITY_PAGE, kind: "ID_CHECK_WAITS", subjectId: id, userId });
+});
+
 /** The badges that came from Stripe's test keys, once the real ones are there. Whoever has one is asked for a real check. */
 export async function endTestBadges() {
   if (!isLive()) return 0;
@@ -278,6 +322,28 @@ export async function endTestBadges() {
     FROM public."BuyerProfile" profile
     WHERE profile.id = badge."buyerProfileId" AND badge.status = 'ACTIVE' AND badge.source = ${BADGE_SOURCE}
       AND NOT EXISTS (SELECT 1 FROM public."IdentityCheck" real WHERE real."userId" = profile."userId" AND real."isLive" AND real.status = 'VERIFIED')`;
+}
+
+/**
+ * Its whole payment was given back, so the check no longer counts, and neither does the badge it gave. A home that was
+ * verified with it stays so until an admin takes that back.
+ */
+async function refunded(paymentIntentId: string) {
+  const found = await prisma.identityCheck.findUnique({ select: { id: true }, where: { paymentIntentId } });
+  if (!found) return; // of a plan
+  await inTransaction(async (tx) => {
+    const { badgeGivenAt, expiresAt, id, status, userId } = await holdCheck(tx, found.id);
+    if (status === "REFUNDED") return;
+    await tx.identityCheck.update({ data: { status: "REFUNDED" }, select: { id: true }, where: { id } });
+    if (badgeGivenAt) {
+      await tx.buyerBadge.updateMany({
+        data: { endedAt: new Date(), endedReason: "The ID check was refunded.", status: "REVOKED" },
+        // A newer check has given another one.
+        where: { badgeType: "VERIFIED_IDENTITY", buyerProfile: { userId }, expiresAt, source: BADGE_SOURCE, status: "ACTIVE" },
+      });
+    }
+    await notify(tx, "ID_CHECK_REFUNDED", userId, { checkId: id });
+  });
 }
 
 /** Something happened at Stripe. What it says is only taken for which check it is about: how that stands is asked for. */
@@ -295,7 +361,6 @@ export async function heardFromStripe({ data, type }: StripeEvent) {
     const check = await prisma.identityCheck.findUnique({ select: checkSelect, where: { verificationSessionId: id } });
     if (check) await settle(check);
   } else if (type === "charge.refunded" && object.refunded === true && typeof object.payment_intent === "string") {
-    // Whoever is verified stays verified.
-    await prisma.identityCheck.updateMany({ data: { status: "REFUNDED" }, where: { paymentIntentId: object.payment_intent, status: { notIn: ["REFUNDED", "VERIFIED"] } } });
+    await refunded(object.payment_intent);
   }
 }

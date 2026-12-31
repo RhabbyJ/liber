@@ -4,6 +4,16 @@
   padding: 2px var(--gutter);
 }
 
+.filter > nav {
+  width: max-content;
+}
+
+@media (max-width: 639px) {
+  .filter > nav {
+    grid-auto-columns: auto;
+  }
+}
+
 .count {
   color: var(--ink-meta);
   font-variant-numeric: tabular-nums;

@@ -1,14 +1,14 @@
-import { QUICK_REPLIES, SELLER_REPLIES, TOUR_REPLIES } from "@liber/validators";
-import { dealWords, type DealRole, type DealState } from "../../lib/deal-text";
+import { AGREED_REPLIES, QUICK_REPLIES, SELLER_REPLIES, TOUR_REPLIES } from "@liber/validators";
+import { dealWords, heldLetter, type DealRole, type DealState } from "../../lib/deal-text";
 import { inSentence, TIME_ZONE } from "../../lib/format";
 import { firstName } from "../../lib/person";
-import { isSoon, TOURED_DAYS, tourDay, tourState, tourWhen, untilWhen, type Tour } from "../../lib/tour-times";
+import { isSoon, TOURED_DAYS, tourDay, tourState, tourWhen, untilWhen, WAY_IN, type Tour } from "../../lib/tour-times";
 import { holdText } from "../invites/words";
 import type { Chat } from "./chat";
 
 /** Something that is waiting in a chat, or that comes next. */
 export type NextStep = {
-  kind: "ended" | "hold" | "letter" | "pick" | "reply" | "sent" | "tour" | "toured" | "wait";
+  kind: "answer" | "ended" | "hold" | "letter" | "pick" | "reply" | "sent" | "tour" | "toured" | "wait";
   text: string;
   /** "wait" when it is the reader's turn. */
   tone: "good" | "info" | "wait";
@@ -27,6 +27,7 @@ export function endText(state: Extract<DealState, { kind: "ended" }>, role: Deal
     case "BLOCKED_BY_YOU": return `You blocked ${name}.`;
     case "DECLINED": return `${name} declined this invite.`;
     case "ENDED_BY_OTHER": return `${name} ended this chat.`;
+    case "LEFT": return `${name} closed their account, which ended this chat.`;
     case "WITHDRAWN": return `${name} withdrew this invite.`;
     default: return dealWords(state, role).sentence;
   }
@@ -45,9 +46,9 @@ export function whyClosed({ answered, person, role, state }: Pick<Chat, "answere
   return answered ? dealWords(current, role).sentence : holdText(current, role, name);
 }
 
-/** Where the buyer's profile opens, beside the home the chat is about. On hold it may be closed, and after a block it is. */
+/** Where the buyer's profile opens, beside the home the chat is about. On hold it may be closed, and after a block it is, or once they have left. */
 export const profileHref = ({ blocked, home, profileId, state }: Pick<Chat, "blocked" | "profileId" | "state"> & { home: { id: string } }) => (
-  profileId && !blocked && state.kind !== "hold" ? `/buyers/${profileId}?home=${home.id}` : null);
+  profileId && !blocked && state.kind !== "hold" && !(state.kind === "ended" && state.reason === "LEFT") ? `/buyers/${profileId}?home=${home.id}` : null);
 
 /** The times somebody still has to choose from. */
 export const openProposal = (tours: Tour[], now: Date) => tours.find((tour) => tourState(tour, now) === "PROPOSED");
@@ -59,14 +60,17 @@ export const HELD_TOUR = "Don't count on this tour until the hold is lifted.";
 
 type ReadyLine = { label: string; text: string; value: string };
 const ON_THE_WAY = 3 * 3_600_000;
+const SAY_WAY_IN: readonly ReadyLine[] = [{ label: "Say how to get in", text: WAY_IN, value: "WAY_IN" }];
 
-/** Ready-made lines for the box: those above it, for the hours before a tour and until it is over, and those in its menu. */
-export function readyLines({ role, toured, tours }: Pick<Chat, "role" | "toured" | "tours">, now: Date): { above: readonly ReadyLine[]; menu: readonly ReadyLine[] } {
-  const at = nextTour(tours, now)?.startsAt;
+/** Ready-made lines for the box: those above it, for a tour both agreed on, and those in its menu. */
+export function readyLines({ letter, role, toured, tours }: Pick<Chat, "letter" | "role" | "toured" | "tours">, now: Date): { above: readonly ReadyLine[]; menu: readonly ReadyLine[] } {
+  const next = nextTour(tours, now);
+  const at = next?.startsAt;
+  const isNear = at && Date.parse(at) - now.getTime() <= ON_THE_WAY;
   const hasTour = at || toured || tours.some((tour) => tourState(tour, now) === "DONE");
   return {
-    above: at && Date.parse(at) - now.getTime() <= ON_THE_WAY ? TOUR_REPLIES : [],
-    menu: role === "SELLER" ? SELLER_REPLIES : hasTour ? QUICK_REPLIES.filter(({ value }) => value !== "SEE_IT") : QUICK_REPLIES,
+    above: [...(next && role === "SELLER" && !next.wayIn ? SAY_WAY_IN : []), ...(isNear ? TOUR_REPLIES : [])],
+    menu: letter?.tone === "good" ? AGREED_REPLIES : role === "SELLER" ? SELLER_REPLIES : hasTour ? QUICK_REPLIES.filter(({ value }) => value !== "SEE_IT") : QUICK_REPLIES,
   };
 }
 
@@ -100,20 +104,33 @@ function aboutTour(tours: Tour[], now: Date, zone: string): Ranked[] {
   }
   if (isTheirs) return [[2, { kind: "pick", text: "Pick a tour time", tone: "wait" }]];
   if (at) return [[3, { kind: "tour", text: `Tour ${tourWhen(at, now, zone)}`, tone: "good" }]];
-  return proposal ? [[4, { kind: "sent", text: "Tour suggested", tone: "info" }]] : [];
+  return proposal ? [[4, { kind: "sent", text: `Tour suggested, until ${untilWhen(proposal.slots.at(-1)!.at, now, zone)}`, tone: "info" }]] : [];
 }
 
-/** One that was declined, withdrawn or expired waits for nobody. It stays in the details and in the "+" menu. */
-function aboutLetter(letter: Chat["letter"]): Ranked[] {
+function aboutLetter({ letter, person }: Chat): Ranked[] {
+  if (letter?.turn === "them") return [[5, { kind: "letter", text: `LOI: waiting for ${firstName(person)}`, tone: "info" }]];
   if (!letter?.turn && letter?.tone !== "good") return [];
   const isMine = letter.turn === "you";
   return [[isMine ? 1 : 5, { kind: "letter", text: `LOI: ${inSentence(letter.label)}`, tone: isMine ? "wait" : letter.tone }]];
 }
 
+/** After so many days without an answer the last message of the other person is something that waits. Then the bell says so once, too. */
+export const SILENT_DAYS = 3;
+const aboutSilence = ({ last }: Chat, now: Date): NextStep[] => (last.they && now.getTime() - Date.parse(last.at) >= SILENT_DAYS * 86_400_000
+  ? [{ kind: "answer", text: "Waiting for your answer", tone: "info" }] : []);
+
+const OVER_DAYS = 7;
+/** One that was declined, withdrawn or expired waits for nobody, but for a week it is still what the two would talk about. Then it stays in the details. */
+const aboutOver = (letter: Chat["letter"], now: Date): NextStep[] => (letter?.over && now.getTime() - Date.parse(letter.over) < OVER_DAYS * 86_400_000
+  ? [{ kind: "letter", text: `LOI: ${inSentence(letter.label)}`, tone: "info" }] : []);
+
+/** On hold: until when a letter could be answered, or that its time is over. */
+export const heldWords = ({ letter, person }: Chat, now: Date) => (letter?.held || (letter?.state === "expired" && aboutOver(letter, now).length) ? heldLetter(letter.held, firstName(person), now) : null);
+
 /**
  * What matters right now, the most urgent first: at most one thing about the tour and one about the letter. A tour in the
  * next hours comes before whatever waits for the reader, and that before what is planned. When there is nothing of all
- * that, it is the tour they have been on.
+ * that, it is the tour they have been on, or a message nobody has answered. A letter that has just come to nothing is last.
  */
 export function nextSteps(chat: Chat, now: Date, zone: string): NextStep[] {
   const state = stateNow(chat.state, now);
@@ -121,16 +138,22 @@ export function nextSteps(chat: Chat, now: Date, zone: string): NextStep[] {
     case "waiting": {
       const until = untilWhen(state.replyBy, now, zone);
       return [chat.role === "BUYER" ? { kind: "reply", text: `Reply by ${until}`, tone: "wait" }
-        : { kind: "wait", text: `Waiting for ${firstName(chat.person)} until ${until}`, tone: "info" }];
+        : { kind: "wait", text: `No reply yet, until ${until}`, tone: "info" }];
     }
-    case "hold": return [{ kind: "hold", text: "On hold", tone: "info" }];
+    case "hold": {
+      const { letter } = chat;
+      const end = letter?.held && new Date(letter.held.until) > now ? letter.held.until : null;
+      return [{ kind: "hold", text: "On hold", tone: "info" }, ...(end ? [{ kind: "letter", text: `LOI runs out ${untilWhen(end, now, zone)}`, tone: "info" } as const] : aboutOver(letter, now))];
+    }
     case "ended": {
       const { label, tone } = dealWords(state, chat.role);
       return [{ kind: "ended", text: label, tone }];
     }
     default: {
-      const steps = [...aboutTour(chat.tours, now, zone), ...aboutLetter(chat.letter)].sort(([one], [other]) => one - other).map(([, step]) => step);
-      return steps.length || !asksAboutTour(chat, now) ? steps : [{ kind: "toured", text: "How was your tour?", tone: "info" }];
+      const steps = [...aboutTour(chat.tours, now, zone), ...aboutLetter(chat)].sort(([one], [other]) => one - other).map(([, step]) => step);
+      if (steps.length) return [...steps, ...aboutOver(chat.letter, now)];
+      if (asksAboutTour(chat, now)) return [{ kind: "toured", text: "How was your tour?", tone: "info" }];
+      return [...aboutSilence(chat, now), ...aboutOver(chat.letter, now)];
     }
   }
 }

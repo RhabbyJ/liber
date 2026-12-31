@@ -46,6 +46,7 @@ export function AddHome({ autoFocus = false, next }: { autoFocus?: boolean; next
     const kept = before();
     if (!kept) return;
     again.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot know it, and the first picture has to be the server's
     setAddress(kept.address);
     setType(kept.type);
     setAsksForUnit(hasUnit(kept.address, kept.type));
@@ -118,7 +119,7 @@ export function AddHome({ autoFocus = false, next }: { autoFocus?: boolean; next
       // In the place of this step: Back does not lead to a form that is done with.
       onSuccess={({ data }) => { if (data?.next) router.replace(data.next); }}
     >
-      {step === "byHand" ? <AddressFields autoFocus onAddress={setAddress} value={address} /> : (
+      {step === "byHand" ? <AddressFields onAddress={setAddress} value={address} /> : (
         <div className={styles.chosen} ref={box} tabIndex={-1}>
           <div><strong>{address.street}</strong><span className="soft">{address.city}, CA {address.zip}</span></div>
           <button className="button ghost sm" onClick={goBack} type="button">Change</button>

@@ -1,153 +1,50 @@
-/* One question at a time: on a phone the whole screen, white; from a tablet on a card. */
-.flow {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.questions {
-  background: var(--surface);
-  display: grid;
-  /* The buttons stand at the bottom of the screen, however short the question. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  margin: -24px calc(-1 * var(--gutter)) 0;
-  min-height: calc(100svh - var(--above));
-  padding: 20px var(--gutter) 0;
-}
-
-.top {
-  display: grid;
-  gap: 8px;
-}
-
 /* The end of the second step. It stays on the page, so that an upload goes on during the next ones. */
 .paper {
-  animation: step-in var(--dur-slow) var(--ease-out);
+  animation: paper-in var(--dur-slow) var(--ease-out);
   margin-top: 24px;
 }
 
-.step {
-  align-content: start;
-  animation: step-in var(--dur-slow) var(--ease-out);
-  display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1fr);
-  padding-top: 12px;
-}
-
-.step h1:focus-visible {
-  box-shadow: none;
-}
-
-.step h1 + p {
-  margin-top: 4px;
-  text-wrap: pretty;
-}
-
-.step .sub {
-  font-size: var(--text-lg);
-  line-height: 1.5rem;
-  margin: 8px 0 -8px;
-}
-
-@keyframes step-in {
+@keyframes paper-in {
   from { opacity: 0; transform: translateX(24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paper,
-  .step {
+  .paper {
     animation: none;
   }
 }
 
-.bar {
-  flex-wrap: wrap;
-  gap: 8px 12px;
+.sub {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+  margin: 8px 0 -4px;
+}
+
+.form :global(.action-bar) {
+  row-gap: 8px;
 }
 
 @media (max-width: 1007px) and (max-height: 500px) {
-  .bar {
+  .form :global(.action-bar) {
     flex-wrap: nowrap;
   }
 }
 
-.aside {
-  display: none;
-}
-
 @media (min-width: 768px) {
-  .questions {
-    align-self: start;
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-card);
-    margin: 0 auto;
-    max-width: 648px;
-    min-height: 0;
-    padding: 28px 32px 0;
-    width: 100%;
-  }
-
-  .step {
-    padding: 24px 0 32px;
-  }
-
-  .step h1 {
-    font-size: var(--text-3xl);
-  }
-
-  /* On a phone these stick to the bottom; here they follow the question. */
-  .bar.bar {
-    border-radius: 0 0 var(--r-lg) var(--r-lg);
-    display: flex;
-    justify-content: flex-end;
-    margin: 0 -32px;
-    padding: 20px 32px;
-    position: static;
-  }
-
-  .bar > :global(.button) {
-    flex: 0 0 auto;
-    min-width: 128px;
-  }
-
-  .bar > :global(.button:first-of-type:not(:last-of-type)) {
-    margin-right: auto;
-  }
-
   .paper {
     margin: -8px 0 32px;
   }
 }
 
 @media (min-width: 1008px) {
-  .flow {
-    grid-template-columns: minmax(0, 1fr) 368px;
-  }
-
   /* The sum stands beside it. */
-  .bar > p {
+  .form :global(.action-bar) > p {
     display: none;
   }
 
-  .aside {
-    align-self: start;
-    display: block;
-    position: sticky;
-    top: calc(var(--above) + 24px);
-  }
-
-  .aside > :global(.card) {
+  .costs {
     max-height: calc(100svh - var(--above) - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-}
-
-/* The edge is part of the shadow, and high contrast draws none. */
-@media (forced-colors: active) and (min-width: 768px) {
-  .questions {
-    border: 1px solid CanvasText;
   }
 }

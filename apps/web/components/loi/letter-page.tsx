@@ -1,9 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { dealWords, systemLine, type SystemEvent } from "../../lib/deal-text";
 import { countOf } from "../../lib/format";
 import { firstName } from "../../lib/person";
 import type { LetterView, ShownVersion } from "../../server/loi/read";
+import { endText } from "../messaging/next-step";
 import { Alert, Empty } from "../ui/feedback";
 import { DetailBar } from "../ui/overlay";
 import { Page } from "../ui/page";
@@ -13,6 +13,8 @@ import { fateOf } from "./history";
 import { LetterBody, Money, versionOf } from "./letter-body";
 import { AboutHome, LetterHead } from "./letter-head";
 import { LetterLive } from "./letter-live";
+import { FindableSwitch } from "../profile/findable";
+import { isAgreed, type LetterState } from "./types";
 import { LetterBar, LetterRail } from "./letter-rail";
 import styles from "./letter.module.css";
 import type { WriterProps } from "./writer";
@@ -22,7 +24,7 @@ import type { WriterProps } from "./writer";
  * sellers can find this person as a buyer, or null when that cannot be switched.
  */
 export function LetterPage({ findable, letter }: { findable: boolean | null; letter: LetterView }) {
-  const { conversationId, deal, letterIds, role, shown, state, versions, writing } = letter;
+  const { conversationId, deal, letterIds, outcome, shown, state, versions, writing } = letter;
   const old = shown !== null && shown.number !== versions.length;
   // One frame for all of it, so that the desk stays when a first letter goes out, and shows the letter from its beginning.
   return (
@@ -33,23 +35,27 @@ export function LetterPage({ findable, letter }: { findable: boolean | null; let
             <>
               <Bar letter={letter} />
               {old ? <Older letter={letter} shown={shown} /> : null}
-              {state === "aligned" && !old ? <Aligned findable={findable} letter={letter} shown={shown} /> : <Reading letter={letter} old={old} shown={shown} />}
+              {isAgreed(state) && !old ? <Aligned findable={findable} letter={letter} shown={shown} /> : <Reading isPaused={findable === false} letter={letter} old={old} shown={shown} />}
             </>
           ) : null}
         </Desk>
       ) : <Stopped letter={letter} />}
       <LetterLive
-        asOf={new Date().toISOString()} conversationId={conversationId} deal={{ kind: deal.kind, text: deal.kind === "open" ? "The hold is lifted." : dealWords(deal, role).sentence }}
+        asOf={new Date().toISOString()} conversationId={conversationId} deal={{ kind: deal.kind, text: outcome?.by === "you" && state === "sold" ? null : deal.kind === "open" ? "The hold is lifted." : whyOf(letter) }}
         letterIds={letterIds} until={state === "mine" || state === "theirs" ? versions.at(-1)!.deadline : null} {...standOf(letter)}
       />
     </Page>
   );
 }
 
+/** What somebody said about the terms both agreed on. Back at "aligned", something was taken back. */
+const SAID: Partial<Record<LetterState, SystemEvent>> = { aligned: "LOI_CORRECTED_OUTCOME", contract: "LOI_CONTRACT", fell: "LOI_FELL_THROUGH", sold: "LOI_SALE_CLOSED" };
+
 /** Where the exchange stands, and what the other person did for it, in the words of the chat. */
-function standOf({ other, versions }: LetterView) {
+function standOf({ other, outcome, state, versions }: LetterView) {
   const { by, counter, ended, number = 0 } = versions.at(-1) ?? {};
   const how = ended?.how ?? "SUBMITTED";
+  if (outcome?.by) return { news: outcome.by === "them" && SAID[state] ? systemLine(SAID[state], firstName(other)) : null, stand: `${number} ${state}` };
   const sent: SystemEvent = versions.at(-2)?.ended?.how === "REPLACED" ? "LOI_CORRECTED" : counter ? "LOI_COUNTERED" : "LOI_SUBMITTED";
   const events: Partial<Record<typeof how, SystemEvent>> = by === "them"
     ? { EXPIRED: "LOI_EXPIRED", SUBMITTED: sent, WITHDRAWN: "LOI_WITHDRAWN" }
@@ -58,6 +64,8 @@ function standOf({ other, versions }: LetterView) {
   return { news: event ? systemLine(event, firstName(other), counter ? "counter" : null) : null, stand: `${number} ${how}` };
 }
 
+/** Why nothing goes on here, in the words of the chat. */
+const whyOf = ({ deal, other, role }: LetterView) => (deal.kind === "ended" ? endText(deal, role, firstName(other)) : dealWords(deal, role).sentence);
 const backToChat = ({ conversationId, other }: LetterView) => ({ href: `/messages/${conversationId}`, label: `Chat with ${firstName(other)}` });
 
 function Bar({ letter }: { letter: LetterView }) {
@@ -84,8 +92,10 @@ function Older({ letter: { letterId, other, versions }, shown }: { letter: Lette
   );
 }
 
-function Reading({ letter, old, shown }: { letter: LetterView; old: boolean; shown: ShownVersion }) {
-  const money = <Money letter={letter} shown={shown} />;
+function Reading({ isPaused, letter, old, shown }: { /** A buyer whose profile sellers can't find. */ isPaused: boolean; letter: LetterView; old: boolean; shown: ShownVersion }) {
+  // What it would have cost is of no use to anybody once it has fallen through.
+  const fell = letter.state === "fell" && !old;
+  const money = fell ? null : <Money letter={letter} shown={shown} />;
   return (
     <>
       <div className={styles.desk}>
@@ -93,24 +103,44 @@ function Reading({ letter, old, shown }: { letter: LetterView; old: boolean; sho
         <div className={styles.rail}>
           {old ? <section aria-label="Your costs" className="card">{money}</section> : <LetterRail letter={letter} shown={shown}>{money}</LetterRail>}
         </div>
-        <LetterBody letter={letter} shown={shown} />
+        <LetterBody letter={letter} shown={shown}>
+          {fell ? <AfterFall letter={letter} /> : null}
+          {letter.state === "fell" && letter.role === "BUYER" && isPaused ? (
+            <section className={`section ${styles.screen}`}>
+              <h2>Looking again?</h2>
+              <p>Your profile is paused, so sellers can&apos;t find you.</p>
+              <FindableSwitch on={false} />
+            </section>
+          ) : null}
+        </LetterBody>
       </div>
       {old ? null : <LetterBar letter={letter} shown={shown} />}
     </>
   );
 }
 
+/** What is left to settle outside LiberDoor. */
+function AfterFall({ letter: { outcome, role } }: { letter: LetterView }) {
+  if (!outcome?.contractAt) return null;
+  return (
+    <section className={`section ${styles.screen}`}>
+      <h2>Had you signed a contract?</h2>
+      <p>Then it has to be canceled in writing, the way it says. {role === "BUYER" ? "If you paid a deposit, the" : "The"} escrow company usually needs both signatures before it pays {role === "BUYER" ? "it" : "a deposit"} out.</p>
+      <p className="fine">Ask whoever prepared the contract if you&apos;re unsure. LiberDoor does not give legal advice.</p>
+    </section>
+  );
+}
+
 /** The buyer had not submitted anything when it ended or went on hold. */
 function Stopped({ letter }: { letter: LetterView }) {
-  const { deal, home, role } = letter;
+  const { deal, home } = letter;
   const isHeld = deal.kind === "hold";
-  const why: ReactNode = isHeld || deal.kind === "ended" ? dealWords(deal, role).sentence : null;
   const back = backToChat(letter);
   return (
     <>
       <DetailBar back={back} />
       <Empty actions={<Link className="button" href={back.href}>Open chat</Link>} icon="doc" title={isHeld ? "This LOI is on hold" : "This LOI can't go on"}>
-        {why} {isHeld ? `What you wrote for ${home.name} is kept.` : `Your letter for ${home.name} was never submitted.`}
+        {whyOf(letter)} {isHeld ? `What you wrote for ${home.name} is kept.` : `Your LOI for ${home.name} was never submitted.`}
       </Empty>
     </>
   );

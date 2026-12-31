@@ -90,8 +90,8 @@ export function PhotoTile({ count, home, index, moving, onCaption, onCover, onDe
             trigger={(props) => <button {...props} aria-label={`${name}: more`} className={styles.dots}><Icon name="more" size={20} /></button>}
           >
             {(close) => {
-              const item = (icon: "grid" | "pencil" | "star" | "trash", label: string, run: () => void, bad = false) => (
-                <button className="menu-item" data-tone={bad ? "bad" : undefined} onClick={() => { close(); run(); }} role="menuitem" type="button"><Icon name={icon} size={20} />{label}</button>
+              const item = (icon: "grid" | "pencil" | "star" | "trash", label: string, run: () => void, final = false) => (
+                <button className={`menu-item${final ? " final" : ""}`} onClick={() => { close(); run(); }} role="menuitem" type="button"><Icon name={icon} size={20} />{label}</button>
               );
               return (
                 <>

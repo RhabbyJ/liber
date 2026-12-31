@@ -10,7 +10,7 @@ import { dealsOf } from "../deals/deals";
 import { homeSelect } from "../homes/facts";
 import { homeFor } from "../invites/home";
 import { personSelect, publicPerson } from "../people";
-import { badgesFor } from "./evidence";
+import { badgesFor, unprovenIn } from "./evidence";
 import { isPast, newestOf, pausesAmong, wordsFor, type LetterLine } from "./letters";
 import { moneyOf, ownCostsOf } from "./own-costs";
 import { listedFor, stateOf, stateSelect } from "./state";
@@ -33,6 +33,8 @@ export type ListedLetter = Pick<LetterLine, "deadline" | "href" | "id" | "label"
   /** When the first letter of the exchange was begun: an order that stays while people answer. */
   since: string;
   state: LetterState;
+  /** What a seller should not take for granted, see unprovenIn(). */
+  unproven: string | null;
 };
 export type LetterList = {
   /** It holds only the letters for one home, and there are others. */
@@ -115,10 +117,11 @@ async function listedLetters(viewerId: string, role: LoiRole, rows: Row[]): Prom
     const other = publicPerson(role === "BUYER" ? seller : buyer);
     const [name, own] = [firstName(other), noted.get(propertyId) ?? null];
     const sums = currentRevision ? sumsOf(role, moneyOf(role, { stored: currentRevision.computedSummary, terms }, own), terms, name) : sumsNow(role, terms, name, own ?? NO_OWN_COSTS);
+    const badges = role === "SELLER" ? badgesFor(terms, buyer.buyerProfile?.badges ?? []) : [];
     const end = currentRevision ? currentRevision.responseDeadline.toISOString() : null;
     return [{
       ...words,
-      badges: role === "SELLER" ? badgesFor(terms, buyer.buyerProfile?.badges ?? []) : [],
+      badges,
       beside: sums?.beside ?? [],
       cash: sums?.total == null ? null : sums.total / 100,
       complete: sums?.complete ?? false,
@@ -132,6 +135,7 @@ async function listedLetters(viewerId: string, role: LoiRole, rows: Row[]): Prom
       runsOut: !words.turn && (state === "mine" || state === "theirs") ? end : null,
       since: since.toISOString(),
       state,
+      unproven: role === "SELLER" ? unprovenIn(state, terms, badges) : null,
     }];
   });
 }

@@ -13,7 +13,7 @@ export function Elsewhere({ draft: { elsewhere, settle, terms } }: { draft: Draf
   if (!elsewhere) return null;
   const apart = changesOf(terms, elsewhere.terms);
   return (
-    <Dialog open title="You changed this letter in another tab or on another device">
+    <Dialog open title="You changed this LOI in another tab or on another device">
       <DialogBody>
         {/* It opens while somebody types. The keyboard starts at the question, so that their next key does not answer it. */}
         <p className={styles.question} data-focus="" tabIndex={-1}>{apart.length ? `The two are different in ${listOf(apart.map(nameOf))}. Which one do you want to go on with?` : "Which one do you want to go on with?"}</p>

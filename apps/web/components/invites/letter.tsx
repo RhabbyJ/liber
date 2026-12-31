@@ -10,7 +10,7 @@ export function From({ children, idVerified, person }: { children: ReactNode; id
     <div className={styles.from}>
       <Avatar person={person} size={44} />
       <div>
-        <strong>{person.name}</strong> <span className="fine">{person.code}</span>
+        <strong>{person.name}</strong>
         <p className="meta">{children}</p>
         {idVerified ? <p className="mark"><Icon name="verified" size={18} />ID verified</p> : null}
       </div>

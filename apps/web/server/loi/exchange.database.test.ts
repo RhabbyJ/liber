@@ -91,7 +91,7 @@ describe("a first letter", () => {
     // The same press again changes nothing; another one is told that things have moved on.
     expect(await sendLetter(buyerId, press)).toEqual(sent);
     expect(await refusal(tx, () => sendLetter(buyerId, { ...press, actionId: randomUUID() }))).toMatchObject({
-      code: "CONFLICT", message: "Your letter was not submitted. You sent a newer version from another tab or device.",
+      code: "CONFLICT", message: "Your LOI was not submitted. You sent a newer version from another tab or device.",
     });
     expect([await lettersIn(tx, conversationId), await noticesOf(tx, sellerId)]).toMatchObject([[{ currentSequence: 1 }], [expect.anything()]]);
   }));
@@ -102,7 +102,7 @@ describe("a first letter", () => {
     const version = await write(tx, buyerId, letterId, { ...READY, buyerName: "", city: null, price: null });
     const error = await refusal(tx, () => sendLetter(buyerId, { actionId: randomUUID(), letterId, sequence: 0, version }));
     expect(error).toMatchObject({ code: "INVALID", errors: { buyerName: expect.any(String), city: expect.any(String), price: "Enter a price." } });
-    expect(error.message).toMatch(/^Your letter was not submitted\. 3 lines need another look\. /);
+    expect(error.message).toMatch(/^Your LOI was not submitted\. 3 lines need another look\. /);
     expect(await tx.loiDraft.count({ where: { ownerUserId: buyerId } })).toBe(1);
   }));
 
@@ -126,7 +126,7 @@ describe("a first letter", () => {
     });
     const badge = (data: object) => tx.buyerBadge.create({ data: { badgeType: "PRE_APPROVED", buyerProfileId: profileId, ...data }, select: { id: true } });
 
-    expect(await why()).toMatchObject({ code: "PRE_APPROVAL_MISSING", message: "Your letter was not submitted. To pay with a loan, upload the pre-approval letter from your lender." });
+    expect(await why()).toMatchObject({ code: "PRE_APPROVAL_MISSING", message: "Your LOI was not submitted. To pay with a loan, upload the pre-approval letter from your lender." });
     await paper("WITHDRAWN", 4_000);
     expect((await why()).message).toMatch(/You withdrew your pre-approval letter\./);
     await paper("REJECTED", 3_000);
@@ -186,7 +186,7 @@ describe("answering", () => {
     expect(await refusal(tx, async () => endLetter(buyerId, "agree", old))).toMatchObject({ code: "CONFLICT", message: "Nothing was agreed. It is Nora's turn to answer." });
     expect(await refusal(tx, async () => endLetter(sellerId, "withdraw", old))).toMatchObject({ code: "CONFLICT" });
     await submit(tx, sellerId, letterId, { closingDays: 45 });
-    const failed = { agree: "Nothing was agreed.", decline: "The letter was not declined.", withdraw: "The letter was not withdrawn." };
+    const failed = { agree: "Nothing was agreed.", decline: "The LOI was not declined.", withdraw: "The LOI was not withdrawn." };
     for (const how of ["agree", "decline", "withdraw"] as const) {
       expect(await refusal(tx, () => endLetter(buyerId, how, old))).toMatchObject({ code: "CONFLICT", message: `${failed[how]} Nora sent a new version. Here it is.` });
     }
@@ -211,7 +211,7 @@ describe("answering", () => {
     const withdrawn = await sentLetter(tx);
     expect(await endLetter(withdrawn.buyerId, "withdraw", await seen(tx, withdrawn.letterId))).toEqual({ who: "Nora E." });
     expect((await noticesOf(tx, withdrawn.sellerId)).at(-1)).toBe("Maya R. withdrew their letter of intent");
-    for (const [deal, why] of [[declined, "You declined the letter."], [withdrawn, "Maya withdrew the letter."]] as const) {
+    for (const [deal, why] of [[declined, "You declined the LOI."], [withdrawn, "Maya withdrew the LOI."]] as const) {
       expect(await tx.invite.findUniqueOrThrow({ select: { endedAt: true }, where: { id: deal.inviteId } })).toEqual({ endedAt: null });
       expect(await refusal(tx, async () => endLetter(deal.sellerId, "agree", await seen(tx, deal.letterId)))).toMatchObject({ code: "CONFLICT", message: `Nothing was agreed. ${why}` });
       // Whoever was writing a counter in that moment learns that it went nowhere, and why.
@@ -232,7 +232,7 @@ describe("answering", () => {
     await endDeals(tx, { actorId: sellerId, inviteIds: [inviteId], reason: "HOME_ARCHIVED" });
     expect(await lettersIn(tx, conversationId)).toMatchObject([{ status: "READ_ONLY" }]);
     expect((await threadOf(tx, buyerId, { letterId })).versions[0]).toMatchObject({ ended: { how: "STOPPED" } });
-    expect(await refusal(tx, () => submit(tx, buyerId, letterId, { closingDays: 45 }))).toMatchObject({ code: "DEAL_CLOSED", message: "Your letter was not submitted. This home is no longer available." });
+    expect(await refusal(tx, () => submit(tx, buyerId, letterId, { closingDays: 45 }))).toMatchObject({ code: "DEAL_CLOSED", message: "Your LOI was not submitted. This home is no longer available." });
     expect(await refusal(tx, async () => endLetter(sellerId, "decline", await seen(tx, letterId)))).toMatchObject({ code: "DEAL_CLOSED" });
   }));
 });
@@ -311,7 +311,7 @@ describe("the same terms once more", () => {
     await write(tx, sellerId, letterId, { ...READY, price: 120_000_000 });
     const again = async (userId: string, id: string) => sendLetter(userId, { ...await seen(tx, id), version: null });
     expect((await refusal(tx, () => again(sellerId, letterId))).message).toMatch(/^Your counter was not submitted\./);
-    expect((await refusal(tx, () => again(buyerId, letterId))).message).toBe("Your letter was not submitted. It is Nora's turn to answer.");
+    expect((await refusal(tx, () => again(buyerId, letterId))).message).toBe("Your LOI was not submitted. It is Nora's turn to answer.");
 
     await pass(tx, letterId);
     const { letterId: second } = await again(sellerId, letterId);
@@ -339,7 +339,7 @@ describe("the same terms once more", () => {
     await pass(tx, second);
     await tx.buyerBadge.update({ data: { endedAt: new Date(), endedReason: "The lender took it back.", status: "REVOKED" }, where: { id } });
     expect(await refusal(tx, async () => sendLetter(buyerId, { ...await seen(tx, second), version: null }))).toMatchObject({
-      code: "PRE_APPROVAL_MISSING", message: "Your letter was not submitted. Your pre-approval no longer counts. To pay with a loan, upload a current one.",
+      code: "PRE_APPROVAL_MISSING", message: "Your LOI was not submitted. Your pre-approval no longer counts. To pay with a loan, upload a current one.",
     });
   }));
 });

@@ -1,5 +1,6 @@
 import type { LoiKey } from "@liber/validators/src/loi-terms";
 import type { ReactNode } from "react";
+import { Explained } from "../ui/explained";
 import { isText, type LoiRow, type SellerRow } from "./fields";
 import styles from "./letter.module.css";
 
@@ -35,7 +36,9 @@ function Reachable({ text }: { text: string }) {
 }
 
 /** What it is about, and beside it the answer. A change is marked, and says what stood there before. */
-export function LetterLine({ children, end, row: { changed, key, label, note, value, was } }: {
+export function LetterLine({ about, children, end, row: { changed, key, label, note, value, was } }: {
+  /** What the line means, for whoever presses its name. */
+  about?: string;
   /** Something more under the answer. */
   children?: ReactNode;
   /** What one can do with the line. */
@@ -47,7 +50,7 @@ export function LetterLine({ children, end, row: { changed, key, label, note, va
   const under = long || longestIn(value) > WORD.value || longestIn(note) > WORD.note;
   return (
     <div className={styles.line} data-changed={changed ? "" : undefined} data-long={long ? "" : undefined} data-under={under ? "" : undefined}>
-      <dt>{label}{changed ? <span className="visually-hidden"> (changed)</span> : null}</dt>
+      <dt>{about ? <Explained label={label} text={about}>{label}</Explained> : label}{changed ? <span className="visually-hidden"> (changed)</span> : null}</dt>
       <dd>
         {value ? <span className={styles.value}>{people ? <Reachable text={value} /> : value}</span> : null}
         {note ? <span className={styles.note}>{people ? <Reachable text={note} /> : note}</span> : null}

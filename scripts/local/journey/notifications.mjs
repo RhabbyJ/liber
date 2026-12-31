@@ -8,7 +8,7 @@ export const title = "Notifications";
 /** Who gets which kind. What is not named here can reach either side of a chat. The letter of this walk is not sent yet, so only its buyer may see it. */
 const FOR_ADMINS = /^ADMIN_/;
 const FOR_BUYERS = /^(BADGE|DOCUMENT|LOI|PRICE|PROFILE)_|^INVITE_(MISSED|RECEIVED|REMINDER|WITHDRAWN)$/;
-const FOR_SELLERS = /^(HOME_(REJECTED|UNVERIFIED|VERIFIED)|SAVED_CHANGED|SEARCH_ALERT|STILL_INTERESTED)$|^SELLER_|^INVITE_(ACCEPTED|DECLINED|EXPIRED)$/;
+const FOR_SELLERS = /^(HOME_(NEEDS_PAPER|REJECTED|UNVERIFIED|VERIFIED)|SAVED_CHANGED|SEARCH_ALERT|STILL_INTERESTED)$|^SELLER_|^INVITE_(ACCEPTED|DECLINED|EXPIRED)$/;
 /** Only a site with Stripe tells anybody these, and has the pages. The walk `identity` opens them there. */
 const NOT_HERE = /^(ID|PLAN)_/;
 /** What the messages page says about a chat that is not there. The page as such answers all the same. */
@@ -123,10 +123,14 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
        SELECT id, $2, $3, "sellerId", "propertyId", "propertyIdentityVersion", app_private.home_snapshot("propertyId"), timezone('utc', now()) FROM public."Invite" WHERE id = $1 RETURNING id`,
       [talking.inviteId, talking.conversationId, buyer.id],
     );
+    const { rows: [report] } = await db.query(
+      `INSERT INTO public."MessageReport" ("reporterUserId", "reportedUserId", "buyerProfileId", category, "evidenceContext") VALUES ($1, $2, $3, 'FRAUD_OR_SCAM', '[]') RETURNING id`,
+      [seller.id, buyer.id, buyer.profileId],
+    );
     const visits = new Map();
     for (const deal of [talking, declined, expired, withdrawn, closed]) {
       const facts = {
-        ...deal, buyerProfileId: buyer.profileId, exchangeId: letter.id, href: "/buyer/badges#funds", propertyId: seller.homeIds[deal === closed ? 4 : 0], query: "area=pasadena", talking: deal === talking,
+        ...deal, buyerProfileId: buyer.profileId, exchangeId: letter.id, href: "/buyer/badges#funds", propertyId: seller.homeIds[deal === closed ? 4 : 0], query: "area=pasadena", reportId: report.id, talking: deal === talking,
       };
       for (const [kind, { href }] of kinds) {
         const readers = FOR_ADMINS.test(kind) ? [admin] : FOR_BUYERS.test(kind) ? [buyer] : FOR_SELLERS.test(kind) ? [seller] : [buyer, seller];
@@ -201,6 +205,9 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await db.query(`UPDATE public."EmailOutbox" SET attempts = 11, "lastError" = 'Given up after two days. Resend did not answer.', status = 'FAILED' WHERE "userId" = $1`, [other.id]);
     const page = await open(admin, "/admin/health", { width: 375 });
     await page.see("Given up after two days. Resend did not answer.");
+    for (const name of ["Emails", "Payments", "Deadlines and reminders", "Photos and papers"]) await page.see(name);
+    // A job that failed has them open already.
+    if (!(await page.evaluate("document.querySelector('main details').open"))) await page.click("Details");
     for (const name of ["Expire invites", "Send emails", "Clear old records"]) await page.see(name);
     if ((await page.text()).includes("No email is sent.")) return; // nothing to try again with
     await page.click(`Try again: ${mailWords("DOCUMENT_REJECTED").subject}`);

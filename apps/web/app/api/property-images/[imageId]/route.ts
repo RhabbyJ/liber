@@ -12,7 +12,7 @@ const query = z.object({ w: z.coerce.number().int().min(1).max(4096).catch(2048)
 
 /**
  * One photo of a home, for its owner, for admins, and for the buyer it was shown to: while their invite is alive, and
- * afterwards as long as homeShown says so, the home is not archived and has not become another one. The bytes come through here,
+ * afterwards as long as homeShown says so and it has not become another home. The bytes come through here,
  * so no link to the file ever leaves the server.
  */
 export const GET = route({ limit: { max: 600, name: "photo-read", per: 60 }, name: "GET /api/property-images/[imageId]", params, query },
@@ -20,7 +20,7 @@ export const GET = route({ limit: { max: 600, name: "photo-read", per: 60 }, nam
     const [photo] = await prisma.$queryRaw<{ storagePath: string; widths: number[] }[]>`
       SELECT photo."storagePath", photo.widths
       FROM public."PropertyImage" photo JOIN public."SellerProperty" home ON home.id = photo."propertyId"
-      WHERE photo.id = ${imageId} AND (home."ownerUserId" = ${user.id}::uuid OR ${hasRole(user, "ADMIN")} OR home."archivedAt" IS NULL AND home."identityVersion" = photo."propertyIdentityVersion" AND EXISTS (
+      WHERE photo.id = ${imageId} AND (home."ownerUserId" = ${user.id}::uuid OR ${hasRole(user, "ADMIN")} OR home."identityVersion" = photo."propertyIdentityVersion" AND EXISTS (
         SELECT 1 FROM app_private.deals deal JOIN public."Invite" invite ON invite.id = deal.invite_id
         WHERE deal.property_id = home.id AND deal.buyer_id = ${user.id}::uuid AND invite."propertyIdentityVersion" = photo."propertyIdentityVersion"
           AND ${homeShown}))`;

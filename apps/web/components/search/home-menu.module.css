@@ -17,6 +17,11 @@
   width: min(380px, 100vw - 32px);
 }
 
+/* Its rows reach the edges of the dialog. */
+.sheet {
+  margin: -8px -16px;
+}
+
 .home {
   text-align: left;
 }
@@ -38,5 +43,11 @@
 @media (max-width: 1279px) {
   .name {
     max-width: 130px;
+  }
+}
+
+@media (min-width: 1008px) and (max-width: 1099px) {
+  .name {
+    max-width: 72px;
   }
 }

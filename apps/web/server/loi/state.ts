@@ -4,19 +4,19 @@ import type { LetterState } from "../../components/loi/types";
 
 /** What stateOf() reads. */
 export const stateSelect = {
-  currentRevision: { select: { responseDeadline: true, submittedByRole: true } }, currentSequence: true, status: true,
+  contractAt: true, currentRevision: { select: { responseDeadline: true, submittedByRole: true } }, currentSequence: true, fellThroughAt: true, saleClosedAt: true, status: true,
 } as const satisfies Prisma.LoiNegotiationSelect;
 type StateRow = Prisma.LoiNegotiationGetPayload<{ select: typeof stateSelect }>;
 
 /** Where the letter stands for this side. Its time is up at the deadline, whether or not the clean-up has run. */
-export function stateOf({ currentRevision, status }: StateRow, role: LoiRole, now = new Date()): LetterState {
+export function stateOf({ contractAt, currentRevision, fellThroughAt, saleClosedAt, status }: StateRow, role: LoiRole, now = new Date()): LetterState {
   switch (status) {
     case "AWAITING_BUYER_SUBMISSION": return "unsent";
     case "AWAITING_BUYER_RESPONSE":
     case "AWAITING_SELLER_RESPONSE":
       if (!currentRevision || currentRevision.responseDeadline <= now) return "expired";
       return currentRevision.submittedByRole === role ? "theirs" : "mine";
-    case "TERMS_ALIGNED": return "aligned";
+    case "TERMS_ALIGNED": return fellThroughAt ? "fell" : saleClosedAt ? "sold" : contractAt ? "contract" : "aligned";
     case "DECLINED": return "declined";
     case "WITHDRAWN": return "withdrawn";
     case "EXPIRED": return "expired";
@@ -25,7 +25,7 @@ export function stateOf({ currentRevision, status }: StateRow, role: LoiRole, no
 }
 
 /** Nothing can happen in this letter any more, unless somebody begins a new one. */
-export const isOver = (state: LetterState) => state === "declined" || state === "expired" || state === "stopped" || state === "withdrawn";
+export const isOver = (state: LetterState) => state === "declined" || state === "expired" || state === "fell" || state === "stopped" || state === "withdrawn";
 
 /** The letters somebody may know of. A seller never learns that a buyer is writing one, or gave up before sending it. */
 export const knownTo = (viewerId: string) => ({

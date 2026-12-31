@@ -38,14 +38,21 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
   await Promise.all([buy(), sell(), own()]);
 
   async function buy() {
-    const phone = await open(wren, "/account/identity", { width: 375 });
+    const phone = await open(wren, "/buyer/profile", { width: 375 });
     await step("a buyer pays, comes back, and can try again without paying again", async () => {
+      await phone.click("Publish");
+      await phone.see("Your profile is ready.");
       await phone.see("Verify your ID, for $19");
       await onPhone(phone);
       await phone.click("Pay $19 and start");
       await isAt(phone, PAY);
       await phone.click("Pay", HERE);
       await phone.see("Paid. Now show your ID.");
+      // Whoever leaves here finds the way back in the account.
+      await phone.go("/account", { status: 200 });
+      await phone.see("Paid. Show your ID to finish.");
+      await phone.click("Finish");
+      await phone.see("It has to be the name on your ID.");
       await phone.click("Start ID check");
       await isAt(phone, ID);
       await phone.click("Refuse: expired", HERE);
@@ -131,12 +138,18 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await phone.go("/", { status: 200 });
       await phone.gone("Verify your home to see whole profiles");
     });
-    await step("Free has room for one home, and a plan begun on the way makes room for the next", async () => {
-      await phone.go("/seller/properties/new", { status: 200 });
-      await phone.see("Your plan has room for 1 home.");
-      await phone.click("See plans");
-      await phone.see("Your plan now");
+    await step("Free has room for one home, which is said before the press, and a plan begun on the way makes room for the next", async () => {
+      await phone.go("/seller/properties", { status: 200 });
+      await phone.see("You have 1 home, and Free has room for 1.");
+      await phone.click("Add a home");
+      await phone.see("Free has room for 1 home");
+      await phone.see("Open invites and chats about it end then.");
       await onPhone(phone);
+      await phone.go("/pricing", { status: 200 });
+      await phone.see("1 home. 3 of 3 invites left in 30 days.");
+      await phone.see("Your plan");
+      await onPhone(phone);
+      await phone.go("/seller/properties/new", { status: 200 });
       await phone.click("Get Plus");
       await isAt(phone, PAY);
       await phone.click("Pay", HERE);
@@ -146,6 +159,11 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await phone.at("/seller/properties/new");
       await add(`${street.replace("Lane", "Court")}`);
       assert.equal((await homes()).length, 2);
+      // His ID names another address, and the county knows nobody here.
+      await phone.click("I own this home, or I may sell it for its owner.");
+      await phone.click("Verify this home");
+      await phone.see("We couldn't match the records for this address.");
+      await onPhone(phone);
       await phone.go("/account", { status: 200 });
       await phone.see("Plus, renews");
       assert.deepEqual(await plans(), [{ plan: "PLUS", renews: true, status: "ACTIVE" }]);
@@ -184,8 +202,7 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await happens("renew");
       await happens("refund");
       await phone.go("/pricing", { status: 200 });
-      await phone.see("Your plan now");
-      await phone.see("You have 2 homes");
+      await phone.see("2 homes. 3 of 3 invites left in 30 days.");
       assert.deepEqual((await plans()).map(({ status }) => status), ["ENDED"]);
     });
   }
@@ -193,12 +210,13 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
   async function sell() {
     const desk = await open(nora, `/seller/invite/${june.profileId}?home=${nora.homeIds[0]}`);
     await step("a seller is asked before the first invite, and comes back to the same invite", async () => {
-      await desk.see("Verify your ID before your first invite, for $19.");
+      await desk.see("Verify your ID before your first invite, for $19 once.");
       await desk.click("Verify my ID");
       await desk.click("Pay $19 and start");
       await isAt(desk, PAY);
       await desk.click("Back", HERE);
       await desk.see("Verify your ID, for $19");
+      await desk.see("Plus comes with this check");
       assert.deepEqual(await checkOf(nora), [{ nameOnId: null, status: "UNPAID" }]);
       await desk.click("Pay $19 and start");
       await isAt(desk, PAY);

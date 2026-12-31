@@ -24,6 +24,9 @@ export function suggested({ person, tours }: Pick<Chat, "person" | "tours">, { b
   return `${by === "me" ? "You" : firstName(person)} suggested ${slots.length === 1 ? (again ? "a new time" : "a time") : again ? "new times" : "times"}`;
 }
 
+/** Who only suggested a time must not go there yet. */
+const notYet = ({ person }: Chat, { slots }: Tour) => `Not confirmed until ${firstName(person)} ${slots.length === 1 ? "agrees" : "picks one"}.`;
+
 type Props = {
   chat: Chat;
   /** What stands first in the line of links. */
@@ -39,7 +42,7 @@ type Props = {
 };
 
 /** The times of a proposal, to choose from for whoever got them. */
-export function TourTimes({ chat, children, now, onAnswer, onDone, onTimes, tour }: Props) {
+export function TourTimes({ chat, now, onAnswer, onDone, onTimes, tour }: Omit<Props, "children">) {
   const [pressed, setPressed] = useState<string | null>(null);
   const open = stateNow(chat.state, now).kind === "open";
   const mine = tour.by === "me";
@@ -76,15 +79,14 @@ export function TourTimes({ chat, children, now, onAnswer, onDone, onTimes, tour
           </li>
         )))}
       </ul>
+      {open && mine ? <p className="meta">{notYet(chat, tour)}</p> : null}
       {!open ? null : mine ? (
         <div className={styles.links}>
-          {children}
           <button aria-label={`Change the times for ${chat.home.name}`} className="link" onClick={onTimes} type="button">Change</button>
           <button aria-disabled={pressed ? true : undefined} aria-label={`Take back the times for ${chat.home.name}`} className="link" onClick={() => void answer("cancel", { answer: "cancel" })} type="button">Take back</button>
         </div>
       ) : (
         <div className={styles.links}>
-          {children}
           <button className="link" onClick={onTimes} type="button">{one ? "Suggest another time" : "Suggest other times"}</button>
           <button aria-disabled={pressed ? true : undefined} className="link" data-quiet="" onClick={() => void answer("decline", { answer: "decline" })} type="button">
             {one ? "This doesn't work" : "None of these work"}

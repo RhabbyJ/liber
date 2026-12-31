@@ -33,6 +33,9 @@ is in `email-maintenance.md`. Unread messages are not in here: they have their o
 - A line holds for everybody who can get it: a home can be verified before its seller is approved, a badge be there before the profile
   is published.
 - People read and mark their own only. A foreign id and an unknown one get the same answer.
+- What the other person reads of a hold is the same for every cause and never says whose it is. A notice that comes at the moment of a
+  block, a suspension or a review, or in words of its own, would give it away.
+- A buyer in the search whom nobody has invited for two weeks hears once how many sellers have looked, and what is most likely to help.
 - A line stays for 180 days.
 
 ## A new kind

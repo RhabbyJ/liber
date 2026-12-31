@@ -16,7 +16,6 @@ env:
   AUTH_RATE_LIMIT_PEPPER: ci-only-not-a-secret-at-least-32-characters
   DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/liber_ci
   DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/liber_ci
-  NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_only_not_real
   NEXT_PUBLIC_SUPABASE_URL: https://ci.supabase.co
   SITE_URL: http://127.0.0.1:3000

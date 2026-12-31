@@ -50,7 +50,7 @@ function AddressDialog({ address: saved, onClose, target }: { address: TypedAddr
         onSuccess={({ data }) => (data?.ask ? setEnding(data.ask) : onClose())}
       >
         <DialogBody>
-          {!ending ? <AddressFields autoFocus onAddress={setAddress} value={address} /> : ending.which ? (
+          {!ending ? <AddressFields onAddress={setAddress} value={address} /> : ending.which ? (
             <Field group hideLabel label="Why it changes" name="other">
               {[{ label: "I mistyped the address", value: "no" }, { label: "It's another home", value: "yes" }].map(({ label, value }) => (
                 <label className="check" key={value}>

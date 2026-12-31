@@ -10,8 +10,8 @@ import { toast } from "../ui/toast";
 export function LetterLive({ asOf, conversationId, deal, letterIds, news, stand, until }: {
   asOf: string;
   conversationId: string;
-  /** Whether the chat goes on, and what to say when that has just changed. */
-  deal: { kind: DealState["kind"]; text: string };
+  /** Whether the chat goes on, and what to say when that has just changed. Null when this person ended it here by saying something else. */
+  deal: { kind: DealState["kind"]; text: string | null };
   letterIds: string[];
   /** What the other person did last, or that nobody answered. Null after something this person did. */
   news: string | null;

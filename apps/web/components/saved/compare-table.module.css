@@ -50,8 +50,8 @@
 
 /* Without a button it stands beside the name, unless a long word needs the room. */
 .who:has(+ .out) {
-  flex: 1 1 0;
-  max-width: 100%;
+  flex: 0 1 auto;
+  max-width: calc(100% - 48px);
   min-width: min-content;
 }
 
@@ -65,8 +65,9 @@
   font-weight: 400;
 }
 
+/* Close to its own name, not to the next one. */
 .out {
-  margin-left: auto;
+  margin-left: 4px;
 }
 
 /* The ring would be cut off at the edge of the scrolling box. */

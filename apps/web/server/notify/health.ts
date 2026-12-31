@@ -27,10 +27,15 @@ export async function mailHealth(sender = mailSender()) {
     FROM public."EmailOutbox" mail`;
   const missing = sender.kind === "MISSING" ? sender.missing : [];
   const troubles: Trouble[] = missing.length
-    ? [{ text: `No email is sent. ${listOf(missing)} ${missing.length === 1 ? "is" : "are"} not set.`, todo: missing.length === 1 ? IN_SETTINGS : IN_SETTINGS.replace("it", "them") }]
+    ? [{
+      text: "No email is sent. Nobody hears of an invite, an answer or a deadline unless they come back.",
+      todo: `${listOf(missing)} ${missing.length === 1 ? "is" : "are"} not set. ${missing.length === 1 ? IN_SETTINGS : IN_SETTINGS.replace("it", "them")}`,
+    }]
     : counts.late ? [{ text: [`${countOf(counts.late, "email")} ${counts.late === 1 ? "is" : "are"} late.`, counts.reason].filter(Boolean).join(" ") }] : [];
   // Also what failed over a long weekend.
-  if (counts.failedLately) troubles.push({ text: `${countOf(counts.failedLately, "email")} could not be sent in the last 4 days.` });
+  if (counts.failedLately) {
+    troubles.push({ text: `${countOf(counts.failedLately, "email")} could not be sent in the last 4 days.`, todo: missing.length ? undefined : "Look below who missed what, and send it again." });
+  }
   return { ...counts, answered: supportEmail() !== null, from: sender.kind === "RESEND" ? sender.from : null, missing, pretending: sender.kind === "PRETEND", troubles };
 }
 

@@ -24,7 +24,7 @@ const sorting = { max: 900, name: "home-photos", per: HOUR };
 
 export const addHome = action({ input: newHome, limit: adding, name: "home.add", role }, async ({ input: { next, ...home }, user }) => {
   const { homeId, known } = await add.addHome(user, home);
-  const back = safeInternalPath(next, "");
+  const back = safeInternalPath(next);
   return {
     // A new one needs no words: its page opens, with the address as its title.
     ...(known && { message: known === "archived" ? "You have this home already, in your archive" : "You have this home already" }),

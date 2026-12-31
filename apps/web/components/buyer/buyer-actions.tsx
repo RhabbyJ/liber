@@ -56,7 +56,6 @@ export function BuyerActions({ asOf, blockTarget, buyerProfileId: id, desk, mark
       <SaveButton buyerProfileId={id} name={name} {...marks} words />
       <Popover
         align="end"
-        className="menu"
         label={`More about ${name}`}
         role="menu"
         trigger={(props) => <button {...props} aria-label="More" className="icon-button"><Icon name="more" /></button>}
@@ -77,7 +76,7 @@ export function BuyerActions({ asOf, blockTarget, buyerProfileId: id, desk, mark
             {selling ? (
               <button className="menu-item" onClick={() => { close(); setReporting(true); }} role="menuitem" type="button"><Icon name="flag" size={20} />Report</button>
             ) : null}
-            <BlockButton className="menu-item" name={name} onBlocked={leave} target={blockTarget}><Icon name="lock" size={20} />Block</BlockButton>
+            <BlockButton className="menu-item final" name={name} onBlocked={leave} target={blockTarget}><Icon name="lock" size={20} />Block {name}</BlockButton>
             {desk ? <Link className="menu-item" href={desk} prefetch={false} role="menuitem"><Icon name="shield" size={20} />Open at the desk</Link> : null}
           </>
         )}

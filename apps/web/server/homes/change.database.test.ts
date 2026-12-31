@@ -406,7 +406,7 @@ describe("archiving", () => {
     expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have this home on your list already." });
     await tx.sellerProperty.update({ data: { archivedAt: new Date() }, where: { id: twin } });
     await tx.sellerProperty.createMany({ data: Array.from({ length: 50 }, () => ({ ownerUserId: sellerId, propertyType: "HOME" as const })) });
-    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You can have 50 homes on LiberDoor. Archive one first." });
+    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have 50 homes, and LiberDoor has room for 50. For one more, archive one." });
     expect((await rowOf(tx, homeId)).archivedAt).not.toBeNull();
   }));
 

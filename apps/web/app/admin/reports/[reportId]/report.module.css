@@ -2,3 +2,8 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+
+.facts {
+  display: grid;
+  gap: 4px;
+}

@@ -67,7 +67,7 @@
 
 @media (min-width: 1008px), (min-width: 768px) and (min-height: 501px) {
   .messenger {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 316px minmax(0, 1fr);
   }
 
   .list {
@@ -77,19 +77,19 @@
 
 @media (min-width: 1008px) {
   .messenger {
-    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-columns: 336px minmax(0, 1fr);
   }
 }
 
 @media (min-width: 1400px) {
   .messenger {
-    grid-template-columns: 352px minmax(0, 1fr);
+    grid-template-columns: 368px minmax(0, 1fr);
   }
 }
 
 @media (min-width: 1600px) {
   .messenger {
-    grid-template-columns: 384px minmax(0, 1fr);
+    grid-template-columns: 400px minmax(0, 1fr);
   }
 }
 

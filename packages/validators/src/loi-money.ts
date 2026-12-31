@@ -57,7 +57,8 @@ export const usualOtherCosts = (price: number) => roundedShare(price, LOI_RATES.
 const taxUnits = (price: number) => (price > 10_000 ? Math.ceil(price / LOI_RATES.tax.unit) : 0);
 const countyTax = (price: number) => taxUnits(price) * LOI_RATES.tax.county;
 const cityTax = (price: number) => taxUnits(price) * LOI_RATES.tax.city;
-const ulaBps = (price: number, { high, low } = LOI_RATES.ula) => (price >= high.from ? high.bps : price > low.above ? low.bps : 0);
+const { high, low } = LOI_RATES.ula;
+const ulaBps = (price: number) => (price >= high.from ? high.bps : price > low.above ? low.bps : 0);
 
 type Shares = [buyer: number | null, seller: number | null];
 

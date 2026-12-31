@@ -73,6 +73,14 @@
   }
 }
 
+/* What ends with the account, line by line. */
+.ends {
+  display: grid;
+  gap: 8px;
+  list-style: disc;
+  padding-left: 20px;
+}
+
 /* The names of the groups beside them, so the rows keep a length one can read across. */
 @media (min-width: 1008px) {
   .group {

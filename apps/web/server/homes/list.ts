@@ -17,7 +17,7 @@ export type OwnHome = {
   version: number;
 };
 
-/** Every home of this seller with where it stands. The ones that wait for something only the seller can do come first, then the newest. */
+/** Every home of this seller with where it stands. The ones that wait for something only the seller can do come first, then those that buyers want, then the newest. */
 export async function ownHomes(user: SessionUser): Promise<OwnHome[]> {
   const [homes, statuses, talks] = await Promise.all([
     covers(user.id).then((ids) => prisma.sellerProperty.findMany({
@@ -32,10 +32,11 @@ export async function ownHomes(user: SessionUser): Promise<OwnHome[]> {
     if (!status) return []; // deleted this very moment
     const facts = homeFacts(home);
     return { buyers: matches?.get(home.id)?.exact ?? null, facts, missing: missingParts(facts), status, talks: talks.get(home.id) ?? null, version: home.identityVersion };
-  }).sort((a, b) => Number(waits(b)) - Number(waits(a)));
+  }).sort((a, b) => Number(waits(b)) - Number(waits(a)) || Number(Boolean(b.buyers)) - Number(Boolean(a.buyers)));
 }
 
-const waits = ({ status, talks }: OwnHome) => status.kind === "REJECTED" || Boolean(talks?.yourTurn);
+/** Whether somebody waits for the seller there: LiberDoor for better papers, or buyers for an answer or for the home to be verified again. */
+const waits = ({ status, talks }: OwnHome) => status.kind === "REJECTED" || (status.kind === "NEEDS_PROOF" && talks !== null) || Boolean(talks?.yourTurn || talks?.asks.length);
 
 /** The first photo of each home. All of them would be thousands for a list that shows one each. */
 async function covers(sellerId: string) {

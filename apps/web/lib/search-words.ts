@@ -4,6 +4,7 @@ import { areaInText, wishName, type Area } from "./areas";
 import type { HomeFacts } from "./home-facts";
 import { featureNames, lotText } from "./home-text";
 import { showsCounty } from "./map-county";
+import type { SearchAnswer } from "./search-answer";
 
 // A search in words: on the filter buttons, as the name of a saved search and where nothing was found.
 
@@ -68,10 +69,16 @@ export function placeInView(query: SearchQuery, areas: Pick<Area, "center" | "na
   return towns.reduce((best, area) => (!best || distance(area) < distance(best) ? area : best), towns[0])?.name ?? null;
 }
 
-/** The heading of the page, and its name in the browser: "Buyers for 1200 Oak St", "Buyers for your condo in Burbank", "Home buyers in the South Bay". */
-export function searchTitle(query: SearchQuery, { area, home }: { area?: Pick<Area, "city" | "name" | "type"> | null; home?: Pick<HomeFacts, "address" | "name"> | null }) {
-  if (home) return `Buyers for ${home.address ? home.name : `your ${home.name[0]!.toLowerCase()}${home.name.slice(1)}`}`;
-  return `Home buyers in ${area ? areaInText({ name: placeName(area), type: area.type }) : (hasPiece(query) ? "this map area" : "Los Angeles County")}`;
+/** One of the seller's homes in the middle of a sentence: "1200 Oak St", "your condo in Burbank". */
+export const homeInText = ({ address, name }: Pick<HomeFacts, "address" | "name">) => (address ? name : `your ${name[0]!.toLowerCase()}${name.slice(1)}`);
+
+/**
+ * The heading of the page, and its name in the browser: "Buyers for 1200 Oak St", "Buyers for your condo in Burbank", "Home
+ * buyers in the South Bay", and "Other buyers in Pasadena" for somebody who only buys.
+ */
+export function searchTitle(query: SearchQuery, { area, buying = false, home }: { area?: Pick<Area, "city" | "name" | "type"> | null; buying?: boolean; home?: Pick<HomeFacts, "address" | "name"> | null }) {
+  if (home) return `Buyers for ${homeInText(home)}`;
+  return `${buying ? "Other" : "Home"} buyers in ${area ? areaInText({ name: placeName(area), type: area.type }) : (hasPiece(query) ? "this map area" : "Los Angeles County")}`;
 }
 
 /** What a saved search is called until its owner calls it something else: "Buyers for 1200 Oak St", "Pasadena, $1.15M, 3 bd". */
@@ -98,8 +105,17 @@ const WITHOUT: Partial<Record<keyof SearchQuery, string>> = {
   type: "with any home type", within: "with more time", year: "from any year",
 };
 
-/** "Show 12 buyers with any number of baths": what taking this one filter away would bring. */
-export const withoutText = (drop: keyof SearchQuery, more: number) => `Show ${countOf(more, "buyer")} ${WITHOUT[drop] ?? "without this filter"}`;
+/** "Show 12 buyers with any number of baths", "Show 2 buyers who pay up to $650K": what taking this one filter away would bring. */
+export function withoutText({ drop, from, more, upTo }: NonNullable<SearchAnswer["advice"]>) {
+  const other = upTo ? `who ${more === 1 ? "pays" : "pay"} up to ${shortMoney(upTo)}` : from ? `who ${more === 1 ? "starts" : "start"} at ${shortMoney(from)}` : WITHOUT[drop];
+  return `Show ${countOf(more, "buyer")} ${other ?? "without this filter"}`;
+}
+
+/** For a home, before anybody chooses it: "9 buyers fit 1200 Oak St.", "2 buyers come close to 1200 Oak St.", or nothing. */
+export function fitsHomeText({ close, exact }: { close: number; exact: number }, home: Pick<HomeFacts, "address" | "name">) {
+  if (exact) return `${buyersText(exact, true)} ${homeInText(home)}.`;
+  return close ? `${countOf(close, "buyer")} ${close === 1 ? "comes" : "come"} close to ${homeInText(home)}.` : "";
+}
 
 /** "42 buyers", "42 buyers fit", "1 buyer fits" */
 export const buyersText = (count: number, comparing: boolean) => `${countOf(count, "buyer")}${comparing ? (count === 1 ? " fits" : " fit") : ""}`;

@@ -2,25 +2,25 @@
 const PARSE_ORIGIN = "https://internal.invalid";
 
 /**
- * Returns `value` as a same-origin path ("/path?query#hash"), or `fallback`.
+ * Returns `value` as a same-origin path ("/path?query#hash"), or "" when it is not one.
  *
  * The result is the URL parser's own serialization, so the path that was
  * checked is exactly the path a browser or `new URL(path, origin)` follows,
  * and feeding a result back in returns it unchanged.
  */
-export function safeInternalPath(value: unknown, fallback = "/") {
-  if (typeof value !== "string" || !isSafePathText(value)) return fallback;
+export function safeInternalPath(value: unknown) {
+  if (typeof value !== "string" || !isSafePathText(value)) return "";
 
   let url: URL;
   try {
     url = new URL(value, PARSE_ORIGIN);
   } catch {
-    return fallback;
+    return "";
   }
   // Dot segments can still collapse into "//evil.example", so the serialized
   // result is checked as well as the input.
   const path = `${url.pathname}${url.search}${url.hash}`;
-  return url.origin === PARSE_ORIGIN && isSafePathText(path) ? path : fallback;
+  return url.origin === PARSE_ORIGIN && isSafePathText(path) ? path : "";
 }
 
 // `next` travels inside other query strings and is decoded again on the next

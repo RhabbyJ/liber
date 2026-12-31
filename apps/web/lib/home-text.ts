@@ -1,4 +1,4 @@
-import { FINANCING, HOME_CONDITIONS, HOME_FEATURES, HOME_TYPES, labelOf, TIMELINES } from "@liber/validators";
+import { describes, FINANCING, HOME_CONDITIONS, HOME_FEATURES, HOME_TYPES, labelOf, TIMELINES } from "@liber/validators";
 import type { IconName } from "../components/icon";
 import type { BuyerFacts } from "./buyer-facts";
 import { lotName } from "./buyer-profile";
@@ -73,10 +73,10 @@ export const featureNames = (features: readonly string[]) => features.map((featu
 export const budgetText = ({ budgetMax, budgetMin }: Pick<Wishes, "budgetMax" | "budgetMin">) => moneyRange(budgetMin, budgetMax) || "Budget not set";
 
 /** "Pasadena", "Pasadena or 91107", "Pasadena, 91107 and 2 more". The place somebody asked about comes first. */
-export function areasText(areas: { name: string; slug: string }[], { first, most = 3 }: { first?: string | null; most?: number } = {}) {
+export function areasText(areas: { name: string; slug: string }[], first?: string | null) {
   const names = [...areas].sort((one, other) => Number(other.slug === first) - Number(one.slug === first)).map(({ name }) => name);
-  if (names.length <= most) return listOf(names, "or");
-  return `${names.slice(0, most - 1).join(", ")} and ${names.length - most + 1} more`;
+  if (names.length <= 3) return listOf(names, "or");
+  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
 }
 
 /** "House or condo", "Any home type" */
@@ -126,3 +126,18 @@ export function wishList({ downPayment, financing, timeline, wishes }: Pick<Buye
 }
 
 export const badgeUntil = (expiresAt: string | null) => (expiresAt ? `Until ${date(expiresAt)}` : "");
+
+/** What nearly every buyer asks about first. */
+export function isDescribed({ baths, beds, lotSize, squareFeet, type }: Pick<HomeFacts, "baths" | "beds" | "lotSize" | "squareFeet" | "type">) {
+  return describes(type).rooms ? beds !== null && baths !== null && squareFeet !== null : lotSize !== null;
+}
+
+/**
+ * That somebody wants this home is the reason for all the rest, so it stands there from the first day. "Fits" is only said once
+ * the home has a price and a size: before that everybody fits who looks around there.
+ */
+export function foundText(home: Pick<HomeFacts, "baths" | "beds" | "lotSize" | "price" | "squareFeet" | "type">, { close, exact }: { close: number; exact: number }) {
+  if (exact && (home.price === null || !isDescribed(home))) return `${countOf(exact, "buyer")} ${exact === 1 ? "looks" : "look"} for a home here`;
+  if (exact) return `${countOf(exact, "buyer")} ${exact === 1 ? "fits" : "fit"}`;
+  return close ? `No buyer fits yet, ${close} ${close === 1 ? "comes" : "come"} close` : "No buyer fits yet";
+}

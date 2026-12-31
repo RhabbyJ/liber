@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tx } from "../core/db";
 import { audit } from "../audit";
 import { saveProfile } from "../buyer/change";
-import { acceptDeal, findDeals, lockMyDeal } from "../deals/deals";
+import { acceptDeal, dealState, findDeals, findMyDeal, lockMyDeal } from "../deals/deals";
 import { buyer, home, invite, person, refusal, seller, undone, waitingDeal } from "../test/database";
 import {
   addAdmin, approveSeller, askAgain, closeAccount, hideProfile, keepOnlyMe, personState, profileState, rejectSeller, removeAdmin, renamePerson, restorePerson, sellerState, showProfile,
@@ -72,6 +72,26 @@ describe("suspending a person", () => {
     expect(await told(tx, id)).toMatchObject([{ title: "Your account is active again" }]);
   }));
 
+  it("says what does not come back: what they had begun, and a plan that was stopped meanwhile", () => undone(async (tx) => {
+    const [avery, userId] = [await admin(tx), await seller(tx)];
+    const id = "sub_restored";
+    await tx.sellerSubscription.create({
+      data: { createdAt: new Date(), customerId: "cus", id, isLive: false, plan: "PLUS", readAt: new Date(Date.now() - 60_000), renews: true, status: "ACTIVE", until: new Date(Date.now() + 86_400_000), userId },
+    });
+    const hears = async () => {
+      await suspendPerson(avery, { ...REASON, userId });
+      return async () => {
+        await restorePerson(avery, await page(tx, userId));
+        return (await told(tx, userId)).at(-1)!.body;
+      };
+    };
+    // Lifted before the job for plans has come to it: the plan goes on.
+    expect(await (await hears())()).toBe("The invites and chats you had have ended, and new ones can begin.");
+    const lift = await hears();
+    await tx.sellerSubscription.update({ data: { readAt: new Date(Date.now() + 1_000), renews: false }, where: { id } });
+    expect(await lift()).toBe("The invites and chats you had have ended, and new ones can begin. Your plan was canceled.");
+  }));
+
   it("is not lifted by a page from before somebody suspended them once more", () => undone(async (tx) => {
     const [avery, alex, id] = [await admin(tx), await admin(tx, "Alex Kim"), await person(tx, ["BUYER"])];
     await suspendPerson(avery, { ...REASON, userId: id });
@@ -96,10 +116,12 @@ describe("suspending a person", () => {
 describe("closing one's own account", () => {
   it("ends everything like a suspension, tells the person, and can be undone by an admin", () => undone(async (tx) => {
     const avery = await admin(tx);
-    const { buyerId, inviteId } = await waitingDeal(tx);
+    const { buyerId, inviteId, sellerId } = await waitingDeal(tx);
     for (let times = 0; times < 2; times += 1) await closeAccount(buyerId);
     expect(await account(tx, buyerId)).toMatchObject({ status: "SUSPENDED", suspendedByUserId: buyerId, suspendedReason: "You closed this account." });
     expect(await findDeals(tx, [inviteId])).toMatchObject([{ phase: "ENDED" }]);
+    // The other one reads who has left, so that nobody waits for them.
+    expect(dealState((await findMyDeal(tx, sellerId, { inviteId }))!)).toMatchObject({ kind: "ended", reason: "LEFT" });
     expect(await logged(tx, buyerId)).toMatchObject([{ action: "person.closed", actorUserId: buyerId }]);
     expect(await tx.emailOutbox.findMany({ select: { kind: true }, where: { userId: buyerId } })).toContainEqual({ kind: "ACCOUNT_CLOSED" });
     expect(await tx.authOperation.findMany({ select: { type: true }, where: { userId: buyerId } })).toEqual([{ type: "BAN_USER" }]);
@@ -328,7 +350,7 @@ describe("a seller's access", () => {
     const before = await seller_(tx, sellerId);
     const takeBack = () => suspendSeller(avery, { reason: "MISTAKE", seen: before, userId: sellerId });
     expect(await takeBack()).toMatchObject({ again: true });
-    expect(await access(tx, sellerId)).toMatchObject({ reason: null, status: "PENDING" });
+    expect(await access(tx, sellerId)).toMatchObject({ reason: "It was approved by mistake. We're looking at it again.", status: "PENDING" });
     expect(await findDeals(tx, [inviteId])).toMatchObject([{ hold: "SELLER", phase: "WAITING" }]);
     expect(await told(tx, sellerId)).toMatchObject([{ body: "It was approved by mistake. We're looking at it again.", title: "Your seller account is on hold" }]);
     // Pressed twice.

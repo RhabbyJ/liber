@@ -18,7 +18,8 @@ const [BUYERS, SELLERS, HOMES, DEALS, LINES] = [10_000, 2_000, 20_000, 30_000, 8
 /** Those that only ask the database. The others wait for Supabase or the mail service, which are not measured here. */
 const QUIET_JOBS = [
   "Add missing seller requests", "Close past tours", "End badges", "Expire invites", "Expire letters of intent", "Pause buyers who are away", "Remind buyers of badges", "Remind buyers of invites",
-  "Remind buyers to publish", "Remind of tours", "Remind people of letters", "Tell buyers of new prices",
+  "Remind buyers to publish", "Remind of tours", "Remind people of letters", "Remind people to answer", "Remind people to pick a tour time", "Tell buyers of new prices",
+  "Tell buyers their places are closed", "Tell buyers what helps", "Tell people of holds",
 ];
 
 /**
@@ -124,6 +125,10 @@ async function fill(tx: Tx) {
         CASE WHEN n % 20 > 0 THEN now() END, (CASE WHEN n % 20 > 0 THEN 'DECLINED' END)::public."LoiClosedReason", 1, ${uuid("version", n)}, at, at FROM size_deals WHERE state = 'OPEN' AND n % 4 = 0`,
     sql`INSERT INTO public."Notification" (id, "userId", type, title, body, href, "createdAt", "readAt")
       SELECT 'size' || n, ${uuid("buyer", sql`1 + CASE WHEN n <= 500 THEN 0 ELSE n % ${raw(String(BUYERS))} END`)}, 'INVITE_RECEIVED', 'Something happened', '', '/messages', now() - n * interval '1 minute', CASE WHEN n % 3 > 0 THEN now() END FROM ${upTo(30_000)}`,
+    // Nearly everybody has heard already that a message waits for them, and what helps to be invited.
+    sql`INSERT INTO public."Notification" (id, "userId", type, title, body, "eventKey", about, "createdAt", "readAt")
+      SELECT 'silent' || n, ${uuid("seller", seller)}, 'DEAL_SILENT', 'Something happened', '', 'DEAL_SILENT:' || ${uuid("chat", n)} || ':7', ${uuid("chat", n)}::text, now(), now() FROM size_deals WHERE state = 'OPEN' AND n > 300
+      UNION ALL SELECT 'quiet' || n, ${uuid("buyer", n)}, 'PROFILE_QUIET', 'Something happened', '', 'PROFILE_QUIET:size' || n, 'size' || n, now(), now() FROM ${upTo(BUYERS)} WHERE n % 200 > 0`,
     sql`SET LOCAL session_replication_role = origin`,
     ...["User", "BuyerProfile", "SellerAccess", "SellerProperty", "Invite", "Conversation", "ConversationParticipant", "Message", "Tour", "LoiNegotiation", "LoiRevision", "Notification"].map((table) => sql`ANALYZE public.${raw(`"${table}"`)}`),
   ]) await tx.$executeRaw(statement);

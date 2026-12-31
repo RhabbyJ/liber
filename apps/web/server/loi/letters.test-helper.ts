@@ -135,6 +135,14 @@ export async function pass(tx: Tx, letterId: string, hours = LOI_RESPONSE_HOURS 
   await tx.$executeRaw`SET LOCAL session_replication_role = origin`;
 }
 
+/** Moves the days on which something became of the terms. Over is over, so the rules are switched off for this one step. */
+export async function ago(tx: Tx, letterId: string, days: { closedAt?: number; contractAt?: number }) {
+  const data = Object.fromEntries(Object.entries(days).map(([name, many]) => [name, new Date(Date.now() - many * 86_400_000)]));
+  await tx.$executeRaw`SET LOCAL session_replication_role = replica`;
+  await tx.loiNegotiation.update({ data, select: { id: true }, where: { id: letterId } });
+  await tx.$executeRaw`SET LOCAL session_replication_role = origin`;
+}
+
 export const lettersIn = (tx: Tx, conversationId: string) => tx.loiNegotiation.findMany({
   orderBy: { attempt: "asc" }, select: { attempt: true, closedReason: true, currentSequence: true, id: true, status: true }, where: { conversationId },
 });

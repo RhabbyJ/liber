@@ -4,13 +4,13 @@ import { CHAT_TABS, type ChatTab } from "@liber/validators";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { countOf } from "../../lib/format";
+import { touch } from "../../lib/touch";
 import { Icon } from "../icon";
 import { Empty, Skeleton } from "../ui/feedback";
 import { Refusal, Segments } from "../ui/form";
 import type { ChatPage, ChatRow as Row } from "./chat";
 import styles from "./chat-list.module.css";
 import { ChatRow } from "./chat-row";
-import { touch } from "./focus";
 import { endsOf } from "./next-step";
 import type { Problem } from "./request";
 import { rowsOf, useMessages, type ListState } from "./state";
@@ -47,7 +47,7 @@ export function ChatList({ first, none, openId }: { first: ChatPage | null; none
         <div className={styles.title}>
           <Title>Messages</Title>
           {tours?.total ? <Link className="link" href="/tours">{tours.ahead ? countOf(tours.ahead, "tour") : "Tours"}</Link> : null}
-          {letters?.total ? <Link className="link" href="/negotiations">{letters.open ? countOf(letters.open, "open LOI") : "LOIs"}</Link> : null}
+          {letters?.total ? <Link className="link" href="/negotiations">{letters.open ? countOf(letters.open, "LOI") : "LOIs"}</Link> : null}
         </div>
         <div className={styles.search}>
           <Icon name="search" size={20} />

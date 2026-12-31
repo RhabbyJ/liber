@@ -24,14 +24,6 @@
 
 .change {
   font-size: var(--text-sm);
-  position: relative;
-}
-
-/* Room for a finger, but not for the ring around it. */
-.change::after {
-  content: "";
-  inset: -12px -8px;
-  position: absolute;
 }
 
 /* While the page loads, in the place of its link back. */
@@ -45,7 +37,7 @@
 .fields {
   display: grid;
   gap: 20px 16px;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 
 @media (max-width: 767.98px) {

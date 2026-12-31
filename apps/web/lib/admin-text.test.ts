@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dealsText, hideText, holdText, knownText, resumeText, shownText, some, suspendText, waited, weekEnd, weekName } from "./admin-text";
+import { dealsText, hideText, holdText, knownText, resumeText, shownText, some, suspendText, waited, weekEnd } from "./admin-text";
 
 const now = new Date("2026-12-24T20:00:00Z");
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
@@ -41,10 +41,7 @@ it("names a few and counts the rest, but never only one", () => {
   expect([1, 2, 4, 5].map((count) => some(all.slice(0, count)))).toEqual(["Robin", "Robin and Alex", "Robin, Alex, Jo and Max", "Robin, Alex, Jo and 2 others"]);
 });
 
-it("names a week by its days in Los Angeles", () => {
-  expect(weekName({ from: "2026-12-17T20:00:00Z", to: "2026-12-24T20:00:00Z" })).toBe("Dec 17 to 24");
-  expect(weekName({ from: "2026-11-26T20:00:00Z", to: "2026-12-03T20:00:00Z" })).toBe("Nov 26 to Dec 3");
-  // Six in the morning in London is still the evening before in Los Angeles.
-  expect(weekName({ from: "2026-12-01T06:00:00Z", to: "2026-12-08T06:00:00Z" })).toBe("Nov 30 to Dec 7");
-  expect(weekEnd({ to: "2026-12-08T06:00:00Z" })).toBe("Dec 7");
+it("names a week by its last day in Los Angeles", () => {
+  // Six in the morning in London is still the evening before.
+  expect(weekEnd("2026-12-08T06:00:00Z")).toBe("Dec 7");
 });

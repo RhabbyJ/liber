@@ -42,31 +42,23 @@
   grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
 }
 
+/* With room, full rows for a house, on the same lines. */
 @container (min-width: 520px) {
   .facts [data-field] {
-    grid-column: span 4;
-  }
-
-  .facts [data-field="lotSize"] {
-    grid-column: span 5;
-  }
-
-  .facts [data-field="hoaMonthly"] {
     grid-column: span 3;
+  }
+
+  .facts :is([data-field="lotSize"], [data-field="hoaMonthly"], [data-field="condition"]) {
+    grid-column: span 6;
   }
 }
 
-/* With room, each box is as wide as what goes in: two full rows for a house. */
 @container (min-width: 740px) {
   .facts [data-field] {
     grid-column: span 2;
   }
 
-  .facts :is([data-field="squareFeet"], [data-field="lotSize"]) {
+  .facts :is([data-field="lotSize"], [data-field="hoaMonthly"], [data-field="condition"]) {
     grid-column: span 4;
-  }
-
-  .facts :is([data-field="hoaMonthly"], [data-field="condition"]) {
-    grid-column: span 3;
   }
 }

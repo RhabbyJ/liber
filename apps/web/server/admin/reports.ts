@@ -1,4 +1,4 @@
-import type { Prisma } from "@liber/db";
+import { Prisma } from "@liber/db";
 import { labelOf, PROFILE_REPORT_REASONS, reasonText, REPORT_DISMISSALS, REPORT_REASONS, stepReasons, type ReportStep } from "@liber/validators";
 import { audit } from "../audit";
 import { inTransaction, type Tx } from "../core/db";
@@ -7,15 +7,34 @@ import { endDeals } from "../deals/deals";
 import { homeFromSnapshot } from "../homes/facts";
 import { notify } from "../notify/notify";
 import { personSelect } from "../people";
+import { testingMode } from "../testing-mode";
 import { hideProfileIn, profileState, showProfileIn, suspendPersonIn } from "./accounts";
 import { changedMeanwhile, decidedAlready, isForOthers, ownCase, partsOf, stateOf } from "./decided";
 import { accountName } from "./names";
+import { roleFromTesting } from "./test-admins";
+import { URGENT_REPORTS } from "./waiting";
 
 type Case = { reportId: string; seen: string };
 
 /** What is wrong, in the words whoever reported it chose from: other ones for a message than for a buyer's page. */
 export const reportLabel = ({ buyerProfileId, category }: { buyerProfileId: string | null; category: string }) =>
   labelOf(buyerProfileId ? PROFILE_REPORT_REASONS : REPORT_REASONS, category);
+
+/**
+ * An urgent report that has just been written goes to every admin who can decide it at once. Whoever is only an admin because
+ * of testing mode is not told: then everybody is one.
+ */
+export async function tellOfReport(tx: Tx, id: string) {
+  const report = await tx.messageReport.findUniqueOrThrow({ select: { buyerProfileId: true, category: true, reportedUserId: true, reporterUserId: true }, where: { id } });
+  if (!URGENT_REPORTS.includes(report.category)) return;
+  const admins = await tx.$queryRaw<{ id: string }[]>`
+    SELECT admin.id::text AS id FROM public."User" admin
+    WHERE 'ADMIN' = ANY (admin.roles) AND admin.status = 'ACTIVE' AND admin.id <> ${report.reporterUserId}::uuid AND NOT (${testingMode()} AND ${roleFromTesting(Prisma.sql`admin.id`)})
+    ORDER BY admin.id`;
+  for (const { id: adminId } of admins) {
+    if (!await isForOthers(adminId, report.reportedUserId, tx)) await notify(tx, "ADMIN_REPORT", adminId, { category: reportLabel(report), reportId: id });
+  }
+}
 
 type Reviewed = {
   buyerProfile: Parameters<typeof profileState>[0] | null; message: { moderationStatus: string } | null; reviewedAt: Date | null; status: string;
@@ -32,7 +51,7 @@ export function showsAgain({ message, reportedUser }: { message: object | null; 
 }
 
 const reportSelect = {
-  buyerProfile: { select: { hiddenAt: true, hiddenBy: { select: personSelect }, id: true, lastRefreshedAt: true } },
+  buyerProfile: { select: { hiddenAt: true, hiddenBy: { select: personSelect }, id: true, lastRefreshedAt: true } }, category: true,
   conversation: { select: { id: true, invite: { select: { propertyId: true } }, inviteId: true, propertySnapshot: true } }, id: true, message: { select: { id: true, moderationStatus: true } },
   reportedUser: { select: { ...personSelect, status: true } }, reportedUserId: true, reporterUserId: true, resolution: true, reviewedAt: true,
   reviewedBy: { select: personSelect }, status: true,
@@ -62,10 +81,12 @@ async function lockReport(tx: Tx, actorId: string, { reportId, seen }: Case, isD
   throw changedMeanwhile();
 }
 
+const ABOUT_MONEY = ["FRAUD_OR_SCAM", "OFF_PLATFORM_PAYMENT_REQUEST"];
+
 async function decide(tx: Tx, actorId: string, report: Report, { resolution, status }: Decision, now: Date) {
   await tx.messageReport.update({ data: { resolution, reviewedAt: now, reviewedByUserId: actorId, status }, select: { id: true }, where: { id: report.id } });
   // Whoever reported hears that somebody looked at it, and never what happened to the other person.
-  await notify(tx, "REPORT_RESOLVED", report.reporterUserId, { reportId: report.id });
+  await notify(tx, "REPORT_RESOLVED", report.reporterUserId, { money: ABOUT_MONEY.includes(report.category), reportId: report.id });
 }
 
 async function setHidden(tx: Tx, messageId: string, hidden: boolean) {

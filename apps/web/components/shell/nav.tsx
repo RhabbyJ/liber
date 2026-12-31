@@ -14,10 +14,11 @@ export function ShellNav({ messagingEnabled, roles }: { messagingEnabled: boolea
   const pathname = `/${useSelectedLayoutSegments().filter((part) => !part.startsWith("(")).join("/")}`;
   // The map as it was left. Pressed on the map itself it begins anew.
   const [last, onMap] = [useLastSearch(), usePathname() === "/"];
-  const { adminWork, unreadConversations, waitingInvites } = useLive();
+  const { adminWork, unreadConversations, waitingBuyers, waitingInvites } = useLive();
   const counts: Record<string, { value: number; words: string }> = {
     "/admin": { value: adminWork, words: "waiting" },
     "/buyer/invites": { value: waitingInvites, words: "waiting" },
+    "/seller/properties": { value: waitingBuyers, words: "waiting for you" },
     "/messages": { value: unreadConversations, words: "unread" },
   };
 
@@ -37,7 +38,7 @@ export function ShellNav({ messagingEnabled, roles }: { messagingEnabled: boolea
               <Icon name={item.icon} size={24} />
               {count?.value ? <span className="count">{count.value > 99 ? "99+" : count.value}</span> : null}
             </span>
-            {item.label}
+            <span className="shell-tab-word" data-word={item.label}>{item.label}</span>
             {count?.value ? <span className="visually-hidden">, {count.value} {count.words}</span> : null}
           </Link>
         );

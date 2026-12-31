@@ -29,8 +29,8 @@ export async function invitesLeft(sellerId: string, client: Pick<Tx, "invite" | 
   const { invites } = await limitsOf(client, sellerId);
   if (invites === null) return today;
   const plan = await within(PLAN_DAYS, invites, { OR: [{ endReason: null }, { endReason: { not: "EXPIRED" } }] });
-  // The one that stops them, and of two the one that does for longer.
-  return plan.left < today.left || (plan.left === today.left && (plan.nextAt ?? "") >= (today.nextAt ?? "")) ? plan : today;
+  // What the plan says, unless the day's limit stops them, and of two that do the one that does for longer.
+  return today.left || (!plan.left && plan.nextAt! >= today.nextAt!) ? plan : today;
 }
 
 /** One seller sends one invite at a time, also from two windows: otherwise both could be the last one of the day. */

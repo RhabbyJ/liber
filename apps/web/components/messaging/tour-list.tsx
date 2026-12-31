@@ -8,7 +8,7 @@ import { clock, dateTime, dayName, timeSpan } from "../../lib/format";
 import { useFreshPage } from "../../lib/fresh-page";
 import { markPagesRead } from "../../lib/notification-client";
 import { firstName } from "../../lib/person";
-import { isOff, lengthText, tookBack, tourDay, tourEnd, tourWhen, type Tour } from "../../lib/tour-times";
+import { isOff, lengthText, tookBack, tourDay, tourEnd, tourWhen, WAY_IN, type Tour } from "../../lib/tour-times";
 import { HomePhotoView } from "../home/photo";
 import { ShowMore } from "../invites/show-more";
 import { whereText } from "../invites/words";
@@ -172,7 +172,7 @@ function Next(props: RowProps) {
         </div>
         <h3 className={styles.where}><Link href={homeHref}>{whereText(home)}</Link></h3>
         <p className={styles.person}><Avatar person={person} size={32} />{profile ? <PanelLink href={profile}>{person.name}</PanelLink> : person.name}<Unread chat={chat} /></p>
-        <Notes agreed chat={chat} clash={clash} />
+        <Notes agreed chat={chat} clash={clash} wayIn={tour.wayIn} />
         <div className="cluster">
           <Directions chat={chat} className="button" />
           <Link aria-label={openLabel(chat)} className={`button${way ? " secondary" : ""}`} href={chatHref(chat)}>Open chat</Link>
@@ -191,7 +191,7 @@ function Agreed(props: RowProps) {
       <Who chat={chat} />
       <OpenChat chat={chat} />
       <div className={styles.more}>
-        <Notes agreed chat={chat} clash={clash} />
+        <Notes agreed chat={chat} clash={clash} wayIn={tour.wayIn} />
         <TourSteps {...props}><Directions chat={chat} /></TourSteps>
       </div>
     </>
@@ -281,12 +281,13 @@ const openLabel = ({ home, person }: Chat) => `Open chat with ${person.name} abo
 const OpenChat = ({ chat }: { chat: Chat }) => <div className={styles.action}><Link aria-label={openLabel(chat)} className="button secondary sm" href={chatHref(chat)}>Open chat</Link></div>;
 
 /** What to know about a tour beside when and where it is. */
-function Notes({ agreed = false, chat, clash }: { agreed?: boolean; chat: Chat; clash?: string }) {
+function Notes({ agreed = false, chat, clash, wayIn }: { agreed?: boolean; chat: Chat; clash?: string; wayIn?: string }) {
   const hold = chat.state.kind === "hold" ? dealWords(chat.state, chat.role) : null;
-  if (!clash && !hold) return null;
+  if (!clash && !hold && !wayIn) return null;
   return (
     <div className={styles.notes}>
       {clash ? <p data-tone="wait">Overlaps with your {clash}</p> : null}
+      {wayIn ? <p>{WAY_IN}{wayIn}</p> : null}
       {hold ? <><Status tone="wait">{hold.label}</Status><p className="meta">{hold.sentence}{agreed ? ` ${HELD_TOUR}` : ""}</p></> : null}
     </div>
   );

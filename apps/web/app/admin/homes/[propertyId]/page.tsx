@@ -21,6 +21,7 @@ import { Page } from "../../../../components/ui/page";
 import { Ago } from "../../../../components/ui/time";
 import { countOf, date } from "../../../../lib/format";
 import { featureNames, homeCounts, homeFactList, priceText, TEST_HOME } from "../../../../lib/home-text";
+import { firstName } from "../../../../lib/person";
 import { approveTestHome, endTestHome } from "../../../../server/admin/actions";
 import { openedFrom, waitingTotal } from "../../../../server/admin/waiting";
 import { requireSessionRole } from "../../../../server/session";
@@ -91,7 +92,7 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
           <Papers count={papers.photoId || !checked ? 2 : 1} shut={status !== "PENDING"}>
             <div className={styles.papers}>
               {papers.photoId || !checked ? <PaperView letter="1" paper={papers.photoId} title="Photo ID">Should show <strong>{owner.name}</strong> and still be valid.</PaperView> : null}
-              <PaperView letter="2" paper={papers.address} title="Tax bill or deed">Should name <strong>{owner.name}</strong> as the owner of <strong>{address}</strong>, and be recent.</PaperView>
+              <PaperView letter="2" paper={papers.address} title="Tax bill or deed">Should name <strong>{owner.name}</strong> as the owner of <strong>{address}</strong>, and be recent. If it names a trust or a company, a second page has to name {firstName(owner)}.</PaperView>
             </div>
           </Papers>
         ) : null}

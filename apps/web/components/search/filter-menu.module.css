@@ -57,13 +57,13 @@
   text-overflow: ellipsis;
 }
 
-/* Here the row has no room for it. "Clear" in the panel does the same. */
+/* Here the row has no room for it, and "Clear" in the panel does the same. Only the home, which has no panel like that, keeps it. */
 @media (min-width: 1008px) and (max-width: 1279px) {
-  .clear {
+  .clear:not([data-stays]) {
     display: none;
   }
 
-  .set > .trigger {
+  .set > .trigger:not(:has(+ [data-stays])) {
     padding-right: 10px;
   }
 }
@@ -90,7 +90,7 @@
   bottom: 0;
   display: flex;
   justify-content: space-between;
-  padding: 12px 16px 12px 12px;
+  padding: 12px 24px;
   position: sticky;
   z-index: 1;
 }

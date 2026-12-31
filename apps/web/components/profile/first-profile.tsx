@@ -4,13 +4,14 @@ import { asksAbout } from "@liber/validators";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { BuyerFacts } from "../../lib/buyer-facts";
-import { allProblems, asSellersSee, PART_FIELDS, isAnswered, isNeeded, lackedIn, openStep, partOfStep, STEPS, stepsFor, unfinishedStep, type BuyerAnswers, type ChosenArea, type Step } from "../../lib/buyer-profile";
+import { allProblems, asSellersSee, PART_FIELDS, isNeeded, lackedIn, openStep, partOfStep, STEPS, stepsFor, unfinishedStep, type BuyerAnswers, type ChosenArea, type Step } from "../../lib/buyer-profile";
 import { useOnline } from "../../lib/online";
 import { publish } from "../../server/buyer/actions";
 import type { CheckAhead } from "../../server/identity/check";
 import { Icon } from "../icon";
 import { call } from "../ui/call";
 import { useSending } from "../ui/sending";
+import { Question, StepsCard, stepsForm, useQuestion } from "../ui/steps";
 import { toast } from "../ui/toast";
 import type { Change, SaveState } from "./autosave";
 import { AboutField, DetailFields, FeatureFields, HomeFields, MoneyFields, PlaceFields } from "./fields";
@@ -59,20 +60,9 @@ function Questions({ answers: initial, idCheck, me, places, taken }: Props) {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const isOnline = useOnline();
   const [publishing, send] = useSending();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   /** The questions that stand in the browser's history, in order. The browser cannot tell what is behind the page. */
   const visited = useRef([step]);
-  const [shown, setShown] = useState({ back: false, step });
-  if (shown.step !== step) setShown({ back: STEPS.indexOf(step) < STEPS.indexOf(shown.step), step });
-
-  // A new question starts at the top, for the eyes and for the keyboard.
-  const before = useRef(step);
-  useEffect(() => {
-    if (before.current === step) return;
-    before.current = step;
-    window.scrollTo(0, 0);
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
+  const question = useQuestion(STEPS, step);
 
   function change(next: Change) {
     setRefusal(null);
@@ -117,6 +107,8 @@ function Questions({ answers: initial, idCheck, me, places, taken }: Props) {
     }
     if (!result.ok) {
       if (!isHere()) sayRefusal(result, "Your profile isn't published yet.");
+      // The next step, which every question has announced, and nothing that went wrong.
+      else if (result.code === "ID_CHECK") return () => router.push("/account/identity?next=/buyer/profile");
       // What cannot be saved is said by itself, for as long as it is so.
       else if (result !== unsaved || result.offline) setRefusal(unanswered(result));
       return;
@@ -149,50 +141,50 @@ function Questions({ answers: initial, idCheck, me, places, taken }: Props) {
   };
   const { body, text, title } = QUESTIONS[step];
 
-  // The needed questions and the others count on their own: whoever has answered the first three has done it.
-  const needed = isNeeded(step);
-  const group = steps.filter((one) => isNeeded(one) === needed);
-  const at = group.indexOf(step);
-  const canPublish = step === "money" || !needed;
-  const goesOn = !canPublish || (step !== "money" && next);
+  // Only the needed questions count: whoever has answered them is done, and the others take nothing of that back.
+  const needed = steps.filter(isNeeded);
+  const at = needed.indexOf(step);
+  const canPublish = step === needed.at(-1) || at < 0;
+  /** Where most people publish. The questions between have no room for these words on a phone. */
+  const tells = step === needed.at(-1) || !next;
   const said = refusal?.offline && isOnline ? null : refusal;
 
   return (
     // Without "off" some browsers fill in what stood here when somebody left the page. The server can know better by now.
-    <form autoComplete="off" className={`page ${styles.flow}`} data-immersive method="dialog" noValidate onKeyDown={onKeyDown} onSubmit={goOn} ref={formRef}>
-      <div className={styles.questions}>
-        <div className={styles.top}>
-          <div aria-hidden="true" className="steps">{group.map((one, index) => <span data-done={index <= at ? "" : undefined} key={one} />)}</div>
-          <div className={styles.line}>
-            <span className="meta">{needed ? `Step ${at + 1} of ${group.length}` : `Optional · ${at + 1} of ${group.length}`}</span>
-            <SaveLine state={saved.state} />
-          </div>
-        </div>
-
-        <div className={styles.step} data-back={shown.back ? "" : undefined} key={step} onBlur={look}>
-          <div>
-            <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
-            <p className="soft">{text}</p>
-            {taken && isNeeded(step) && PART_FIELDS[partOfStep(step)].some((field) => field in taken) ? <p className="meta">Taken from your search. Change anything.</p> : null}
-          </div>
+    <form autoComplete="off" className={`page ${stepsForm} ${styles.form}`} data-immersive method="dialog" noValidate onKeyDown={onKeyDown} onSubmit={goOn} ref={formRef}>
+      <StepsCard
+        aside={<Preview buyer={buyer} words={step === "about"} />}
+        buttons={
+          <>
+            {said ? <Trouble refusal={said} /> : trouble ? <Trouble onRetry={() => void save(true)} refusal={trouble} /> : null}
+            {/* Every question has its own buttons, so that a double click answers only one (lib/second-click.ts). From the last
+                needed one on, "Publish" is the green one at the same place. */}
+            <Fragment key={step}>
+              {step === steps[0] ? null : <button className="button secondary" onClick={goBack} type="button">Back</button>}
+              {canPublish && next ? <button className="button secondary" type="submit">{at < 0 ? "Next" : "Add more"}</button> : null}
+              {canPublish ? <button className="button" data-busy={publishing ? "" : undefined} onClick={() => { if (!publishing) send(finish); }} type="button">Publish</button>
+                : <button className="button" type="submit">Continue</button>}
+            </Fragment>
+          </>
+        }
+        done={at < 0 ? needed.length : at + 1}
+        of={needed.length}
+        where={<div className={styles.line}><span className="meta">{at < 0 ? "Optional" : `Step ${at + 1} of ${needed.length}`}</span><SaveLine state={saved.state} /></div>}
+      >
+        <Question
+          key={step}
+          note={taken && isNeeded(step) && PART_FIELDS[partOfStep(step)].some((field) => field in taken) ? <p className="meta">Taken from your search. Change anything.</p> : null}
+          onBlur={look}
+          question={question}
+          text={text}
+          title={title}
+        >
           {body}
           {/* Said before they begin, and again where they publish. */}
-          {idCheck && (step === steps[0] || canPublish) ? <p className="meta">To publish, you verify your ID{idCheck.price ? ` for ${idCheck.price}` : ""}. That way every buyer here is a real person.</p> : null}
-          {goesOn ? null : <PreviewLink buyer={buyer} className={styles.phone!} words={step === "about"} />}
-        </div>
-
-        <div className={`action-bar ${styles.bar}`}>
-          {said ? <Trouble refusal={said} /> : trouble ? <Trouble onRetry={() => void save(true)} refusal={trouble} /> : null}
-          {/* Every question has its own buttons, so that a double click answers only one (lib/second-click.ts). */}
-          <Fragment key={step}>
-            {step === steps[0] ? null : <button className="button secondary" onClick={goBack} type="button">Back</button>}
-            {step === "money" ? <button className="button secondary" type="submit">Add more</button> : null}
-            {canPublish ? <button className={goesOn ? "button secondary" : "button"} data-busy={publishing ? "" : undefined} onClick={() => { if (!publishing) send(finish); }} type="button">Publish</button> : null}
-            {goesOn ? <button className="button" type="submit">{isAnswered(step, answers) ? "Continue" : "Skip"}</button> : null}
-          </Fragment>
-        </div>
-      </div>
-      <aside className={styles.aside}><Preview buyer={buyer} words={step === "about"} /></aside>
+          {idCheck && (step === steps[0] || tells) ? <p className="meta">To publish, you verify your ID{idCheck.price ? `, for ${idCheck.price} once` : ""}.{step === steps[0] ? " That way every buyer here is a real person." : null}</p> : null}
+          {canPublish ? <PreviewLink brief={!tells} buyer={buyer} className={styles.phone!} words={step === "about"} /> : null}
+        </Question>
+      </StepsCard>
     </form>
   );
 }

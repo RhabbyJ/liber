@@ -16,7 +16,7 @@
   display: grid;
   gap: 20px;
   grid-template-rows: auto 1fr auto;
-  padding: 24px;
+  padding: 24px var(--inset);
 }
 
 .plan[data-mine] {
@@ -77,7 +77,7 @@
   gap: 16px;
   justify-content: space-between;
   min-height: 60px;
-  padding: 12px 20px;
+  padding: 12px var(--inset);
 }
 
 .questions summary svg {
@@ -91,7 +91,7 @@
 .questions details > p {
   color: var(--ink-soft);
   max-width: 72ch;
-  padding: 0 20px 20px;
+  padding: 0 var(--inset) 20px;
 }
 
 .questions summary:focus-visible {
@@ -104,8 +104,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* On the lines of the plans above, whose cards have 16px between them and 24px inside. */
   .buyers {
     align-items: center;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    column-gap: 64px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

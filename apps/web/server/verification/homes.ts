@@ -8,6 +8,7 @@ import { homeName } from "../homes/facts";
 import { checkedId } from "../identity/checked";
 import { notify } from "../notify/notify";
 import { personSelect } from "../people";
+import { fittingBuyers } from "../search/matches";
 import { watchHome } from "../search/saved-searches";
 import { paperSelect, UNDECIDED } from "./paper";
 
@@ -102,14 +103,15 @@ export function reasonIn(checklist: unknown) {
  */
 const CHECKED = { addressMatchesProperty: true, authorityConfirmed: true, identityMatchesOwner: true, ownerOrEntityMatches: true };
 
-type Verified = { address?: { id: string } | null; checklist: Prisma.InputJsonObject; photoId?: { id: string } | null };
+type Verified = { address?: { id: string } | null; checklist: Prisma.InputJsonObject; fits: number | undefined; photoId?: { id: string } | null };
 
 /**
  * Makes a home the verified one for its address, and lets its seller invite. The caller holds the account and the home, has
- * locked the address and knows that it is right. `actorId` is null when nobody had to look (by-records.ts). Returns the decision.
+ * locked the address and knows that it is right. `actorId` is null when nobody had to look (by-records.ts), `fits` how many
+ * buyers it has counted before (fittingBuyers). Returns the decision.
  */
 export async function verifyHome(
-  tx: Tx, home: Parameters<typeof homeName>[0] & { id: string; identityVersion: number; ownerUserId: string }, { actorId, address, checklist, photoId }: Verified & { actorId: string | null },
+  tx: Tx, home: Parameters<typeof homeName>[0] & { id: string; identityVersion: number; ownerUserId: string }, { actorId, address, checklist, fits, photoId }: Verified & { actorId: string | null },
 ) {
   const now = new Date();
   const name = homeName(home);
@@ -123,7 +125,7 @@ export async function verifyHome(
   });
   await openAccess(tx, home.ownerUserId, actorId, now);
   const watched = await watchHome(tx, { id: home.id, name, ownerId: home.ownerUserId });
-  await notify(tx, "HOME_VERIFIED", home.ownerUserId, { decisionId, home: name, propertyId: home.id, version: home.identityVersion, watched });
+  await notify(tx, "HOME_VERIFIED", home.ownerUserId, { decisionId, fits, home: name, propertyId: home.id, version: home.identityVersion, watched });
   return decisionId;
 }
 
@@ -140,6 +142,7 @@ async function openAccess(tx: Tx, userId: string, actorId: string | null, now: D
 }
 
 export async function approveHome(actorId: string, input: { propertyId: string; seen: string }) {
+  const fits = await fittingBuyers(input.propertyId);
   return inTransaction(async (tx) => {
     const { done, home, isComplete, name, owner, papers: { address, photoId } } = await lockForDecision(tx, actorId, input, { decision: "APPROVED", words: null });
     if (done) return { name, owner };
@@ -152,7 +155,7 @@ export async function approveHome(actorId: string, input: { propertyId: string; 
     await tx.verificationDocument.updateMany({
       data: { rejectionReason: null, reviewedAt: new Date(), reviewedByUserId: actorId, reviewStatus: "APPROVED" }, where: { id: { in: [photoId, address].flatMap((paper) => paper?.id ?? []) } },
     });
-    const decision = await verifyHome(tx, home, { actorId, address, checklist: CHECKED, photoId });
+    const decision = await verifyHome(tx, home, { actorId, address, checklist: CHECKED, fits, photoId });
     await audit(tx, { action: "home.approved", actorId, details: { address: name, decision, version: home.identityVersion }, target: { id: home.id, type: "home" } });
     return { name, owner };
   });

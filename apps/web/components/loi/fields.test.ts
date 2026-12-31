@@ -1,7 +1,7 @@
 import { OLD_LETTERS } from "@liber/validators/src/loi-old-letters.fixture";
 import { firstTerms, NO_CONTACT, paidBy, readTerms, withPrice, type LoiTerms } from "@liber/validators/src/loi-terms";
 import { describe, expect, it } from "vitest";
-import { canGo, hintFor, nameOf, openPoints, readLetter } from "./fields";
+import { canGo, hintFor, nameOf, openPoints, openWords, readLetter, toAsking } from "./fields";
 import { glanceAt, glanceLine } from "./glance";
 
 const first = firstTerms({ downPayment: null, financing: "CONVENTIONAL", hoaMonthly: null, price: 1_150_000 });
@@ -66,6 +66,19 @@ describe("a letter in words", () => {
     expect(lines(eighth).find(({ key }) => key === "financing")!.note).toMatch(/^6\.125% interest/);
   });
 
+  it("asks about a death with the reason for it, never as one item of a list", () => {
+    expect(openWords(["warranty", "death", "condition"], "Nora")).toEqual([
+      "Home warranty and repairs.", "California asks sellers to say whether somebody died in the home in the last three years. Nora hasn't said anything about it yet.",
+    ]);
+    expect(openWords(["death"], "You")).toEqual([expect.stringMatching(/ You haven't said anything about it yet\.$/)]);
+    expect(openWords(["warranty"], "Nora")).toHaveLength(1);
+  });
+
+  it("says how far a price is from the asking price", () => {
+    expect([1_210_000, 1_285_000, 1_300_000].map((price) => toAsking(price, 1_285_000))).toEqual(["$75,000 below asking", "Your asking price", "$15,000 above asking"]);
+    expect(toAsking(1_210_000, 1_285_000, { at: "", to: "your asking price" })).toBe("$75,000 below your asking price");
+  });
+
   it("does no sums with a price that is still being typed", () => {
     const half: LoiTerms = { ...first, down: { cents: 26_000_000 }, price: 11_300 };
     expect(lines(half).filter(({ key }) => key === "down" || key === "financing").map(({ note, value }) => [value, note])).toEqual([["Conventional loan", undefined], ["$260,000", undefined]]);
@@ -90,8 +103,8 @@ describe("a letter in words", () => {
       ["down", false, "$208,696.17", "$200,000.50"],
       ["deposit", false, "$36,000", "$34,500"],
       ["credit", true, "$7,500", "Instead of a new roof"],
-      ["warranty", true, "No longer in the letter", "Seller pays, up to $650"],
-      ["agentFee", true, "No longer in the letter", "2.5% ($28,750), paid by the seller"],
+      ["warranty", true, "No longer in the LOI", "Seller pays, up to $650"],
+      ["agentFee", true, "No longer in the LOI", "2.5% ($28,750), paid by the seller"],
       ["special", true, "Keys at noon.", "not discussed"],
       ["agent", true, "None", "Ana Diaz"],
     ]);

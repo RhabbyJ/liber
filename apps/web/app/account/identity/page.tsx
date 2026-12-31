@@ -11,17 +11,18 @@ import { accountNameFrom, canBeginAnew, currentCheck, IDENTITY_PAGE } from "../.
 import { checkPrice } from "../../../server/identity/price";
 import { includesCheck } from "../../../server/plans/plans";
 import { requireUser } from "../../../server/session";
-import { isOnPapers } from "../../../server/account/me";
+import { isNameChecked, isOnPapers } from "../../../server/account/me";
 
 export const metadata: Metadata = { title: "ID check" };
 
 /** Everything about somebody's own ID check. People come here before Stripe, and Stripe sends them back here. */
 export default async function IdentityPage({ searchParams }: PageProps<"/account/identity">) {
-  const wanted = safeInternalPath((await searchParams).next, "");
+  const wanted = safeInternalPath((await searchParams).next);
   const user = await requireUser(wanted ? `${IDENTITY_PAGE}?next=${encodeURIComponent(wanted)}` : IDENTITY_PAGE);
   const price = checkPrice();
   if (!price) notFound();
   const { check, isStale } = await currentCheck(user.id);
+  const isFixed = await isNameChecked(user.id);
   const suggested = check?.status === "OTHER_NAME" && !await isOnPapers(user.id) ? accountNameFrom(check.nameOnId!) : null;
   return (
     <Page back={{ href: "/account", label: "Account" }} title="ID check" width="narrow">
@@ -33,6 +34,7 @@ export default async function IdentityPage({ searchParams }: PageProps<"/account
         isBuying={hasRole(user, "BUYER")}
         isDraft={user.buyerProfile?.status === "DRAFT"}
         isSelling={hasRole(user, "SELLER")}
+        mayRename={!isFixed}
         name={user.name ?? ""}
         next={wanted || check?.next || null}
         price={await includesCheck(prisma, user.id) ? null : price}

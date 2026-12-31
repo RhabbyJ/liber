@@ -6,5 +6,5 @@ import { plansFrom } from "../../lib/plans-link";
 
 export function PlansLink() {
   const search = useSearchParams().toString();
-  return <Link className="link" href={plansFrom(`${usePathname()}${search ? `?${search}` : ""}`)}>See plans</Link>;
+  return <Link className="link alone" href={plansFrom(`${usePathname()}${search ? `?${search}` : ""}`)}>See plans</Link>;
 }

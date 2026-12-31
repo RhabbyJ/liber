@@ -1,0 +1,29 @@
+.fold > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.fold > summary h2 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fold > summary strong {
+  font-weight: 600;
+}
+
+.fold > summary > :global(.icon) {
+  flex: none;
+  transition: transform var(--dur) var(--ease);
+}
+
+.fold[open] > summary > :global(.icon) {
+  transform: rotate(180deg);
+}

@@ -34,7 +34,8 @@ for sellers and suspending in `admin-ops.md`.
 - Tries are counted per visitor and email together, so guessing slows down the guesser and not the owner. The one count for an email
   from everywhere spares browsers that have logged in with it before. Opening a link counts, too, before it is looked up: its token is
   made from the email and the code, so it can be guessed like a code.
-- An outage is never a wrong password. What was typed stays.
+- An outage is never a wrong password. What was typed stays. A wrong password is selected, so the next letters replace it.
+- A refused try belongs to its page: it goes with the first letter, and nobody hears of it on another one (`attempt` of `<ActionForm>`).
 - "Buy, sell or both" is asked once, at sign-up. Roles and names come from our tables, never from Supabase's `user_metadata`, and
   nobody becomes an admin by themselves, except in testing mode.
 - A browser stays logged in for 60 days after the last visit. `authOf()` says so, because the library would keep it for 400.
@@ -53,11 +54,16 @@ Between the full pages use `<AuthLink>`, which knows where it stands, or the dia
 shown without logging in goes through `logInAgainFor()`: there is nothing left to open a dialog over. So does whoever is logged in by
 now and presses "Log in" in an old tab: a private page has no place in the frame for guests.
 
+The title says what somebody logs in for, from the page they are going to: a new private page gets its line in `what-for.ts`. Each
+field has room for one line below it from the beginning (`fields.module.css`), so keep hints and messages to one line on a phone, and
+nothing moves. Enter goes to the next empty field and sends the form from the last one (`enter.ts`).
+
 ## Limited name identity
 
 Others see the first name, the last initial and a code of 12 characters: "Maya R.", `7C4E2A91B6D0`. The code is made from the UUID; it
-tells two Mayas apart and proves nothing. A name has only letters, hyphens, apostrophes and periods. One word is enough and is shown
-as it is; "Dr.", "Jr." and "III" are left out while two other words remain. Without a usable name it says "Member". The full name only
+tells two Mayas apart and proves nothing. A name has only letters, hyphens, apostrophes and periods. Whoever signs up with one word is
+asked once for a last name, because the ID check compares the two. Sent again it is enough, and is shown as it is; "Dr.", "Jr." and
+"III" are left out while two other words remain. Without a usable name it says "Member". The full name only
 ever reaches the other party of a letter of intent. Once it stands on papers that wait or were checked, only we can change it.
 `lib/public-identity.ts`, `server/public-identity.ts`.
 
@@ -81,7 +87,8 @@ ever reaches the other party of a letter of intent. Once it stands on papers tha
 
 - `closeAccount()` in `server/admin/accounts.ts` is what the person can do themselves on `/account`. It works like a suspension they
   chose: logged out everywhere, found by nobody, open invites and chats ended. `CLOSED` in `server/account/door.ts` is the reason that is
-  noted, and the login says so instead of "suspended".
+  noted, and the login says so instead of "suspended". `whatCloses()` tells the person before what of theirs ends, so whatever else
+  closing ends has to be named there.
 - Closing it is no way around a suspension: the admin who decides a report can still suspend them, and that reason takes the place
   of `CLOSED`.
 - Nothing is erased. An admin restores the account from the person's page when they ask for it.

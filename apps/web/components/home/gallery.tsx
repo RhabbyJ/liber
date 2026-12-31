@@ -9,6 +9,8 @@ import { photoLabel, PhotoViewer, type PhotoHome } from "./photo-viewer";
 
 /** So many stand on the page on a wide screen. A phone gets the others with the first swipe. */
 const FIRST = 5;
+/** How wide the photo stands on a wide screen. */
+const wideAs = (index: number, total: number) => (total === 1 ? 1_240 : total === 2 ? 660 : total === 3 ? (index ? 420 : 830) : index ? 310 : 660);
 
 /**
  * The photos at the top of a home: one large and up to four beside it, all of them behind a press. On a phone it is a
@@ -64,7 +66,7 @@ export function Gallery({ home }: { home: PhotoHome }) {
               tabIndex={index < FIRST ? undefined : -1}
               type="button"
             >
-              <HomePhotoView home={home} photo={photo} priority={index === 0} sizes={index === 0 ? "(max-width: 767px) 100vw, 850px" : "(max-width: 767px) 100vw, 310px"} />
+              <HomePhotoView home={home} photo={photo} priority={index === 0} sizes={`(max-width: 767px) 100vw, ${wideAs(index, total)}px`} />
             </button>
           ))}
         </div>

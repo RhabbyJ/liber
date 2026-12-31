@@ -9,6 +9,86 @@
   line-height: 2rem;
 }
 
+/* How far they are ------------------------------------------------------------- */
+
+.steps {
+  display: grid;
+}
+
+.steps li {
+  align-items: center;
+  color: var(--ink-soft);
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  min-height: 40px;
+  position: relative;
+}
+
+.steps li[data-done] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.steps li > :global(.meta) {
+  font-weight: 400;
+  text-align: right;
+}
+
+/* The line from one to the next, green as far as they have come. */
+.steps li + li::before {
+  background: var(--line);
+  bottom: calc(50% + 10px);
+  content: "";
+  left: 9px;
+  position: absolute;
+  top: calc(-50% + 10px);
+  width: 2px;
+}
+
+.steps li[data-done] + li[data-done]::before {
+  background: var(--green);
+}
+
+.tick {
+  align-items: center;
+  border: 2px solid var(--line-control);
+  border-radius: 50%;
+  display: inline-flex;
+  height: 20px;
+  justify-content: center;
+  width: 20px;
+}
+
+[data-done] > .tick {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+
+.tick > :global(.icon) {
+  height: 12px;
+  width: 12px;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: -8px 0;
+}
+
+.quiet > :global(.button) {
+  padding-inline: 0;
+}
+
+/* The rest ----------------------------------------------------------------------- */
+
 .next {
   gap: 12px;
 }
@@ -19,7 +99,7 @@
   gap: 12px;
 }
 
-.next li {
+.next li:not(:global(.row)) {
   counter-increment: step;
   display: grid;
   gap: 12px;
@@ -27,20 +107,19 @@
   line-height: 1.5rem;
 }
 
-.next li::before {
+.next li:not(:global(.row))::before {
   color: var(--ink-soft);
   content: counter(step);
   font-weight: 700;
 }
 
-.found {
-  border-top: 1px solid var(--line-soft);
-  padding-top: 16px;
+.go {
+  color: var(--ink-soft);
+  flex: none;
 }
 
-.actions {
-  display: grid;
-  gap: 8px;
+.costs {
+  justify-self: start;
 }
 
 .seller > :global(.button) {
@@ -55,6 +134,7 @@
 
 @media print {
   .ask,
+  .money,
   .next {
     display: none;
   }

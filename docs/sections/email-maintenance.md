@@ -46,8 +46,9 @@ minutes, and `run({ deadline, now })`. It takes the oldest first, stops at the d
 reads: `{ expired: 3 }`. `eachDue()` in `server/jobs/job.ts` does that with one row for each transaction, so one that fails holds up
 nobody; `repeat()` goes on batch after batch. Test it with two at once.
 
-`/admin/health` shows each job and the queue, and sends given-up emails again. `troubles()` in `server/jobs/health.ts` is the same in a
-few words, for the first page of the admin area. "Clear old records" removes notifications after 180 days, emails after 60, runs after
+`/admin/health` says in a sentence each whether emails, payments, jobs and storage work (`checkup()` in `server/admin/health.ts`), sends
+given-up emails again, and shows each job and the queue under "Details". What is wrong also stands on the first page of the admin
+area. "Clear old records" removes notifications after 180 days, emails after 60, runs after
 30, and rate limits that no longer count.
 
 ## Easy to get wrong

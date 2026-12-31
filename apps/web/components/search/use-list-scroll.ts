@@ -9,10 +9,16 @@ const noted = () => (window.history.state as { list?: number } | null)?.list;
 
 /**
  * The place in the list. Whoever goes back finds the card they came from, also from another page; whoever asks for
- * something new starts at the top. `text` is the search whose answer is shown.
+ * something new starts at the top. `text` is the search whose answer is shown. A guest who has an account now starts at the
+ * top, too: the list is another one, and what comes next stands over it.
  */
-export function useListScroll(box: RefObject<HTMLElement | null>, text: string) {
+export function useListScroll(box: RefObject<HTMLElement | null>, text: string, guest: boolean) {
   const shown = useRef<string | null>(null);
+  const wasGuest = useRef(guest);
+  useLayoutEffect(() => {
+    if (wasGuest.current && !guest) scroller(box).scrollTop = 0;
+    wasGuest.current = guest;
+  }, [box, guest]);
 
   useLayoutEffect(() => {
     if (shown.current === text) return;

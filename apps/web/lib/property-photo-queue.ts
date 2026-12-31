@@ -1,10 +1,11 @@
 import { UploadError, type SavedPhoto } from "./direct-upload";
 import type { ReadyPhoto } from "./property-photo-file";
+import { needsLogin } from "./refusals";
 
 /** So many travel at the same time: more would only share the same connection. */
 const AT_ONCE = 3;
 /** What is wrong with the connection or the account, and not with this file. The others wait then instead of failing one by one. */
-const CONCERNS_ALL = ["OTHER_PERSON", "RATE_LIMITED", "SIGNED_OUT", "UNAVAILABLE"];
+const concernsAll = (code: string) => needsLogin(code) || ["RATE_LIMITED", "UNAVAILABLE"].includes(code);
 /** An outage passes, and nobody sits in front of forty photos to press "Go on". */
 const OUTAGE_MS = 30_000;
 
@@ -72,7 +73,7 @@ export function createPhotoQueue({ offline = () => !navigator.onLine, onArrived,
       if (stop.signal.aborted) return;
       const error = thrown instanceof UploadError ? thrown : new UploadError("This photo could not be sent.", { again: true });
       const { code, message } = error;
-      if (CONCERNS_ALL.includes(code) || (code === "CONNECTION" && offline())) {
+      if (concernsAll(code) || (code === "CONNECTION" && offline())) {
         const outage = code === "UNAVAILABLE";
         change(id, { state: "waiting" });
         publish({ paused: { code, message: outage ? "LiberDoor can't be reached right now. It goes on by itself." : message } });
@@ -123,7 +124,7 @@ export function createPhotoQueue({ offline = () => !navigator.onLine, onArrived,
       publish({ items, paused: items.some(({ state }) => state === "waiting") ? now.paused : null });
       // One that had failed changes nothing for the others, or for the page. And without a session or a connection the page is not
       // read again: that would lead away from what is typed on it.
-      if (moving && !["CONNECTION", "OTHER_PERSON", "SIGNED_OUT"].includes(why)) settle();
+      if (moving && why !== "CONNECTION" && !needsLogin(why)) settle();
     },
     /**
      * How far one is, from 0 to 1. After 1 the server looks into it. Not a part of `snapshot()`: it changes many times a second,

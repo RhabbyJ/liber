@@ -43,7 +43,7 @@ export function lastLine(row: NewestLine, viewerId: string, otherId: string, nam
   const who = by === "me" ? "you" : by === "them" ? name : null;
   const text = row.event ? (row.tookBack && who ? tookBack(who) : systemLine(row.event as SystemEvent, who, about))
     : row.moderationStatus === "REDACTED" ? REMOVED : shorten(row.body);
-  return { text, you: by === "me" && !row.event };
+  return { text, they: by === "them" && !row.event && row.moderationStatus !== "REDACTED", you: by === "me" && !row.event };
 }
 
 /** A row ends before that anyway. */

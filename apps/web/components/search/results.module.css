@@ -5,7 +5,7 @@
 
 /* Nothing with the focus lies behind the bars above and below. From 1008px on only the list scrolls, under none of them. */
 @media (max-width: 1007px) {
-  .list :is(a, button, select, [tabindex]):not([popover] *) {
+  .list :is(a, button, [tabindex]):not([popover] *) {
     scroll-margin: calc(var(--bar-h) + var(--tools-h) + 16px) 0 calc(var(--tabbar-h) + 96px);
   }
 }
@@ -55,11 +55,12 @@
   visibility: hidden;
 }
 
-/* As high as the choice in it, whether there is one or not. */
+/* As high as the choice in it, whether there is one or not. With very large letters the choice goes under the number. */
 .under {
   align-items: center;
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 0 16px;
   min-height: 44px;
 }
 
@@ -72,6 +73,7 @@
 
 .count {
   font-weight: 600;
+  overflow-wrap: normal;
 }
 
 .count:not(:empty) {
@@ -115,26 +117,40 @@
 
 /* Words and an arrow, like Zillow's: the outlined boxes are for filters. */
 .sort {
+  flex: none;
+  margin-right: -8px;
+}
+
+.sort > button {
   align-items: center;
+  border-radius: var(--r-md);
   display: flex;
-  flex: none;
-  margin-right: -10px;
-}
-
-.sort > span {
-  color: var(--ink-soft);
-  flex: none;
-}
-
-.sort > select:not(:focus-visible) {
-  background-color: transparent;
-  border-color: transparent;
-}
-
-.sort > select {
   font-weight: 600;
-  padding-left: 8px;
-  width: auto;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.sort > button > span {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.sort > button[aria-expanded="true"] > :global(.icon) {
+  transform: rotate(180deg);
+}
+
+.sort :global(.menu-item) {
+  justify-content: space-between;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sort > button:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
 }
 
 .notes {
@@ -170,7 +186,7 @@
 .cards {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 
 .cards > li {
@@ -184,6 +200,10 @@
 /* Somebody points at the place on the map where this buyer looks. */
 .cards > [data-marked] {
   outline-color: var(--ink);
+}
+
+.unstated {
+  margin-bottom: 16px;
 }
 
 .section {
@@ -240,7 +260,7 @@
 
 /* A narrow list has no room for the words beside the choice. */
 @container (max-width: 460px) {
-  .sort > span {
+  .sort > button > span {
     clip-path: inset(50%);
     height: 1px;
     overflow: hidden;
@@ -270,7 +290,7 @@
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 16px 24px 0;
+    padding: 16px var(--gutter) 0 24px; /* it ends where the bar above ends */
     position: relative;
   }
 }

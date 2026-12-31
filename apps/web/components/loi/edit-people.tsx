@@ -46,7 +46,7 @@ export function CompanyEditor({ errors, field, onTerms, terms }: EditProps & { f
 /** Letters from before had these two; new ones do not ask for them. */
 const OLDER: Part[] = [{ key: "name", label: "Contact person", max: 160, optional: true }, { key: "company", label: "Company", max: 160, optional: true }];
 
-/** How the other person reaches the buyer. Asked for, never taken from the account. */
+/** How the other person reaches the buyer. A first letter begins with the account's address, which nobody has seen until it is submitted. */
 export function ContactEditor({ errors, onTerms, opened, terms }: EditProps) {
   // As it was when the line was opened: a field that is just being emptied must not go away.
   const before = opened.buyerContact as LoiAgent;

@@ -212,7 +212,10 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await page.see("Enter the date it says, or check that it says none.");
       await page.click("No date on the letter");
       await page.see("The badge counts until");
-      // It is not enough for all that Finn looks for. The box begins with that.
+      // What it is worth stands on the letter, not in what Finn looks for.
+      assert.equal(await page.evaluate(`document.querySelector("#decision [name=covers]").value`), "", "The price is filled in before anybody has read the letter.");
+      await page.click("Approve");
+      await page.see("Enter the highest price this letter is enough for.");
       await page.fill("Covers homes up to", "500k");
       await page.see("Sellers won't see the badge until that is lower.");
       await page.click("Approve");
@@ -249,6 +252,20 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await buyer.see("The lender or bank couldn't confirm it.");
     });
 
+    await step("a proof of funds: a price and no date, and sellers see the badge", async () => {
+      const funds = await send(finn, { profile: finn.profileId, type: "VERIFIED_FUNDS" }, "Sample bank statement", "Finn Ford, $1,300,000");
+      const page = await open(casey, `/admin/documents/${funds}`);
+      await read(page);
+      await page.click("Approve");
+      await page.see("Covers homes up to");
+      assert.equal(await page.evaluate(`document.querySelectorAll("#decision [type=date], #decision [type=checkbox]").length`), 0, "It asks for a date that no bank statement has.");
+      await page.fill("Covers homes up to", "1,300,000");
+      await page.click("css=#decision [role=dialog] button[type=submit]");
+      await page.see("Badge given to Finn Ford: Verified funds, up to $1,300,000 until");
+      const { text } = await request(sela, `/buyers/${finn.profileId}`);
+      assert.match(text, /Verified funds/, "The seller does not see the badge.");
+    });
+
     await step("a badge whose day has come ends by itself", async () => {
       await db.query(`UPDATE public."BuyerBadge" SET "expiresAt" = timezone('utc', now()) - interval '1 minute' WHERE "buyerProfileId" = $1`, [fay.profileId]);
       await clock("End badges");
@@ -283,6 +300,22 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   }
 
   async function profile(open) {
+    await step("an urgent report is in an admin's bell at once, and leads to what LiberDoor knows about the person", async () => {
+      const [page, theirs] = await Promise.all([open(alex, "/notifications"), open(sela, `/buyers/${fay.profileId}`)]);
+      await theirs.click("css=main button[aria-label=More]");
+      await theirs.click("Report");
+      await theirs.click("Not a real buyer, or a scam");
+      await theirs.click("css=dialog[open] button[type=submit]");
+      await theirs.see("Reported. We'll look at it.");
+      const { href } = await one(`SELECT href FROM public."Notification" WHERE "userId" = $1 AND type = 'ADMIN_REPORT' ORDER BY "createdAt" DESC LIMIT 1`, alex.id);
+      await page.click(`css=main a[href="${href}"]`);
+      for (const words of ["Not a real buyer, or a scam", "Pre-approved until", "1 invite received, 0 answered"]) await page.see(words);
+      await decide(page, "Dismiss", "Nothing in it goes against our rules.", "Dismiss");
+      await page.see("The report about Fay Foster is dismissed");
+      const { body } = await one(`SELECT body FROM public."Notification" WHERE "userId" = $1 AND type = 'REPORT_RESOLVED' ORDER BY "createdAt" LIMIT 1`, sela.id);
+      assert.match(body, /Never send money/);
+    });
+
     await step("a reported page: hidden with a reason, corrected by its buyer, and visible again after a look at what is new", async () => {
       // What the seller's button writes down; the walk "buyers" presses it.
       const { id: about } = await one(`INSERT INTO public."MessageReport" ("reporterUserId", "reportedUserId", "buyerProfileId", category, "evidenceContext")
@@ -353,9 +386,19 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   }
 
   async function sellers(open) {
-    await step("a rejected seller reads why, asks again, and is let in, each time on the page that lies open", async () => {
-      const [page, theirs] = await Promise.all([open(casey, `/admin/people/${fred.id}`), open(fred, "/account", { width: 375 })]);
+    await step("a seller let in without a home, on hold by mistake, rejected and let in again reads each time how it stands", async () => {
+      const [page, theirs] = await Promise.all([open(casey, `/admin/people/${fred.id}`), open(fred, "/seller/properties", { width: 375 })]);
       await theirs.see("Verify your home to see whole profiles and invite buyers.");
+      // Nothing waits here, so there is no bar that asks for a decision.
+      assert.equal(await page.evaluate(`[...document.querySelectorAll("main button")].filter((one) => /^(Approve|Reject)/.test(one.textContent)).length`), 0);
+      await decide(page, "Give access without a verified home", null, "Give access");
+      await page.see("Fred Fields is approved");
+      await theirs.gone("Verify your home to see whole profiles and invite buyers.");
+      await theirs.go("/account");
+      await decide(page, "Put on hold", "It was approved by mistake. We're looking at it again.", "Put on hold");
+      await theirs.see("Your seller account is on hold.");
+      await theirs.see("It was approved by mistake. We're looking at it again.");
+      await page.see("Taken back by Casey Moore");
       await decide(page, "Reject", "Add the home you want to sell first, then ask again.", "Reject");
       await page.see("Fred Fields was rejected");
       await theirs.hear("Add the home you want to sell first");

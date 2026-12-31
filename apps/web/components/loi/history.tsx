@@ -38,6 +38,7 @@ function endOf({ ended, number }: VersionLine) {
     case "AGREED": return `Agreed on ${date(ended.at)}`;
     case "DECLINED": return `Declined on ${date(ended.at)}`;
     case "EXPIRED": return `No answer by ${date(ended.at)}`;
+    case "FELL": return `Fell through on ${date(ended.at)}`;
     case "REPLACED": return `Replaced by version ${number + 1}`;
     case "STOPPED": return `Ended on ${date(ended.at)}`;
     case "WITHDRAWN": return `Withdrawn on ${date(ended.at)}`;

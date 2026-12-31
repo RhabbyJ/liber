@@ -19,8 +19,9 @@ LiberDoor's reviewers what a seller cannot check.
 
 ## Rules of the profile
 
-- Publishing takes one place, one home type and the highest price, and checks the whole profile. Those three are asked first, and
-  from the budget on the buyer can publish. A draft may have gaps, and it keeps what does not go with the chosen homes, such as
+- Publishing takes one place, one home type and the highest price, and checks the whole profile. Those three are asked first and are
+  the only ones that are counted. From the budget on "Publish" is the green button in the same place on every question, and the one
+  beside it leads to the next, which is optional. Whoever still needs an ID check goes straight on to it. A draft may have gaps, and it keeps what does not go with the chosen homes, such as
   the garage of somebody who tries out "Land". Once a profile was online, no part can be saved with a gap.
 - Whoever signs up from a search begins with it: `answersFrom()` turns it into the first answers, and the page says so.
 - A budget that misses a zero, such as $95,000 for a house, counts, and the box asks whether $950,000 was meant.
@@ -48,7 +49,8 @@ LiberDoor's reviewers what a seller cannot check.
 
 ## Rules of the badges
 
-- Where ID checks are on, the row for the photo ID leads to `/account/identity` instead of taking a file.
+- Where ID checks are on, the row for the photo ID leads to `/account/identity` instead of taking a file. That badge says nothing
+  about money, so the profile page goes on to ask for a pre-approval or proof of funds.
 - A badge has exactly one state and one next step, and `verification()` decides which. The order fits how the buyer pays.
 - A new document takes the place of one that still waits. A badge counts until the document after it is approved.
 - Withdrawing the document behind a badge ends the badge, and the question says so before. The action knows what the page showed,

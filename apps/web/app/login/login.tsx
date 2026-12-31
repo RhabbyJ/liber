@@ -11,7 +11,7 @@ export type LoginRoute = { searchParams: Promise<{ next?: string }> };
 
 /** The same on a page of its own and over the page somebody is on (`over`). */
 export async function Login({ over = false, searchParams }: LoginRoute & { over?: boolean }) {
-  const next = safeInternalPath((await searchParams).next, "");
+  const next = safeInternalPath((await searchParams).next);
   // In an outage nobody can tell; the form then says so when it is sent.
   const user = await getSessionUser().catch(() => null);
   if (user) redirect(pastSignIn(user, { next, over }));

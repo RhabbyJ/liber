@@ -58,8 +58,39 @@ async (tx, { buyersTurn, conversationId, hours, id, inviteId, revision, until })
   });
 });
 
-/** Closing letters nobody answered, and reminding people before that happens. */
+/** Days until both are asked for the first time, and until they are asked once more. After that nobody asks again. */
+const ASK = { after: 7, again: 30 };
+/** For letters that say no day for the closing in a way this can read. */
+const USUAL_CLOSING = 45;
+
+/**
+ * Contract, escrow and closing happen elsewhere, so when neither of the two has said how it went, both are asked: a week after
+ * they agreed, and a week after the day their closing was planned for. The home stays taken and the buyer stays away until somebody says it.
+ */
+const checkIn = (deadline: number) => eachDue(deadline, (tx, skip) => tx.$queryRaw<{ conversationId: string; id: string; inviteId: string; round: number }[]>`
+  WITH agreed AS (
+    SELECT letter.id, letter."buyerUserId", (letter."contractAt" IS NOT NULL)::integer * 2 AS stage, CASE WHEN letter."contractAt" IS NULL THEN letter."closedAt" + make_interval(days => ${ASK.after}::integer)
+      ELSE letter."contractAt" + make_interval(days => ${ASK.after}::integer + CASE WHEN jsonb_typeof(version.terms -> 'closingDays') = 'number' THEN (version.terms ->> 'closingDays')::numeric::integer ELSE ${USUAL_CLOSING}::integer END) END AS first
+    FROM public."LoiNegotiation" letter JOIN public."LoiRevision" version ON version.id = letter."currentRevisionId"
+    WHERE letter.status = 'TERMS_ALIGNED' AND letter."saleClosedAt" IS NULL AND letter."fellThroughAt" IS NULL AND letter.id <> ALL (${skip}::uuid[]))
+  SELECT letter.id::text, letter."inviteId", letter."conversationId"::text, agreed.stage + turn.number AS round
+  FROM agreed JOIN (VALUES (1, 0), (2, ${ASK.again}::integer)) AS turn(number, days) ON timezone('utc', now()) >= agreed.first + make_interval(days => turn.days)
+    AND timezone('utc', now()) < agreed.first + make_interval(days => turn.days + ${ASK.again}::integer)
+  JOIN public."LoiNegotiation" letter ON letter.id = agreed.id
+  JOIN app_private.deals deal ON deal.conversation_id = letter."conversationId" AND deal.phase = 'OPEN' AND deal.hold IS NULL
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public."Notification" told WHERE told."userId" IN (letter."buyerUserId", letter."sellerUserId") AND told."eventKey" = 'LOI_CHECK_IN:' || letter.id || ':' || (agreed.stage + turn.number))
+  ORDER BY agreed.first LIMIT 1 FOR NO KEY UPDATE OF letter SKIP LOCKED`,
+async (tx, { conversationId, id, inviteId, round }) => {
+  const { buyerId, home, sellerId } = (await dealNames(tx, [inviteId])).get(inviteId)!;
+  if (!featureOn("LOI", buyerId, sellerId)) return false;
+  const [first] = await versionsIn(tx, conversationId);
+  for (const userId of [buyerId, sellerId]) await notify(tx, "LOI_CHECK_IN", userId, { conversationId, exchangeId: first!.letterId, home, negotiationId: id, round });
+});
+
+/** Closing letters nobody answered, reminding people before that happens, and asking what became of the ones they agreed on. */
 export const jobs: Job[] = [
   { every: 5, name: "Expire letters of intent", run: async ({ deadline }) => ({ expired: await expire(deadline) }) },
   { every: 5, name: "Remind people of letters", run: async ({ deadline }) => ({ reminded: await remind(deadline) }) },
+  { every: 60, name: "Ask how agreed sales stand", run: async ({ deadline }) => ({ asked: await checkIn(deadline) }) },
 ];

@@ -8,7 +8,7 @@ import { buyerFacts, buyerSelect } from "../buyers/facts";
 import { dealNames, findDeals, unfinishedDeals } from "../deals/deals";
 import { personSelect } from "../people";
 import { isForOthers } from "./decided";
-import { knownAbout } from "./known";
+import { factsAbout, knownAbout } from "./known";
 import { accountName, accountPerson, type AccountPerson } from "./names";
 import { countDeals } from "./open-deals";
 import { reportLabel, reportState, showsAgain } from "./reports";
@@ -46,6 +46,8 @@ export type ReportCase = {
   details: string | null;
   /** Other reports about the same person, newest first, and how many there are besides. */
   earlier: { list: { at: string; by: string; category: string; decided: Decided | null; href: string; id: string; status: Status }[]; more: number };
+  /** What LiberDoor has checked about the person, see factsAbout(). */
+  facts: string[];
   /** The message is hidden from both of them, or the profile from sellers. */
   hidden: boolean;
   /** It is the admin who asks that reported it, and there is another one to decide it. */
@@ -110,6 +112,7 @@ export async function reportCase(id: string, adminId: string): Promise<ReportCas
   const facts = profile && buyerFacts(profile);
   const held: string[] = buying;
   const seen = reportState(row);
+  const side = sideOf(person.id);
   return {
     category: reportLabel(row),
     chat: about && message && {
@@ -126,13 +129,14 @@ export async function reportCase(id: string, adminId: string): Promise<ReportCas
       })),
       more: reports - earlier.length,
     },
+    facts: await factsAbout(person.id, side),
     hidden: message ? message.moderationStatus === "REDACTED" : Boolean(profile?.hiddenAt),
     mine,
     page: facts && {
       changes: profileChanges(row.evidenceContext, profileWords(facts)) ?? [], facts, unfinished: countDeals(deals.filter(({ inviteId }) => held.includes(inviteId))),
     },
     reported: {
-      ...accountPerson(person), side: sideOf(person.id), since: person.createdAt.toISOString(), closed: person.suspendedReason === CLOSED, suspended: person.status === "SUSPENDED" && person.suspendedReason !== CLOSED, suspendedBefore: known.suspendedBefore,
+      ...accountPerson(person), side, since: person.createdAt.toISOString(), closed: person.suspendedReason === CLOSED, suspended: person.status === "SUSPENDED" && person.suspendedReason !== CLOSED, suspendedBefore: known.suspendedBefore,
     },
     reporter: { ...accountPerson(row.reporter), side: sideOf(row.reporter.id) },
     seen,

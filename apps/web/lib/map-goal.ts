@@ -45,14 +45,16 @@ export function goalOf({ area, home, homeIn, pins, query, unknown }: {
   if (query.map) return query.map.join() === COUNTY_BOX.join() ? { ...county, key: query.map.join() } : pieceGoal(query.map);
   if (area) return { box: area.box, key: area.slug, margin: AROUND_A_PLACE, maxZoom: CLOSEST.place, numbers: standing(pins, pins.filter(({ at }) => contains(area.box, at))) };
   if (query.area && !unknown) return null;
-  if (!home?.at) return county;
+  if (!home) return county;
   if (homeIn === null) return null;
   // Whoever fits wants one of the places the home lies in. Those who want all of the county are far away, in its middle.
   const fitting = pins.filter(({ areas }) => areas.some((slug) => homeIn?.includes(slug)));
   const near = fitting.filter(({ areas }) => areas.some((slug) => slug !== COUNTY && homeIn?.includes(slug)));
+  // Of a home without a place on the map one sees at least where those look who want its city or its ZIP code.
+  if (!home.at && !near.length) return county;
   const shown = near.length ? near : fitting;
   return {
-    alone: !homeIn, box: boxAround([home.at, ...shown.map(({ at }) => at)]), key: home.id, margin: AROUND_A_HOME, maxZoom: CLOSEST.home,
+    alone: !homeIn, box: boxAround([...(home.at ? [home.at] : []), ...shown.map(({ at }) => at)]), key: home.id, margin: AROUND_A_HOME, maxZoom: CLOSEST.home,
     numbers: standing(pins, shown),
   };
 }
@@ -66,7 +68,11 @@ function standing(pins: Pin[], some: Pin[]) {
   };
 }
 
-const contains = ([west, south, east, north]: MapBox, [lng, lat]: LngLat) => lng >= west && lng <= east && lat >= south && lat <= north;
+/** As far out from here as it takes until these numbers are in view, too. */
+export const furtherGoal = ([west, south, east, north]: MapBox, places: LngLat[]): Goal =>
+  ({ box: boxAround([[west, south], [east, north], ...places]), key: "further", margin: AROUND_A_PLACE, maxZoom: 17 });
+
+export const contains = ([west, south, east, north]: MapBox, [lng, lat]: LngLat) => lng >= west && lng <= east && lat >= south && lat <= north;
 
 function boxAround(places: LngLat[]): MapBox {
   const [lngs, lats] = [places.map(([lng]) => lng), places.map(([, lat]) => lat)];

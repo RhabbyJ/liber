@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { beginProfile } from "../../lib/buyer-profile";
 import { hasRole, isApprovedSeller, type SessionUser } from "../../server/authz";
 import { homeStatuses } from "../../server/homes/status";
 import type { IconName } from "../icon";
@@ -11,7 +12,7 @@ export async function Start({ icon, title, user }: { icon: IconName; title: stri
   if (hasRole(user, "SELLER") && !isApprovedSeller(user)) {
     return (
       <div className="stack">
-        <SellerAccessNote user={user} />
+        <SellerAccessNote quiet user={user} />
         <Empty icon={icon} title={title}>Once you can invite buyers and one of them replies, you can talk and plan a tour.</Empty>
       </div>
     );
@@ -28,7 +29,7 @@ function sellersNext(statuses: Awaited<ReturnType<typeof homeStatuses>>) {
 }
 
 function buyersNext(profile: SessionUser["buyerProfile"]) {
-  if (!profile || profile.status === "DRAFT") return ["Sellers can invite you once your profile is published. After that you can talk and plan a tour.", "Finish your profile", "/buyer/profile"] as const;
+  if (!profile || profile.status === "DRAFT") return ["Sellers can invite you once your profile is published. After that you can talk and plan a tour.", beginProfile(profile), "/buyer/profile"] as const;
   if (profile.status === "ACTIVE" && !profile.hidden) return ["Sellers can find you. When one of them invites you to a home, you can talk and plan a tour.", "Check your profile", "/buyer/profile"] as const;
   return ["Sellers find you by your profile. When one of them invites you to a home, you can talk and plan a tour.", "Open your profile", "/buyer/profile"] as const;
 }

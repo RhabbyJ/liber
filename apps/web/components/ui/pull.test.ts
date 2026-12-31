@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPulledAway } from "./use-sheet";
+import { isPulledAway } from "./pull";
 
 describe("a sheet that is pulled down", () => {
   it("goes away after a quarter of its height or a flick, and comes back after a slip of the finger", () => {

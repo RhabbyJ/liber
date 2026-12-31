@@ -23,7 +23,7 @@ describe("the list of letters", () => {
     ]);
     expect(open[0]).toMatchObject({ complete: false, glance: { closing: "21 days", contingencies: ["Inspection 10 days"], paying: "Cash" }, label: "Your turn to answer", turn: "you" });
 
-    expect(await letterCounts(deal.sellerId)).toEqual({ byHome: new Map([[deal.propertyId, { onHold: 0, open: 2, yourTurn: 1 }]]), open: 2, total: 2 });
+    expect(await letterCounts(deal.sellerId)).toEqual({ byHome: new Map([[deal.propertyId, { agreed: [], onHold: 0, open: 2, runsOut: null, yourTurn: 1 }]]), open: 2, total: 2 });
     expect(await letterCounts(deal.buyerId)).toEqual({ byHome: new Map(), open: 1, total: 1 });
 
     // Side by side they stand in the order they came in, whoever answers when.

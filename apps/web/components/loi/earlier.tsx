@@ -37,7 +37,7 @@ export function Earlier({ base, draft, letterId, role }: { base: LoiTerms | null
 
   return (
     <div className={styles.earlier}>
-      <button aria-haspopup="dialog" className="button ghost sm" onClick={() => setOpen(true)} type="button"><Icon name="doc" size={16} />Use terms from an earlier letter</button>
+      <button aria-haspopup="dialog" className="button ghost sm" onClick={() => setOpen(true)} type="button"><Icon name="doc" size={16} />Use terms from an earlier LOI</button>
       <div aria-live="polite">
         {taken ? <p>Taken from {taken.home}: {namesOf(taken.keys)}. <button className="link" onClick={() => giveBack(taken)} type="button">Undo</button></p> : null}
       </div>

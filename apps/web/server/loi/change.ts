@@ -4,7 +4,7 @@ import { endTime } from "../../lib/format";
 import { firstName } from "../../lib/person";
 import type { Tx } from "../core/db";
 import { AppError, conflict, notFound } from "../core/errors";
-import { addSystemLine, closedError, dealNames, lockMyDeal, type MyDeal } from "../deals/deals";
+import { addSystemLine, closedError, dealNames, findDeals, lockMyDeal, type MyDeal } from "../deals/deals";
 import { notify } from "../notify/notify";
 import { stateOf } from "./state";
 import { isCounter, refOf, threadOf, versionsIn, type Letter, type Thread } from "./thread";
@@ -39,7 +39,7 @@ export async function doneBefore(tx: Tx, { conversationId }: Letter, { actionId,
 }
 
 /**
- * Puts what did not happen in front of every refusal: "Your counter was not submitted. Amy withdrew the letter." The page
+ * Puts what did not happen in front of every refusal: "Your counter was not submitted. Amy withdrew the LOI." The page
  * comes back at once and may no longer have the button that was pressed, so the words have to stand on their own.
  */
 export async function orSay<T>(failed: string, check: () => Promise<T>): Promise<T> {
@@ -72,16 +72,19 @@ export function notNow({ deal, state, thread: { role, versions } }: Locked, who:
   const [name, newest] = [firstName({ name: who }), versions.at(-1)];
   const isOwn = newest?.author === role;
   switch (state) {
-    case "aligned": return conflict(`You and ${name} agreed on the terms. They can't be changed anymore.`);
-    case "declined": return conflict(isOwn ? `${name} declined the letter.` : "You declined the letter.");
+    case "aligned":
+    case "contract":
+    case "sold": return conflict(`You and ${name} agreed on the terms. They can't be changed anymore.`);
+    case "declined": return conflict(isOwn ? `${name} declined the LOI.` : "You declined the LOI.");
     case "expired": return new AppError("LETTER_EXPIRED", `The time to reply ended ${endTime(newest!.deadline)}. The same terms can be proposed again.`, { status: 409 });
+    case "fell": return conflict("These terms fell through. The buyer can start a new LOI.");
     case "mine": return conflict(`${name} answered first. Here is their version.`);
     case "stopped":
       requireGoing(deal, who);
-      return conflict("This letter has ended.");
+      return conflict("This LOI has ended.");
     case "theirs": return conflict(`It is ${name}'s turn to answer.`);
-    case "unsent": return conflict("This letter has not been submitted yet.");
-    case "withdrawn": return conflict(isOwn ? "You withdrew the letter." : `${name} withdrew the letter.`);
+    case "unsent": return conflict("This LOI has not been submitted yet.");
+    case "withdrawn": return conflict(isOwn ? "You withdrew the LOI." : `${name} withdrew the LOI.`);
   }
 }
 
@@ -102,6 +105,7 @@ export async function expireLetter(tx: Tx, letter: Pick<Letter, "buyerUserId" | 
   await addSystemLine(tx, conversationId, "LOI_EXPIRED", null, refOf(id, version.number));
   if (quietly) return;
   const { about: { home } } = await namesFor(tx, letter, "BUYER");
-  const facts = { conversationId, counter: isCounter(versions, version), exchangeId: versions[0]!.letterId, home, negotiationId: id, revision: currentSequence };
+  const [deal] = await findDeals(tx, [letter.inviteId]);
+  const facts = { conversationId, counter: isCounter(versions, version), held: Boolean(deal?.hold), exchangeId: versions[0]!.letterId, home, negotiationId: id, revision: currentSequence };
   for (const userId of [buyerUserId, sellerUserId]) await notify(tx, "LOI_EXPIRED", userId, facts);
 }

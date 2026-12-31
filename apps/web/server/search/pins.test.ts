@@ -44,6 +44,13 @@ describe("pins on the map", () => {
     expect(at(12, "nowhere")).toEqual([]);
   });
 
+  it("know the largest region and the city their place lies in, but not the county", () => {
+    const at = (slug: string, type: "city" | "region", lng: number, within: string[] = []) => ({ center: [lng, 34] as [number, number], city: null, name: slug, slug, type, within });
+    const places = [at("rolling-hills", "city", -118.3, ["hills", "bay"]), at("hills", "region", -118.1, ["bay"]), at("bay", "region", -117.9), at("los-angeles-county", "region", -117.7), at("malibu", "city", -118.7, ["gone"])];
+    const pins = buildPins(new Map(places.map((one) => [one.slug, one])), "1,2,3,4,5", Object.fromEntries(places.map(({ slug }, index) => [String(index + 1), slug])));
+    expect(Object.fromEntries(pins.map(({ areas, around }) => [areas[0], around]))).toEqual({ bay: ["bay"], hills: ["bay"], "los-angeles-county": [], malibu: ["malibu"], "rolling-hills": ["bay", "rolling-hills"] });
+  });
+
   it("list their buyers when they stand for one place, or for few people", () => {
     const twoTowns = [place("pasadena", [-118.139, 34.16]), place("altadena", [-118.136, 34.193])];
     const pins = pinsOf(twoTowns, [["pasadena", "altadena"], ["pasadena"]]);

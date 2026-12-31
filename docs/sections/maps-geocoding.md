@@ -6,7 +6,8 @@ One map for the whole site. It shows how many buyers want which place, never a h
 
 - `components/map/map-view.ts`: the map without React. One camera, and the pins and the panel that follow it.
 - `lib/map-county.ts`, `county-drawing.tsx`: the county drawn by us, a few kilobytes in the page itself.
-- `mapbox.ts`: loads the street map from Mapbox once the page is idle and the map can be seen. `outline.ts`: the chosen place.
+- `mapbox.ts`: loads the street map from Mapbox. Its script comes once the page is idle, on phones also behind the list unless the
+  browser saves data; the map itself begins when it can be seen. `outline.ts`: the chosen place.
 - `demand-map.tsx`, `pin-panel.tsx`: what people see and press. On phones the panel is a sheet (`use-sheet.ts`).
 - `lib/map-goal.ts`: what a search shows before anybody moves the map. `lib/map-names.ts`: which numbers have their name beside them.
 - `server/search/pins.ts` decides which pins there are, `lib/map-pins.ts` which of them stand at a zoom.
@@ -33,10 +34,14 @@ One map for the whole site. It shows how many buyers want which place, never a h
   than four people makes the map go closer instead. Its size follows its number. Places closer than zoom 12.5 can part share one
   pin for good.
 - Beside a number stands what it is about, under it where there is room: "Pasadena", "Echo Park 90026" for a ZIP code, "Pasadena
-  +3" for several places. No name lies on another one or on a number, and the one with the most buyers comes first. The street map
-  leaves its own name out there.
+  +3" for several places. A number for six or more places, most of whose buyers do not want the first one, has the name of what
+  they lie in: "Westside LA". No name lies on another one or on a number, and the one with the most buyers comes first. The street
+  map leaves its own name out there.
 - A search with a home begins with the home and everybody who fits it, one with a place with the whole place. No number of
-  theirs lies under a button of the map then (`fitClear`).
+  theirs lies under a button of the map then (`fitClear`). When nobody fits, the map shows what lies around the
+  home, and for one without an exact position the places where buyers want its city or its ZIP code.
+- Where no number is in view but the list has buyers, because they want a larger place around this one, the map offers to zoom out
+  as far as it takes to see them (`furtherGoal`).
 - Pins are real buttons with a name and 44 pixels to press, above the map and not drawn into it.
 - The buyers of a pin never lie on the pin. Their panel stands above, below or beside it. Where there is no room for that, as on
   phones, the map moves a little and goes back when the panel closes. That is no move by hand. Escape, the Back key of a phone,

@@ -31,7 +31,7 @@ const forEverybody = (isBuilt) => ({
 });
 
 /** The permission is a secret inside the request and not the cookie, so it does not matter which site sends it. */
-const BY_SECRET = ["POST /api/maintenance/run", "POST /api/stripe/webhook", "POST /api/unsubscribe"];
+const BY_SECRET = ["POST /api/stripe/webhook", "POST /api/unsubscribe"];
 
 /** Finds every page and route by itself, so a new one cannot be forgotten. */
 export default async function walk({ assert, cast, isBuilt, request, step, supabase }) {

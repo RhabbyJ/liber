@@ -82,11 +82,11 @@ export function PossessionEditor({ about: { other, role }, errors, onTerms, term
   );
 }
 
-/** The city has taxes of its own. The map's answer is a proposal in words; nobody's answer is chosen for them. */
-export function CityEditor({ about: { inLosAngeles }, bare, errors, onTerms, terms }: EditProps) {
+/** The map's answer is chosen already. It can be wrong at the city's edge, so it says where it is from. */
+export function CityEditor({ about: { inLosAngeles }, bare, errors, hint, onTerms, terms }: EditProps) {
   return (
     <Field
-      error={errors?.value} group hideLabel={bare} hint={`${inLosAngeles === null ? "" : `Our map says ${inLosAngeles ? "yes" : "no"}. Is that right? `}The city has a transfer tax of its own, so the costs depend on it.`}
+      error={errors?.value} group hideLabel={bare} hint={`${inLosAngeles === null ? "" : `Our map says ${inLosAngeles ? "yes" : "no"}. `}${hint}`}
       label="Is the home inside the City of Los Angeles?" name="city"
     >
       <Segments onValue={(city) => onTerms({ ...terms, city: city as "NO" | "UNSURE" | "YES" })} options={[{ label: "Yes", value: "YES" }, { label: "No", value: "NO" }, { label: "Not sure", value: "UNSURE" }]} value={terms.city ?? ""} />
@@ -95,9 +95,9 @@ export function CityEditor({ about: { inLosAngeles }, bare, errors, onTerms, ter
 }
 
 /** California asks for deaths of the last three years. Only the seller can answer. */
-export function DeathEditor({ onTerms, terms }: EditProps) {
+export function DeathEditor({ hint, onTerms, terms }: EditProps) {
   return (
-    <Field group hint="The buyer sees that the answer is yours." label="Has anybody died on the property in the last three years?" name="death">
+    <Field group hint={hint} label="Has anybody died on the property in the last three years?" name="death">
       <Segments onValue={(answer) => onTerms({ ...terms, death: { answer: answer as "NO" | "YES", fromSeller: true } })} options={[{ label: "No", value: "NO" }, { label: "Yes", value: "YES" }]} value={terms.death?.answer ?? ""} />
     </Field>
   );

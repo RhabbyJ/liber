@@ -7,7 +7,9 @@ import { isSameAddress } from "../homes/place";
 import { lookUpRecords } from "../homes/records";
 import { isOwnerOnRecord } from "../homes/records-answer";
 import { checkedId } from "../identity/checked";
+import { notify } from "../notify/notify";
 import { isProof, readVerification } from "../payments/stripe";
+import { fittingBuyers } from "../search/matches";
 import { lockAddress, verifiedTwin, verifyHome, waitingTwin } from "./homes";
 
 const homeRow = {
@@ -33,6 +35,7 @@ export async function verifyByRecords(homeId: string): Promise<boolean> {
   const id = await checkedId(prisma, before.ownerUserId);
   if (!id || !await isOnId(id.sessionId, before)) return false;
   await fillOwner(before);
+  const fits = await fittingBuyers(homeId);
 
   return inTransaction(async (tx) => {
     // The account first, as everywhere else.
@@ -53,7 +56,7 @@ export async function verifyByRecords(homeId: string): Promise<boolean> {
     await lockAddress(tx, home.addressFingerprint);
     if (await verifiedTwin(tx, home) || await waitingTwin(tx, home)) return false;
 
-    const decision = await verifyHome(tx, home, { actorId: null, checklist: { nameOnId: id.name, owner: home.recordOwner } });
+    const decision = await verifyHome(tx, home, { actorId: null, checklist: { nameOnId: id.name, owner: home.recordOwner }, fits });
     await audit(tx, { action: "home.matched", actorId: null, details: { address: homeName(home), decision, version: home.identityVersion }, target: { id: homeId, type: "home" } });
     return true;
   });
@@ -79,10 +82,22 @@ export async function fillOwner({ addressLine1, addressLine2, city, id, identity
   if (record?.owner) await prisma.sellerProperty.updateMany({ data: { recordOwner: record.owner, recordOwnerVersion: identityVersion }, where: { id, identityVersion } });
 }
 
-/** As soon as somebody's ID is checked: every home they have already said is theirs. */
+/** As soon as somebody's ID is checked: every home they have already said is theirs. Where that does not settle it, they hear that a paper does. */
 export async function verifyHomesOf(userId: string) {
   const homes = await prisma.sellerProperty.findMany({
     select: homeRow, where: { archivedAt: null, authorityAttestedIdentityVersion: { not: null }, ownershipVerificationStatus: { in: ["NOT_SUBMITTED", "PENDING"] }, ownerUserId: userId },
   });
-  for (const home of homes.filter(isOpen)) await verifyByRecords(home.id);
+  for (const { id, identityVersion } of homes.filter(isOpen)) {
+    if (await verifyByRecords(id)) continue;
+    await inTransaction(async (tx) => {
+      const home = await tx.sellerProperty.findFirst({
+        select: { addressLine1: true, addressLine2: true, city: true, propertyType: true, zip: true },
+        where: {
+          archivedAt: null, authorityAttestedIdentityVersion: identityVersion, id, identityVersion, ownershipVerificationStatus: "NOT_SUBMITTED",
+          owner: { OR: [{ sellerAccess: null }, { sellerAccess: { status: { notIn: ["REJECTED", "SUSPENDED"] } } }], status: "ACTIVE" },
+        },
+      });
+      if (home) await notify(tx, "HOME_NEEDS_PAPER", userId, { home: homeName(home), propertyId: id, version: identityVersion });
+    });
+  }
 }

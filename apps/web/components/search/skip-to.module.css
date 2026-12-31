@@ -1,0 +1,6 @@
+/* Below this there is either the list or the map, and a button for the other. */
+@media (max-width: 1007px) {
+  .skip {
+    display: none;
+  }
+}

@@ -1,0 +1,43 @@
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  padding: 14px 16px 12px;
+  width: min(360px, 100%);
+}
+
+.card:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.card strong {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+.foot {
+  align-items: end;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.open {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  font-weight: 650;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: var(--shadow-card);
+  }
+}

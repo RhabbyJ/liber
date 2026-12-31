@@ -19,6 +19,7 @@
     --line: #dfdfe5;
     --line-soft: #ebebef;
     --line-control: #858591; /* input, checkbox and secondary button borders: 3.6:1 */
+    --edge: var(--line-control); /* around what is chosen or searched in; red where a field has a mistake */
 
     /* Surfaces: white cards and bars on a very light ground */
     --ground: #f6f6f8;
@@ -77,6 +78,7 @@
     --dur-fast: 0.12s;
     --dur: 0.2s;
     --dur-slow: 0.3s;
+    --dur-leave: 0.16s; /* what goes takes less time than what comes */
 
     /* Layers. Dialogs use the browser's top layer and need none. */
     --z-sticky: 10;
@@ -94,6 +96,7 @@
     --page: 1040px;
     --page-narrow: 848px;
     --gutter: 32px;
+    --inset: 24px; /* from the edge of a card that fills the page to what is on it */
     --bar-h: 64px;
     --tabbar-h: 0px;
 
@@ -112,6 +115,7 @@
   @media (max-width: 767px) {
     :root {
       --gutter: 16px;
+      --inset: 16px;
     }
   }
 }

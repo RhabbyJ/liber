@@ -144,7 +144,7 @@ export default async function walk({ assert, cast, db, fine, open, request, step
     const count = (what) => page.evaluate(`document.querySelectorAll(${JSON.stringify(what)}).length`);
     await page.click("css=main button[aria-label=More]", { twice: true });
     await page.see("Hide from my results");
-    await page.click("Block", { twice: true });
+    await page.click("Block Bennie", { twice: true });
     await page.see("Block Bennie?");
     await sleep(700);
     assert.equal(await count("dialog[open]"), 1, "The question is gone again.");
@@ -157,6 +157,85 @@ export default async function walk({ assert, cast, db, fine, open, request, step
     // One step back, not two.
     await page.evaluate("history.back(); null");
     await page.at(`/buyers/${newest.profileId}`);
+  });
+
+  await step("what closes fades as a picture that is in nobody's way", async () => {
+    const page = await open(seller, `/buyers/${newest.profileId}`);
+    const cancel = `(async () => {
+      [...document.querySelectorAll("dialog[open] button")].find(({ innerText }) => innerText === "Cancel").click();
+      const frame = () => new Promise(requestAnimationFrame);
+      await frame();
+      await frame();
+      const picture = document.querySelector(".leaving > .dialog");
+      const box = picture?.getBoundingClientRect();
+      return {
+        covers: picture?.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ?? "nothing there",
+        focus: document.activeElement.ariaLabel, open: document.querySelectorAll("dialog[open]").length,
+      };
+    })()`;
+    const ask = async () => {
+      await page.click("css=main button[aria-label=More]");
+      await page.click("Block Bennie");
+      await page.see("Block Bennie?");
+    };
+    await ask();
+    assert.deepEqual(await page.evaluate(cancel), { covers: false, focus: "More", open: 0 });
+    await sleep(600);
+    assert.equal(await page.evaluate("document.querySelectorAll('.leaving').length"), 0, "The picture is still there.");
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await ask();
+    assert.deepEqual(await page.evaluate(cancel), { covers: "nothing there", focus: "More", open: 0 });
+  });
+
+  await step("Back takes the panel of the bell away with its page", async () => {
+    const page = await open(seller, "/saved");
+    await page.click("Homes");
+    await page.at("/seller/properties");
+    await page.click("css=.shell-bar [aria-label^=Notifications]");
+    const panels = "[...document.querySelectorAll('.shell-panel')].filter((panel) => panel.checkVisibility()).length";
+    await sleep(300);
+    assert.equal(await page.evaluate(panels), 1, "The panel has not opened.");
+    await page.evaluate("history.back()");
+    await page.at("/saved");
+    await sleep(300);
+    assert.equal(await page.evaluate(panels), 0, "The panel lies over another page.");
+  });
+
+  await step("the keyboard skips from the map to the list and back", async () => {
+    const page = await open(seller, "/");
+    const jump = async (words) => {
+      await page.press("Tab");
+      assert.equal(await page.evaluate("document.activeElement.innerText"), words);
+      await page.press("Enter");
+      await sleep(100);
+    };
+    await jump("Skip to content");
+    await jump("Skip to map");
+    await jump("Back to list");
+    assert.match(await page.evaluate("document.activeElement.innerText"), /^Home buyers in/);
+  });
+
+  await step("on a phone what a page asks for stands where the tabs were, and a finger pulls a sheet down", async () => {
+    const phone = await open(seller, `/buyers/${newest.profileId}`, { width: 375 });
+    await phone.see("Invite Bennie");
+    const isShown = (what) => phone.evaluate(`document.querySelector(${JSON.stringify(what)}).checkVisibility()`);
+    assert.equal(await isShown(".action-bar"), true);
+    assert.equal(await isShown(".shell-nav"), false, "Two bars stand on top of each other at the bottom.");
+    await phone.evaluate("scrollTo(0, 400)");
+    await phone.settle();
+    assert.deepEqual(await phone.evaluate("['.shell-bar', '.detail-bar'].map((bar) => Math.max(0, Math.round(document.querySelector(bar).getBoundingClientRect().bottom)) > 0)"), [false, true], "Two bars stay at the top.");
+
+    await phone.go("/", { status: 200 });
+    assert.equal(await isShown(".shell-nav"), true);
+    await phone.click("Price");
+    await phone.settle(0.3);
+    const { x, y } = await phone.evaluate("(({ left, top }) => ({ x: left + 120, y: top + 24 }))(document.querySelector('dialog[open]').getBoundingClientRect())");
+    const touch = (type, ...touchPoints) => phone.send("Input.dispatchTouchEvent", { touchPoints, type });
+    await touch("touchStart", { x, y });
+    for (let moved = 40; moved <= 280; moved += 40) await touch("touchMove", { x, y: y + moved });
+    await touch("touchEnd");
+    await sleep(300);
+    assert.deepEqual(await phone.evaluate("[document.querySelectorAll('dialog[open]').length, document.activeElement.innerText]"), [0, "Price"]);
   });
 
   await step("what somebody types or presses before the scripts are there counts", async () => {

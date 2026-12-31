@@ -28,7 +28,6 @@ describe("sitemap", () => {
   it("never guesses our address", () => {
     live();
     vi.stubEnv("SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public-fallback.example");
     expect(sitemap()).toEqual([]);
   });
 });

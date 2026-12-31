@@ -12,6 +12,7 @@ import styles from "../../components/account/account.module.css";
 import { AuthFrame } from "../../components/auth/auth-frame";
 import { AuthPage } from "../../components/auth/auth-page";
 import { AtAnchor } from "../../components/guest/at-anchor";
+import { checkText } from "../../components/identity/words";
 import { LiveRefresh } from "../../components/invites/live-refresh";
 import { NotificationPreferences } from "../../components/notifications/preferences";
 import { UnblockButton } from "../../components/people/unblock-button";
@@ -22,12 +23,14 @@ import { Page } from "../../components/ui/page";
 import { Words } from "../../components/ui/words";
 import { date } from "../../lib/format";
 import { newAddressOf } from "../../server/account/addresses";
+import { whatCloses } from "../../server/account/closing";
 import { mailPauseLeft } from "../../server/account/limits";
 import { isNameChecked, isOpenElsewhere } from "../../server/account/me";
 import { logOutOthers } from "../../server/account/settings";
 import { hasRole } from "../../server/authz";
 import { supportEmail, writeToUs } from "../../server/account/support";
 import { blockedPeople } from "../../server/blocks/blocks";
+import { lastCheckStatus } from "../../server/identity/check";
 import { checkedId } from "../../server/identity/checked";
 import { checkPrice } from "../../server/identity/price";
 import { emailPreferences } from "../../server/notify/preferences";
@@ -41,28 +44,29 @@ export default async function AccountPage() {
   const user = await requireUser("/account");
   if (!user.roles.length) return <AuthFrame><AuthPage title="One more thing"><RoleForm name={user.name ?? ""} /></AuthPage></AuthFrame>;
 
-  const [blocked, change, isElsewhere, isFixed, preferences, idChecked, plan] = await Promise.all([
-    blockedPeople(user.id), newAddressOf(user.id), isOpenElsewhere(user.id), isNameChecked(user.id), emailPreferences(user.id), checkedId(prisma, user.id),
-    checkPrice() && hasRole(user, "SELLER") ? planOf(prisma, user.id) : null,
+  const [blocked, change, isElsewhere, isFixed, preferences, idChecked, idStatus, plan, ends] = await Promise.all([
+    blockedPeople(user.id), newAddressOf(user.id), isOpenElsewhere(user.id), isNameChecked(user.id), emailPreferences(user.id), checkedId(prisma, user.id), checkPrice() ? lastCheckStatus(user.id) : undefined,
+    checkPrice() && hasRole(user, "SELLER") ? planOf(prisma, user.id) : null, whatCloses(user),
   ]);
   const seen = publicPerson(user);
   const support = supportEmail();
+  const idCheck = checkText(idStatus, idChecked && date(idChecked.at));
   return (
     <Page title="Account">
       <LiveRefresh asOf={new Date().toISOString()} />
       <div className="stack loose">
-        <SellerAccessNote user={user} />
+        <SellerAccessNote quiet user={user} />
 
         <SettingGroup id="you" title="About you">
           <ul className="rows">
             <Setting action={isFixed ? null : <ChangeName name={user.name ?? ""} />} label="Name">
               <span className={styles.value}>{user.name}</span>
-              <span className="meta">Others see {seen.name} <span className="fine">{seen.code}</span></span>
+              <span className="meta">Others see {seen.name}</span>
               {isFixed ? <span className="meta">It&apos;s on your ID or on papers you sent us.<Words text={writeToUs() ? `${writeToUs().replace(/\.$/, "")} if it has changed.` : ""} /></span> : null}
             </Setting>
             {checkPrice() ? (
-              <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">{idChecked ? "Open" : "Verify"}<span className="visually-hidden"> your ID</span></Link>} label="ID check">
-                <span className={idChecked ? styles.value : "soft"}>{idChecked ? `Verified on ${date(idChecked.at)}` : "Not verified yet"}</span>
+              <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">{idCheck.action}<span className="visually-hidden"> your ID check</span></Link>} label="ID check">
+                <span className={idChecked ? styles.value : "soft"}>{idCheck.text}</span>
               </Setting>
             ) : null}
             {plan ? (
@@ -120,7 +124,7 @@ export default async function AccountPage() {
                 <span className={`soft ${styles.value}`}>{support}</span>
               </Setting>
             ) : null}
-            <Setting action={<CloseAccount />} label="Close account"><span className="soft">Nobody finds or sees you here anymore.</span></Setting>
+            <Setting action={<CloseAccount ends={ends} support={support} />} label="Close account"><span className="soft">Nobody can find you here anymore.</span></Setting>
           </ul>
         </SettingGroup>
       </div>

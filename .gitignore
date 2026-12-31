@@ -8,11 +8,8 @@ coverage/
 .env.*.local
 .certs/
 *.tsbuildinfo
-prisma/dev.db
 packages/db/src/generated/
 packages/db/prisma/current-baseline/
-apps/web/.data/
-.artifacts/
 
 .vercel
 *.log

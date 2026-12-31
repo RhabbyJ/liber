@@ -4,6 +4,7 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type 
 import { areaContext, COUNTY, liesIn, loadAreas, partInText, wishName, type Area, type AreaList } from "../../lib/areas";
 import { ownHits, plainText, type AreaHit } from "../../lib/area-search";
 import { highlightSegments } from "../../lib/highlight";
+import { touch } from "../../lib/touch";
 import { Icon, type IconName } from "../icon";
 import { useFloat } from "../ui/float";
 import { toast } from "../ui/toast";
@@ -141,6 +142,13 @@ export function AreaCombobox({ chosen, className = "", label, onClear, onHere, o
     setOpen(false);
   }
 
+  /** Found: the keyboard of a phone makes way for what the page shows now. Where somebody collects places they go on typing. */
+  function done(next: string) {
+    closeWith(next);
+    // A moment later, when leaving the box knows of the new place.
+    if (!collects && touch()) requestAnimationFrame(() => inputRef.current?.blur());
+  }
+
   /** What was typed and not chosen goes. An emptied box means no place, where that is possible. */
   function putBack() {
     const clears = Boolean(value && onClear && !text.trim());
@@ -163,13 +171,13 @@ export function AreaCombobox({ chosen, className = "", label, onClear, onHere, o
     if (refusal) return say(refusal, true);
     remember(area.slug);
     setLocating(false);
-    closeWith(collects ? "" : area.name);
+    done(collects ? "" : area.name);
     if (part) toast(partInText(part, area));
     return true;
   }
 
   function pickOwn(entry: OwnEntry) {
-    closeWith(chosenName);
+    done(chosenName);
     entry.onPick();
     return true;
   }
@@ -196,7 +204,7 @@ export function AreaCombobox({ chosen, className = "", label, onClear, onHere, o
     if (holds.current !== typed) return;
     setActive(-1);
     if (problem) say(problem);
-    else closeWith(chosenName);
+    else done(chosenName);
   }
 
   /** Takes what is typed when it is clear what is meant, and otherwise says what is missing. True: the box is done. */
@@ -224,7 +232,7 @@ export function AreaCombobox({ chosen, className = "", label, onClear, onHere, o
         const problem = await onText(typed, still);
         if (!still()) return true;
         if (problem) return say(problem, fetchBack);
-        closeWith(chosenName);
+        done(chosenName);
         return true;
       } catch {
         return still() && say("Could not look that up. Check your connection and try again.", fetchBack);

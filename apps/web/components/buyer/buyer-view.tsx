@@ -22,7 +22,7 @@ export function BuyerView({ away = false, buyer, children, className, edit = {},
   /** They paused. Somebody who is still talking with them reads that instead of when they were last here. */
   away?: boolean;
   buyer: BuyerFacts;
-  /** More sections between the top and the wishes, for the buyer's page. */
+  /** What comes right after the top, for the buyer's page. */
   children?: ReactNode;
   className?: string;
   /** For the buyer's own profile: what stands at the right of a part, an Edit button for example. */
@@ -31,7 +31,7 @@ export function BuyerView({ away = false, buyer, children, className, edit = {},
   end?: ReactNode;
   /** The level of the budget line among the page's headings. 1 only on the buyer's page. */
   level?: 1 | 2;
-  /** In the place of everything they look for: the buyer's page compares with a home and shows only the rest. */
+  /** In the place of everything they look for: the buyer's page compares with a home and adds the rest. */
   looksFor?: ReactNode;
   /** What somebody has done with them or missed: more lines under the name. */
   mine?: ReactNode;
@@ -49,21 +49,20 @@ export function BuyerView({ away = false, buyer, children, className, edit = {},
           <div className={styles.person}>
             <Avatar person={person} size={64} />
             <div className={styles.who}>
-              {/* The code tells one Maya R. from another. Nobody mixes up themselves. */}
-              <div><strong>{person.name}</strong>{edit.about ? null : <span className="fine">{person.code}</span>}</div>
+              <strong>{person.name}</strong>
               <span className="meta">{away ? "Not looking right now" : activeText(buyer.activeAt)}</span>
               {mine}
             </div>
             {badges.length ? <div className={styles.badges}><Badges badges={badges} dates financing={buyer.financing} /></div> : null}
           </div>
-          <div className={styles.wants}>
+          <div className={styles.wants} data-edit={edit.money ? "" : undefined}>
             <div>
-              <div className={styles.beside}>
+              <div className={styles.line}>
                 <Title className={styles.budget} id={titleOf(buyer.id)}><span className="visually-hidden">{person.name}, </span>{moneyRange(wishes.budgetMin, wishes.budgetMax, money) || "Budget not set"}</Title>
                 {edit.money}
               </div>
               <p className={styles.want}><Icon name="home" size={18} />{homeTypesText(wishes.homeTypes)}</p>
-              <div className={styles.beside}>
+              <div className={styles.line}>
                 <p className={styles.want}><Icon name="map-pin" size={18} />{wishes.areas.length ? listOf(wishes.areas.map((area) => area.name), "or") : "Places not set"}</p>
                 {edit.areas}
               </div>
@@ -75,8 +74,7 @@ export function BuyerView({ away = false, buyer, children, className, edit = {},
 
       {children}
 
-      {looksFor ?? <LooksFor buyer={buyer} edit={edit} level={level} />}
-
+      {/* How they pay, how soon and what they write is what sets them apart from the next one who also fits. */}
       <Part edit={edit.money} level={level} title={facts.timeline ? "Money and timing" : "Money"}>
         {paying.length ? <div className={styles.paying}><FactList facts={paying} /></div> : null}
         <ul className={styles.checks}>
@@ -93,6 +91,8 @@ export function BuyerView({ away = false, buyer, children, className, edit = {},
           {bio ? <p className={styles.words}>{bio}</p> : <p className="soft">{name} hasn&apos;t written anything yet.</p>}
         </Part>
       ) : null}
+
+      {looksFor ?? <LooksFor buyer={buyer} edit={edit} level={level} />}
 
       {end}
     </div>

@@ -3,8 +3,8 @@ import { told } from "../admin/fixtures.test-helper";
 import { date, plainSpaces } from "../../lib/format";
 import type { Tx } from "../core/db";
 import { clearOld } from "../jobs/clear";
-import { buyer, undone } from "../test/database";
-import { askAbsent, pauseAbsent, remindUnfinished } from "./jobs";
+import { buyer, home, invite, seller, undone } from "../test/database";
+import { askAbsent, cheerQuiet, pauseAbsent, remindUnfinished, tellOffline } from "./jobs";
 
 const DAY = 86_400_000;
 const soon = () => Date.now() + 10_000;
@@ -160,9 +160,63 @@ describe("a profile that was begun and not published", () => {
     expect(await told(tx, ready.userId)).toHaveLength(1);
   }));
 
+  it("still misses the ID check where that is asked for", () => undone(async (tx) => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "placeholder");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "placeholder");
+    try {
+      const { userId } = await begun(tx, 1.1);
+      await remindUnfinished(soon());
+      expect(await told(tx, userId)).toMatchObject([{ body: "Still missing: your ID check." }]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }));
+
   it("is not brought up when it was online before, or was left long ago", () => undone(async (tx) => {
     const [before, old] = [await begun(tx, 2, { publishedAt: daysAgo(2) }), await begun(tx, 9)];
     await remindUnfinished(soon());
     expect([await titles(tx, before.userId), await titles(tx, old.userId)]).toEqual([[], []]);
   }));
+});
+
+describe("a published buyer whom nobody invites", () => {
+  it("hears once, after two weeks, how many sellers have looked and what helps", () => undone(async (tx) => {
+    const [maya, lately] = [await buyer(tx, "Maya Rivera", { publishedAt: daysAgo(14.1) }), await buyer(tx, "Omar Ruiz", { publishedAt: daysAgo(13.9) })];
+    for (let again = 0; again < 2; again += 1) await cheerQuiet(soon());
+    expect(await told(tx, maya.userId)).toMatchObject([{ body: "Another place shows it to more of them.", title: "No seller has opened your profile yet" }]);
+    expect(await titles(tx, lately.userId)).toEqual([]);
+    expect(await wordsOf(tx, maya.userId)).toEqual([]);
+
+    const looked = await buyer(tx, "Lena Park", { publishedAt: daysAgo(20) });
+    for (let number = 0; number < 2; number += 1) await tx.sellerBuyerMark.create({ data: { buyerProfileId: looked.profileId, lastViewedAt: daysAgo(3), sellerId: await seller(tx) } });
+    await cheerQuiet(soon());
+    expect(await titles(tx, looked.userId)).toEqual(["2 sellers have opened your profile so far"]);
+  }), 30_000);
+
+  it("is left alone with an invite of the last two weeks or one that goes on, or when nobody finds the profile", () => undone(async (tx) => {
+    const sellerId = await seller(tx);
+    const quiet = (more: Parameters<typeof buyer>[2] = {}) => buyer(tx, "Maya Rivera", { publishedAt: daysAgo(20), ...more });
+    const [invited, paused, hidden] = [await quiet(), await quiet({ pausedAt: daysAgo(1), status: "PAUSED" }), await quiet({ hiddenAt: daysAgo(1), hiddenReason: "x" })];
+    await invite(tx, { profileId: invited.profileId, propertyId: await home(tx, sellerId), sellerId });
+    const before = await titles(tx, invited.userId);
+    await cheerQuiet(soon());
+    expect([await titles(tx, invited.userId), await titles(tx, paused.userId), await titles(tx, hidden.userId)]).toEqual([before, [], []]);
+  }), 30_000);
+});
+
+describe("a buyer whose last place is closed", () => {
+  it("hears at once that sellers no longer find them, by mail too, and again only when it happens again", () => undone(async (tx) => {
+    const area = await tx.serviceArea.findFirstOrThrow({ where: { slug: "pasadena" } });
+    const [maya, other] = [await buyer(tx), await buyer(tx, "Omar Ruiz")];
+    const elsewhere = await tx.serviceArea.findFirstOrThrow({ where: { active: true, slug: "burbank" } });
+    await tx.buyerDesiredServiceArea.create({ data: { buyerProfileId: other.profileId, position: 1, serviceAreaId: elsewhere.id } });
+    await tellOffline(soon());
+    expect(await titles(tx, maya.userId)).toEqual([]);
+    await tx.serviceArea.update({ data: { active: false }, where: { id: area.id } });
+    expect((await profileOf(tx, maya.profileId)).status).toBe("DRAFT");
+    for (let again = 0; again < 2; again += 1) await tellOffline(soon());
+    expect(await told(tx, maya.userId)).toMatchObject([{ body: `LiberDoor no longer covers ${area.label}. Choose another place and publish again.`, title: "Sellers can't find you right now" }]);
+    expect(await wordsOf(tx, maya.userId)).toHaveLength(1);
+    expect(await titles(tx, other.userId)).toEqual([]);
+  }), 30_000);
 });

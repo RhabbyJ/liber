@@ -15,7 +15,7 @@ export type Waiting = {
 };
 
 /** These come first, however long the others have waited: somebody may be in danger or about to lose money. */
-const URGENT_REPORTS = ["DISCRIMINATORY_CONTENT", "FRAUD_OR_SCAM", "HARASSMENT_OR_THREAT", "OFF_PLATFORM_PAYMENT_REQUEST"];
+export const URGENT_REPORTS = ["DISCRIMINATORY_CONTENT", "FRAUD_OR_SCAM", "HARASSMENT_OR_THREAT", "OFF_PLATFORM_PAYMENT_REQUEST"];
 
 /**
  * Whether the seller behind `access` waits for an admin. Only whoever was decided about before does, or has a verified home

@@ -25,6 +25,8 @@ export type Live = {
   recent: NotificationItem[];
   unreadConversations: number;
   unreadNotifications: number;
+  /** For sellers: chats in which a buyer waits for a tour time, an answer or a letter back. */
+  waitingBuyers: number;
   /** For buyers: invites that run out unless they answer. */
   waitingInvites: number;
 };
@@ -36,7 +38,7 @@ export type Live = {
  */
 export type LiveHint = { conversationId?: string; kind: string; /** The line of the chat it is about, when there is one. */ seq?: number };
 
-const EMPTY: Live = { adminWork: 0, at: 0, newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingInvites: 0 };
+const EMPTY: Live = { adminWork: 0, at: 0, newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingBuyers: 0, waitingInvites: 0 };
 let live = EMPTY;
 let connected = false;
 let refresh: (() => void) | null = null;
@@ -89,11 +91,11 @@ export function setLiveConnected(value: boolean) {
 /** A response is only used when every part has the shape the shell renders. */
 export function parseLive(value: unknown): Live | null {
   if (!value || typeof value !== "object") return null;
-  const { adminWork, at, newestChat, recent, unreadConversations, unreadNotifications, waitingInvites } = value as Partial<Live>;
-  if (!isCount(at) || !isCount(adminWork) || !isCount(unreadConversations) || !isCount(unreadNotifications) || !isCount(waitingInvites)) return null;
+  const { adminWork, at, newestChat, recent, unreadConversations, unreadNotifications, waitingBuyers, waitingInvites } = value as Partial<Live>;
+  if (!isCount(at) || !isCount(adminWork) || !isCount(unreadConversations) || !isCount(unreadNotifications) || !isCount(waitingBuyers) || !isCount(waitingInvites)) return null;
   if (newestChat !== null && !(typeof newestChat?.id === "string" && typeof newestChat.name === "string")) return null;
   if (!Array.isArray(recent) || !recent.every(isNotificationItem)) return null;
-  return { adminWork, at, newestChat, recent, unreadConversations, unreadNotifications, waitingInvites };
+  return { adminWork, at, newestChat, recent, unreadConversations, unreadNotifications, waitingBuyers, waitingInvites };
 }
 
 function isCount(value: unknown): value is number {
@@ -104,12 +106,12 @@ function isNotificationItem(value: unknown): value is NotificationItem {
   if (!value || typeof value !== "object") return false;
   const item = value as Partial<NotificationItem>;
   return [item.id, item.title, item.body, item.type, item.actionLabel, item.createdAt].every((text) => typeof text === "string")
-    && typeof item.read === "boolean" && Number.isFinite(Date.parse(item.createdAt!)) && safeInternalPath(item.href, "") !== "";
+    && typeof item.read === "boolean" && Number.isFinite(Date.parse(item.createdAt!)) && safeInternalPath(item.href) !== "";
 }
 
 /** Whether the later counts tell of something that a page could show. */
 export function hasNews(before: Live, after: Live) {
-  const counts = ["adminWork", "unreadConversations", "waitingInvites"] as const;
+  const counts = ["adminWork", "unreadConversations", "waitingBuyers", "waitingInvites"] as const;
   return arrivals(before, after).length > 0 || counts.some((count) => after[count] > before[count]);
 }
 

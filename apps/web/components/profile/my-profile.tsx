@@ -10,7 +10,7 @@ import { AskBeforeLeaving, LiveWhenSaved } from "../homes/unsaved";
 import { Icon } from "../icon";
 import { Alert } from "../ui/feedback";
 import { Page } from "../ui/page";
-import { GET_VERIFIED, type verificationNews } from "../verification/words";
+import { asksForPaper, type verificationNews } from "../verification/words";
 import { EditPart } from "./edit-part";
 import { FindableSwitch, Happening, PublishAgain } from "./findable";
 import styles from "./my-profile.module.css";
@@ -66,12 +66,12 @@ export function MyProfile({ news, places, profile, verified }: { news: { invites
   );
 }
 
-/** Nobody has looked yet, and the one thing most likely to change that. Without a badge that is the link right below. */
+/** Nobody has looked yet, and the one thing most likely to change that. While a document is missing that is the link right below. */
 function Quiet({ answers, places, verified }: { answers: BuyerAnswers; places: ChosenArea[]; verified: Verified }) {
   const hasRoom = answers.areas.length < MAX_AREAS && !answers.areas.some(({ slug }) => slug === COUNTY);
   return (
     <div className={styles.block}>
-      <p>No seller has opened your profile yet. {hasRoom ? "Another place shows it to more of them." : verified.title === GET_VERIFIED ? null : "A higher price or fewer limits fit more homes."}</p>
+      <p>No seller has opened your profile yet. {hasRoom ? "Another place shows it to more of them." : asksForPaper(verified) ? null : "A higher price or fewer limits fit more homes."}</p>
       {hasRoom ? <EditPart answers={answers} className="button secondary sm" label="Add a place" part="areas" places={places} /> : null}
     </div>
   );
@@ -117,7 +117,7 @@ export function JustPublished({ profile: { facts }, verified }: { profile: OwnPr
           <h2>{verified.title}</h2>
           <p className="soft">{verified.text}</p>
           <div className="cluster">
-            <Link className="button" href={verified.href}>{verified.title === GET_VERIFIED ? "Add a document" : "See verification"}</Link>
+            <Link className="button" href={verified.href}>{asksForPaper(verified) ? "Add a document" : "See verification"}</Link>
             <Link className="button secondary" href="/buyer/profile">See my profile</Link>
           </div>
         </div>

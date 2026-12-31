@@ -35,7 +35,7 @@ export default function TermsPage() {
         ...(price ? [{
           title: "Payments", text: (
             <>
-              <p>The ID check costs {price} and is paid once for each check. Plans for sellers cost what the <Link className="link" href="/pricing">pricing page</Link> says and are charged every month until you cancel. You can cancel there at any time, and the plan then ends with the month you paid for. We tell you before a price changes for you.</p>
+              <p>The ID check costs {price}, once. Others see that you passed it for a year. After that you can renew it if you like, for what it costs then. Plans for sellers cost what the <Link className="link" href="/pricing">pricing page</Link> says and are charged every month until you cancel. You can cancel there at any time, and the plan then ends with the month you paid for. We tell you before a price changes for you.</p>
               <p>Stripe takes the payment. If something you paid for didn&apos;t work because of us, we refund it.<Words text={write} /></p>
             </>
           ),

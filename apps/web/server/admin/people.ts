@@ -2,6 +2,7 @@ import { prisma, Prisma } from "@liber/db";
 import { PEOPLE_PER_PAGE, type PeopleQuery } from "../../lib/admin-people";
 import { listOf } from "../../lib/format";
 import { CLOSED } from "../account/door";
+import { isLive } from "../payments/stripe";
 import { testingMode } from "../testing-mode";
 import { accountPerson, type AccountPerson } from "./names";
 import { meantBy } from "./search";
@@ -31,18 +32,25 @@ export function rolesText(roles: string[]) {
   return names.length ? listOf(names) : "No role yet";
 }
 
-const STATES: Record<string, Prisma.Sql> = {
+/** Whoever is out does not stand on the way anywhere. */
+const here = (role: "BUYER" | "SELLER") => Prisma.sql`account.status = 'ACTIVE' AND ${role} = ANY (account.roles::text[])`;
+const states = (): Record<string, Prisma.Sql> => ({
   closed: Prisma.sql`account.status = 'SUSPENDED' AND account."suspendedReason" = ${CLOSED}`,
+  draft: Prisma.sql`${here("BUYER")} AND coalesce(profile.status = 'DRAFT', true)`,
   held: Prisma.sql`access.status = 'SUSPENDED'`, hidden: Prisma.sql`profile."hiddenAt" IS NOT NULL`,
+  id: Prisma.sql`account.status = 'ACTIVE' AND EXISTS (
+    SELECT 1 FROM public."IdentityCheck" begun WHERE begun."userId" = account.id AND begun."isLive" = ${isLive()} AND begun.status NOT IN ('REFUNDED', 'VERIFIED'))`,
+  "no-home": Prisma.sql`${here("SELLER")} AND NOT EXISTS (SELECT 1 FROM public."SellerProperty" home WHERE home."ownerUserId" = account.id AND home."ownershipVerificationStatus" = 'APPROVED')`,
+  plan: Prisma.sql`EXISTS (SELECT 1 FROM public."SellerSubscription" plan WHERE plan."userId" = account.id AND plan."isLive" = ${isLive()} AND plan.status <> 'ENDED')`,
   suspended: Prisma.sql`account.status = 'SUSPENDED' AND account."suspendedReason" IS DISTINCT FROM ${CLOSED}`, waiting: Prisma.sql`${asksForAccess} AND 'SELLER' = ANY (account.roles)`,
-};
+});
 
 /** Newest first. */
 export async function people({ page, q, role, state }: PeopleQuery): Promise<{ rows: PersonRow[]; total: number }> {
   const found = Prisma.join([
     meantBy(q),
     role ? Prisma.sql`${role.toUpperCase()} = ANY (account.roles::text[])` : Prisma.sql`true`,
-    STATES[state] ?? Prisma.sql`true`,
+    states()[state] ?? Prisma.sql`true`,
   ], " AND ");
   const from = Prisma.sql`FROM public."User" account LEFT JOIN public."SellerAccess" access ON access."userId" = account.id
     LEFT JOIN public."BuyerProfile" profile ON profile."userId" = account.id WHERE ${found}`;

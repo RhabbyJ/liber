@@ -63,6 +63,34 @@
   overflow-wrap: anywhere;
 }
 
-.summary {
-  margin-bottom: 32px;
+.left {
+  margin-bottom: 24px;
+}
+
+.details {
+  display: block;
+}
+
+.details[open] summary {
+  margin-bottom: 12px;
+}
+
+.details summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  gap: 8px;
+  list-style: none;
+  min-height: 44px;
+  width: fit-content;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.details[open] summary svg {
+  rotate: 180deg;
 }

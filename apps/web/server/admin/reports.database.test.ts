@@ -1,13 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Tx } from "../core/db";
 import { acceptDeal, endDeals, findDeals, lockMyDeal } from "../deals/deals";
-import { buyer, refusal, seller, undone, waitingDeal } from "../test/database";
+import { buyer, person, refusal, seller, undone, waitingDeal } from "../test/database";
 import { hideProfile, showProfile, suspendPerson } from "./accounts";
 import { admin, logged, nobodyElse, openReport, reportedMessage, reportedPage, told } from "./fixtures.test-helper";
+import { factsAbout } from "./known";
 import { personPage } from "./person";
 import { reportCase } from "./report-case";
-import { actOnReport, dismissReport, reportState, showMessage } from "./reports";
+import { actOnReport, dismissReport, reportState, showMessage, tellOfReport } from "./reports";
 import { waitingCases } from "./waiting";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const state = async (tx: Tx, id: string) => reportState(await tx.messageReport.findUniqueOrThrow({
   select: { buyerProfile: { select: { hiddenAt: true, lastRefreshedAt: true } }, message: { select: { moderationStatus: true } }, reviewedAt: true, status: true }, where: { id },
@@ -25,7 +28,8 @@ describe("a report", () => {
     const { avery, buyerId, reportId, sellerId } = await reported(tx);
     expect(await dismissReport(avery, { reason: "MISUNDERSTANDING", reportId, seen: await state(tx, reportId) })).toEqual({ name: "Nora Ellison", shown: null });
     expect(await row(tx, reportId)).toMatchObject({ resolution: "The two of them misunderstood each other.", reviewedByUserId: avery, status: "DISMISSED" });
-    expect((await told(tx, buyerId)).at(-1)).toMatchObject({ body: "Thank you for telling us.", title: "Your report was reviewed", type: "REPORT_RESOLVED" });
+    // They wrote about money, so they are reminded what to look out for, whatever was decided.
+    expect((await told(tx, buyerId)).at(-1)).toMatchObject({ body: expect.stringContaining("Never send money"), title: "Your report was reviewed", type: "REPORT_RESOLVED" });
     expect((await told(tx, sellerId)).map(({ type }) => type)).not.toContain("REPORT_RESOLVED");
     expect(await logged(tx, reportId)).toMatchObject([{ action: "report.dismissed" }]);
   }));
@@ -165,6 +169,43 @@ describe("a report", () => {
     const decision = { reason: "MESSAGES", reportId, seen: await state(tx, reportId), steps: ["HIDE" as const] };
     expect(await refusal(tx, () => actOnReport(sellerId, decision))).toMatchObject({ message: "This report is about you. Another admin decides it." });
     expect(await actOnReport(buyerId, decision)).toMatchObject({ what: "hid the message" });
+  }));
+});
+
+describe("what LiberDoor knows about a reported person", () => {
+  it("is what it has checked, and how they used it", () => undone(async (tx) => {
+    const { avery, profileId, reportId, sellerId } = await reported(tx);
+    expect((await reportCase(reportId, avery))!.facts).toEqual(["1 verified home", "1 invite sent, 1 answered"]);
+    const page = await reportedPage(tx, { profileId, sellerId });
+    await tx.buyerBadge.createMany({
+      data: [
+        { badgeType: "PRE_APPROVED", buyerProfileId: profileId, expiresAt: new Date("2099-03-15T20:00:00Z") },
+        { badgeType: "VERIFIED_FUNDS", buyerProfileId: profileId, isTest: true },
+        { badgeType: "VERIFIED_IDENTITY", buyerProfileId: profileId, endedAt: new Date(), status: "REVOKED" },
+      ],
+    });
+    expect((await reportCase(page, avery))!.facts).toEqual(["Pre-approved until Mar\u00a015,\u00a02099", "1 invite received, 1 answered"]);
+    for (const name of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) vi.stubEnv(name, "placeholder");
+    expect((await reportCase(page, avery))!.facts[0]).toBe("ID check: not begun");
+    expect(await factsAbout(await person(tx, ["SELLER"]), "Seller")).toEqual(["ID check: not begun", "No verified home", "0 invites sent"]);
+  }));
+});
+
+describe("an urgent report", () => {
+  it("is told at once to every admin who can decide it, and the rest waits for the morning", () => undone(async (tx) => {
+    await nobodyElse(tx);
+    const deal = await reported(tx);
+    const alex = await admin(tx);
+    for (const id of [deal.buyerId, deal.sellerId]) await tx.user.update({ data: { roles: { push: "ADMIN" } }, where: { id } });
+    await tellOfReport(tx, deal.reportId);
+    const urgent = async () => (await tx.notification.findMany({ select: { body: true, href: true, userId: true }, where: { type: "ADMIN_REPORT" } })).filter(({ href }) => href.endsWith(deal.reportId));
+    const news = await urgent();
+    expect(news.map(({ userId }) => userId).sort()).toEqual([alex, deal.avery].sort());
+    expect(news[0]).toMatchObject({ body: "Fraud or a scam", href: `/admin/reports/${deal.reportId}` });
+    expect(await tx.emailOutbox.count({ where: { kind: "ADMIN_REPORT", userId: { in: [alex, deal.avery] } } })).toBe(2);
+    const spam = await reportedPage(tx, deal);
+    await tellOfReport(tx, spam);
+    expect(await tx.notification.count({ where: { eventKey: `ADMIN_REPORT:${spam}` } })).toBe(0);
   }));
 });
 

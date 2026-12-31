@@ -17,6 +17,11 @@ const MAP = raw(String(FILTERED.map));
 /** A pin counts everybody who wants its area, wherever somebody is looking. */
 const ANYWHERE = raw(String(FILTERED.map | FILTERED.area));
 const BUDGET = raw(String(MISSED.budget));
+/** Everything a buyer wants of a home: whoever misses nothing else passes all filters about the buyer. */
+const WISHES = raw(String(Object.values(MISSED).reduce((sum, bit) => sum + bit)));
+
+/** Of the buyers who want a place where nobody fits, so many are shown with what they miss, the close matches among them. */
+const OTHERS = 12;
 
 /** So long a buyer is called new. */
 export const NEW_FOR_MS = 7 * 86_400_000;
@@ -42,8 +47,9 @@ export function pieceOf(map: MapBox | null, areas: KnownArea[]): Piece | null {
 }
 
 export type DemandInput = {
-  /** The chosen area's id. */
+  /** The chosen area's id, and those of the larger places around it: who names only one of these comes after who names the place itself. */
   areaId?: string | null;
+  around?: string[];
   /** Only buyers who want exactly one of these areas, by slug: the panel of a pin. */
   at?: string[];
   home: HomeInSearch;
@@ -66,7 +72,7 @@ export type DemandInput = {
   withPins: boolean;
 };
 
-type DemandRow = {
+export type DemandRow = {
   /** Fits, whatever piece of the map is shown. */
   all: number;
   /** The budget in the middle of those who fit. */
@@ -74,6 +80,8 @@ type DemandRow = {
   /** How many more would fit without one wish or filter, by its bit. */
   alone: Record<string, number> | null;
   close: number;
+  /** How many of those who fit this seller has invited to the home. */
+  invited: number;
   /** [first price stop, last price stop, buyers] */
   curve: [number, number, number][] | null;
   /** How many of those who fit are new, see `since`. */
@@ -82,6 +90,10 @@ type DemandRow = {
   here: string[] | null;
   /** The buyers on this page: first those who fit, then the close matches. */
   ids: string[];
+  /** When nobody fits: who else wants the place, the least far off first. */
+  others: string[] | null;
+  /** When nobody fits: what those can pay who miss nothing but the price. */
+  prices: { cheap: number; dear: number; high: number | null; low: number | null } | null;
   /** The page that was read: the last one when a later one was asked for. */
   page: number;
   /** The areas of every buyer who fits, in the chosen area or not, as numbers from `slugs`: "12,45;12;7,45" are three buyers. */
@@ -109,15 +121,16 @@ export const noteSql = (input: DemandInput & { since: Date }, search: string) =>
   ON CONFLICT DO NOTHING`;
 
 export function demandSql(input: DemandInput) {
-  const { areaId, at, home, now, page, perPage = SEARCH_PAGE, piece, since, sort, withCurve, withPins } = input;
+  const { areaId, at, home, now, only, page, perPage = SEARCH_PAGE, piece, since, sort, withCurve, withPins } = input;
   // The panel of a pin shows only who fits, so there nobody else is counted, sent or given a page.
   const close = at ? sql`false` : closeMatch(sql`missed`, sql`far`);
   // By the day, as the cards say it, and then by what stands still: whoever comes online while somebody reads the first page
   // would otherwise push others from the second one onto it.
   const lately = sql`((active AT TIME ZONE 'UTC') AT TIME ZONE ${TIME_ZONE})::date DESC, published DESC`;
+  const far = howFarOff({ high: sql`high`, low: sql`low`, missed: sql`missed`, price: sql`${home.facts.price}::float8` });
   const order = {
-    active: lately,
-    best: sql`${howFarOff({ high: sql`high`, low: sql`low`, missed: sql`missed`, price: sql`${home.facts.price}::float8` })}, asked DESC, nice DESC, verified DESC, ${lately}`,
+    active: sql`named DESC, ${lately}`,
+    best: sql`invited, named DESC, ${far}, asked DESC, nice DESC, verified DESC, ${lately}`,
     budget: sql`high DESC, coalesce(low, 0) DESC, ${lately}`,
     changed: sql`changed_at DESC`,
     new: sql`published DESC`,
@@ -128,13 +141,17 @@ export function demandSql(input: DemandInput) {
       SELECT (count(*) FILTER (WHERE missed = 0))::integer AS total, (count(*) FILTER (WHERE missed & ~${MAP} = 0))::integer AS "all",
         (count(*) FILTER (WHERE ${close}))::integer AS close, percentile_disc(0.5) WITHIN GROUP (ORDER BY high) FILTER (WHERE missed = 0) AS budget,
         (count(*) FILTER (WHERE missed = 0 AND ${since ? sql`id IN (SELECT changed.id FROM changed)` : sql`published > ${new Date(now.getTime() - NEW_FOR_MS)}`}))::integer AS fresh,
-        (count(*) FILTER (WHERE missed = 0 AND soon))::integer AS soon
+        (count(*) FILTER (WHERE missed = 0 AND soon))::integer AS soon, (count(*) FILTER (WHERE missed = 0 AND invited))::integer AS invited
       FROM scored
     ),
     shown AS (SELECT least(${page}::integer, greatest(1, ceil((total + close) / ${perPage}::numeric)::integer)) AS page FROM counted)
     SELECT counted.*, shown.page,
       ARRAY(SELECT id FROM scored WHERE missed = 0 OR ${close} ORDER BY missed <> 0, ${order}, id
         LIMIT ${perPage}::integer OFFSET (SELECT (page - 1) * ${perPage}::integer FROM shown)) AS ids,
+      ${!at && !only && (areaId || home.areas?.size) ? sql`CASE WHEN "all" = 0 THEN ARRAY(SELECT id FROM scored WHERE missed & ~${WISHES} = 0 AND NOT ${close} ORDER BY ${far}, ${lately}, id
+        LIMIT greatest(0, ${Math.min(OTHERS, perPage)}::integer - close)) END` : sql`NULL::text[]`} AS others,
+      ${home.facts.price === null ? sql`NULL::json` : sql`CASE WHEN total = 0 THEN (SELECT json_build_object('dear', count(*) FILTER (WHERE high < price), 'high', max(high) FILTER (WHERE high < price),
+        'cheap', count(*) FILTER (WHERE low > price), 'low', min(low) FILTER (WHERE low > price)) FROM scored, (SELECT ${home.facts.price}::float8 AS price) home WHERE missed = ${BUDGET}) END`} AS prices,
       ${areaId || piece ? sql`ARRAY(SELECT id::text FROM area WHERE in_view AND chosen)` : sql`NULL::text[]`} AS here,
       (SELECT json_object_agg(missed, buyers) FROM (
         SELECT missed, count(*)::integer AS buyers FROM scored WHERE missed > 0 AND missed & (missed - 1) = 0 GROUP BY 1) one) AS alone,
@@ -147,7 +164,7 @@ export function demandSql(input: DemandInput) {
 }
 
 /** The beginning of a statement: everybody the viewer can meet in `scored`, with what they miss. */
-function scoredSql({ areaId = null, at, home, now, only, piece, query, since, sort, unseen, viewer, withPins }: DemandInput) {
+function scoredSql({ areaId = null, around = [], at, home, now, only, piece, query, since, sort, unseen, viewer, withPins }: DemandInput) {
   const { high, low } = budgetColumns(viewer.rounded);
   const placed = Boolean(home.areas?.size);
   const rank = sort === "best";
@@ -155,9 +172,8 @@ function scoredSql({ areaId = null, at, home, now, only, piece, query, since, so
   const { joins, where } = canMeet(viewer.id);
   const bit = (passes: Prisma.Sql, filter: keyof typeof FILTERED) => sql` + CASE WHEN ${passes} THEN 0 ELSE ${raw(String(FILTERED[filter]))} END`;
   // Of a real home only its present address counts: what was sent for the one before it was about another home.
-  const invited = sql`EXISTS (SELECT 1 FROM public."Invite" invite ${home.areas ? sql`JOIN public."SellerProperty" own ON own.id = invite."propertyId"
-      AND own.id = ${home.id} AND own."identityVersion" = invite."propertyIdentityVersion"` : empty}
-    WHERE invite."sellerId" = ${viewer.id}::uuid AND invite."buyerProfileId" = profile.id)`;
+  const invited = sql`profile.id IN (SELECT invite."buyerProfileId" FROM public."Invite" invite ${home.areas ? sql`JOIN public."SellerProperty" own ON own.id = invite."propertyId"
+      AND own.id = ${home.id} AND own."identityVersion" = invite."propertyIdentityVersion"` : empty} WHERE invite."sellerId" = ${viewer.id}::uuid)`;
   // Whoever wants none of these can be neither a match nor a close one, so nothing else about them is read.
   const wanting = [
     placed ? sql`SELECT placed.id FROM placed` : null,
@@ -188,7 +204,8 @@ function scoredSql({ areaId = null, at, home, now, only, piece, query, since, so
       FROM (${homeAreaRows([home])}) place JOIN public.buyer_desired_service_areas choice ON choice.service_area_id = place.area GROUP BY 1
     ),
     wanted AS MATERIALIZED (
-      SELECT choice.buyer_profile_id AS id, bool_or(area.in_view) AS in_view, bool_or(area.chosen) AS chosen
+      SELECT choice.buyer_profile_id AS id, bool_or(area.in_view) AS in_view, bool_or(area.chosen) AS chosen,
+        ${areaId ? sql`bool_or(area.chosen AND area.id <> ALL (${around}::uuid[]))` : sql`true`} AS named
         ${withPins ? Prisma.join(PLACES.map((place) => sql`, max(area.number) FILTER (WHERE choice.position = ${place}) AS area_${place}`), "") : empty}
       FROM public.buyer_desired_service_areas choice JOIN area ON area.id = choice.service_area_id
       WHERE true ${wanting.length ? Prisma.join(wanting.map((buyers) => sql`AND choice.buyer_profile_id IN (${buyers})`), " ") : empty}
@@ -205,7 +222,8 @@ function scoredSql({ areaId = null, at, home, now, only, piece, query, since, so
       SELECT profile.id, budget.low, budget.high, profile."publishedAt" AS published, greatest(profile."lastRefreshedAt", account."lastActiveAt") AS active,
         profile.timeline = ANY (${soonerThan("THREE_MONTHS")}::public."BuyingTimeline"[]) AS soon,
         greatest(profile."criteriaChangedAt", profile."publishedAt"${badges ? sql`, badge.chosen_at` : empty}) AS changed_at,
-        ${badges ? sql`coalesce(badge.verified, 0)` : sql`0`} AS verified, matched.asked, matched.far, matched.nice,
+        ${badges ? sql`coalesce(badge.verified, 0)` : sql`0`} AS verified, matched.asked, matched.far, matched.nice, wanted.named,
+        ${home.areas && viewer.id ? invited : sql`false`} AS invited,
         ${withPins ? sql`${Prisma.join(PLACES.map((place) => sql`wanted.area_${place}`))},` : empty}
         matched.missed
           ${piece ? bit(sql`wanted.in_view`, "map") : empty}

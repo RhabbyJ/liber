@@ -33,7 +33,7 @@ export function HomePicker() {
   return (
     <Popover
       align="end"
-      className={`menu ${styles.homes}`}
+      className={styles.homes}
       label="Which home?"
       role="menu"
       trigger={(props) => (

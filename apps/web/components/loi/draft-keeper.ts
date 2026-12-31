@@ -92,7 +92,7 @@ export function keepDraft(source: DraftSource, onLetterChanged: () => void, requ
     }
     if (answer.code === "DRAFT_CHANGED" && answer.draft) show({ elsewhere: answer.draft });
     if (answer.code === "LETTER_CHANGED") onLetterChanged();
-    const words = status === 413 ? "This letter is too long to be saved. Shorten one of its texts." : answer.error ?? "Not saved";
+    const words = status === 413 ? "This LOI is too long to be saved. Shorten one of its texts." : answer.error ?? "Not saved";
     return notSaved({ code: answer.code, kind: "refused", words }, { again: status === 429 || status >= 500 });
   }
 
@@ -186,7 +186,7 @@ export function keepDraft(source: DraftSource, onLetterChanged: () => void, requ
      */
     async submit(onServer: (version: number) => Promise<ActionResult>): Promise<ActionResult> {
       const [before, seen] = [written, terms];
-      const wentOn = { code: "WENT_ON", message: "Not submitted, because you went on writing. Check your letter once more, then submit it.", ok: false } as const;
+      const wentOn = { code: "WENT_ON", message: "Not submitted, because you went on writing. Check your LOI once more, then submit it.", ok: false } as const;
       const saveSeen = async () => {
         const saved = await save();
         return saved.ok && written !== before ? wentOn : saved;

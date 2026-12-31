@@ -15,11 +15,11 @@ export function homeFor(role: DealRole, home: HomeRow, sent: Sent): HomeFacts {
 }
 
 /**
- * The home as its buyer may see it. `full` is the listing as it is today. Once it is not shown any more, was archived or
+ * The home as its buyer may see it. `full` is the listing as it is today. Once it is not shown any more or
  * became another home, only the few facts are left that the invite came with, and nothing the seller changed since.
  */
 export function homeForBuyer(home: HomeRow, { shown, snapshot, version }: Sent): { full: boolean; home: HomeFacts } {
-  const full = !home.archivedAt && home.identityVersion === version && shown;
+  const full = home.identityVersion === version && shown;
   const [now, then] = [homeFacts(home), homeFromSnapshot(home.id, snapshot)];
   return { full, home: full ? { ...now, ...(then.price && then.price !== now.price ? { priceAtInvite: then.price } : {}) } : then };
 }

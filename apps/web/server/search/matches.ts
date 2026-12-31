@@ -27,6 +27,19 @@ export async function countMatches(seller: SessionUser, homeIds: string[]): Prom
   return counts;
 }
 
+/** How many buyers a home fits exactly, for the news that it is verified. That does not wait for this, so it never fails: undefined without a place or an answer. */
+export async function fittingBuyers(homeId: string) {
+  try {
+    const owner = (await prisma.sellerProperty.findUnique({ select: { ownerUserId: true }, where: { id: homeId } }))?.ownerUserId;
+    const homes = owner ? (await homesInSearch(owner, [homeId])).filter(({ areas }) => areas.size) : [];
+    if (!homes.length) return undefined;
+    return (await count(owner!, homes, { placed: true, rounded: false }))[0]?.exact ?? 0;
+  } catch (error) {
+    await reportError("The buyers who fit a home could not be counted.", error);
+    return undefined;
+  }
+}
+
 type How = { placed: boolean; rounded: boolean };
 
 async function count(sellerId: string, homes: HomeInSearch[], how: How) {

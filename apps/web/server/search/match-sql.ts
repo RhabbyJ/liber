@@ -34,11 +34,10 @@ export const canMeet = (viewerId: string | null) => ({
 /** A close match: exactly one wish missed, and not by much. */
 export const closeMatch = (missed: Prisma.Sql, far: Prisma.Sql) => sql`(${missed} IN (${raw(Object.values(MISSED).join(", "))}) AND NOT ${far})`;
 
-/** howFarOff() of lib/match.ts, for those who fit and for close matches: more than one wish they do not miss. */
-export const howFarOff = ({ high, low, missed, price }: Record<"high" | "low" | "missed" | "price", Prisma.Sql>) => sql`(CASE ${missed}
-  WHEN 0 THEN 0 WHEN ${raw(String(MISSED.area))} THEN 3
-  WHEN ${raw(String(MISSED.budget))} THEN 1 + 10 * greatest((${price} - ${high}) / nullif(${high}, 0), (${low} - ${price}) / nullif(${low}, 0))
-  ELSE 1 END)`;
+/** howFarOff() of lib/match.ts. */
+export const howFarOff = ({ high, low, missed, price }: Record<"high" | "low" | "missed" | "price", Prisma.Sql>) => sql`(CASE WHEN ${missed} = 0 THEN 0
+  ELSE bit_count(${missed}::bit(16)) + CASE WHEN ${missed} & ${raw(String(MISSED.area))} = 0 THEN 0 ELSE 2 END
+    + CASE WHEN ${missed} & ${raw(String(MISSED.budget))} = 0 THEN 0 ELSE 10 * least(1, greatest((${price} - ${high}) / nullif(${high}, 0), (${low} - ${price}) / nullif(${low}, 0))) END END)`;
 
 /** The homes as rows: id, price, beds, …, with `lacks` for the features a home does not have. Both lists are null when the seller named none. */
 export function homeRows(homes: HomeInSearch[]) {

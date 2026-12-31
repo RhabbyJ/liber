@@ -75,6 +75,23 @@ describe("looking for people", () => {
     });
   }));
 
+  it("finds who got stuck on the way, and who pays", () => undone(async (tx) => {
+    const began = async (userId: string, status: "FAILED" | "VERIFIED") => tx.identityCheck.create({
+      data: { amountCents: 1_900, ...(status === "VERIFIED" ? { expiresAt: new Date(Date.now() + 60_000), nameOnId: "x", verifiedAt: new Date() } : {}), paidAt: new Date(), status, userId },
+    });
+    await person(tx, ["BUYER"], "Qk Empty");
+    await began((await buyer(tx, "Qk Draft", { publishedAt: null, status: "DRAFT" } as never)).userId, "FAILED");
+    await began((await buyer(tx, "Qk Published")).userId, "VERIFIED");
+    const [out, homeOwner, paying] = [await person(tx, ["BUYER"], "Qk Out"), await seller(tx, "Qk Homeowner"), await seller(tx, "Qk Paying")];
+    await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date(), suspendedReason: "x" }, where: { id: out } });
+    await home(tx, homeOwner);
+    const plan = { createdAt: new Date(), customerId: "cus", isLive: false, plan: "PLUS", readAt: new Date(), until: new Date(Date.now() + 60_000) } as const;
+    await tx.sellerSubscription.create({ data: { ...plan, id: "sub_qk_1", renews: true, status: "ACTIVE", userId: paying } });
+    await tx.sellerSubscription.create({ data: { ...plan, id: "sub_qk_2", renews: false, status: "ENDED", userId: homeOwner } });
+    const of = async (state: string) => (await names({ q: "Qk", state })).sort();
+    expect([await of("draft"), await of("no-home"), await of("id"), await of("plan")]).toEqual([["Qk Draft", "Qk Empty"], ["Qk Paying"], ["Qk Draft"], ["Qk Paying"]]);
+  }));
+
   it("marks admins who are only left from testing mode, once it is off", () => undone(async (tx) => {
     const [chosen, left] = [await person(tx, ["ADMIN"], "Qw Chosen"), await person(tx, ["ADMIN"], "Qw Left")];
     await audit(tx, { action: "testing_mode.access_granted", actorId: left, target: { id: left, type: "user" } });

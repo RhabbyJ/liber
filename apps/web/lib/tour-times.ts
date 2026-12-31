@@ -13,6 +13,8 @@ export type Tour = {
   slots: TourSlot[];
   /** The time that was agreed. */
   startsAt: string | null;
+  /** What the seller wrote last about how to get in, for a tour both agreed on. */
+  wayIn?: string;
   status: "CANCELLED" | "CONFIRMED" | "DECLINED" | "DONE" | "PROPOSED" | "REPLACED";
 };
 export type TourSlot = {
@@ -25,6 +27,9 @@ export type Busy = { at: string; minutes: number; name: string };
 
 /** "tour of 1248 Sample Grove" for a buyer, who goes to a home. "tour with Maya R." for the seller of it, to whom somebody comes. */
 export const tourName = (role: "BUYER" | "SELLER", { home, person }: { home: string; person: string }) => (role === "BUYER" ? `tour of ${home}` : `tour with ${person}`);
+
+/** How the seller's message begins that also stands on the tour. A ready-made line starts it. */
+export const WAY_IN = "How to get in: ";
 
 type Moment = Date | string;
 const MINUTE = 60_000;

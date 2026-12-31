@@ -96,6 +96,10 @@ export const startLoiSchema = z.object({ conversationId: uuid });
 export const answerLoiSchema = z.object({ actionId, letterId: uuid, sequence });
 export const sendLoiSchema = answerLoiSchema.extend({ version: z.coerce.number().int().min(1) });
 
+/** What became of agreed terms, as one of the two says it. `was`: how it stood on their page. */
+export const loiOutcomeSchema = z.object({ letterId: uuid, say: z.enum(["CONTRACT", "FELL_THROUGH", "SALE_CLOSED", "TAKE_BACK"]), was: z.enum(["aligned", "contract", "fell", "sold"]) });
+export type LoiOutcomeWord = z.infer<typeof loiOutcomeSchema>["say"];
+
 /** What somebody expects to pay themselves, empty for "nobody knows": their agent as a share or a sum, and everything else. */
 const whole = (max: number) => z.preprocess((value) => (value === "" || value === undefined ? null : Number(value)), z.int().min(0).max(max).nullable());
 export const ownCostsSchema = z.object({ agentBps: whole(10_000), agentCents: whole(LOI_MAX_CENTS), letterId: uuid, otherCents: whole(LOI_MAX_CENTS) });

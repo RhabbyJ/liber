@@ -56,12 +56,12 @@ export function Preview({ buyer, words }: { buyer: BuyerFacts; words: boolean })
   );
 }
 
-/** The same where there is no room beside the questions: the words, and the rest behind a link. */
-export function PreviewLink({ buyer, className, words }: { buyer: BuyerFacts; className: string; words: boolean }) {
+/** The same where there is no room beside the questions: the words, unless it is `brief`, and the rest behind a link. */
+export function PreviewLink({ brief, buyer, className, words }: { brief: boolean; buyer: BuyerFacts; className: string; words: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={className}>
-      <p className="soft">{WHO_SEES_IT} <button aria-haspopup="dialog" className="link" onClick={() => setOpen(true)} type="button">See what sellers see</button></p>
+      <p className="soft">{brief ? null : `${WHO_SEES_IT} `}<button aria-haspopup="dialog" className="link alone" onClick={() => setOpen(true)} type="button">See what sellers see</button></p>
       <Dialog onClose={() => setOpen(false)} open={open} title="What sellers see" wide>
         <DialogBody><Views buyer={buyer} words={words && buyer.bio !== null} /></DialogBody>
       </Dialog>

@@ -1,4 +1,5 @@
 import { deadline } from "../../lib/deadline";
+import { needsLogin, passes } from "../../lib/refusals";
 import { currentPerson, PERSON_HEADER } from "../../lib/whose-tab";
 import { setReach } from "./state";
 
@@ -19,7 +20,7 @@ export class RequestError extends Error implements Problem {
 }
 
 /** What is over a minute later, or once LiberDoor takes this browser for the same person again. Everything else was said for good. */
-export const isPassing = ({ code }: Problem) => ["", "FAILED", "OTHER_PERSON", "RATE_LIMITED", "SIGNED_OUT", "UNAVAILABLE"].includes(code);
+export const isPassing = ({ code }: Problem) => !code || passes(code) || needsLogin(code);
 
 export function problemOf(error: unknown): Problem {
   return error instanceof RequestError ? { code: error.code, message: error.message } : { code: "", message: "This couldn't be loaded. Try again." };
@@ -51,7 +52,7 @@ export async function request<T = unknown>(path: string, { body, method = body =
   }
   const status = response && !response.ok ? response.status : 0;
   const code = String(answer?.code ?? "");
-  if (code === "SIGNED_OUT" || code === "OTHER_PERSON") setReach("out");
+  if (needsLogin(code)) setReach("out");
   // When LiberDoor fails at one thing that somebody sends, it is still there. When it cannot even be read, it is not.
   else if ([0, 408, 502, 503, 504].includes(status) || (status >= 500 && method === "GET")) setReach("away");
   else if (status < 500) setReach("");

@@ -12,7 +12,7 @@ export type SignUpRoute = { searchParams: Promise<{ next?: string; role?: string
 /** The same on a page of its own and over the page somebody is on (`over`). */
 export async function SignUp({ over = false, searchParams }: SignUpRoute & { over?: boolean }) {
   const asked = await searchParams;
-  const next = safeInternalPath(asked.next, "");
+  const next = safeInternalPath(asked.next);
   const role = SIGNUP_ROLES.find((known) => known === asked.role);
   // In an outage nobody can tell; the form then says so when it is sent.
   const user = await getSessionUser().catch(() => null);

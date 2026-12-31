@@ -73,18 +73,3 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   }
 }
-
-/* Whoever scrolls past with a finger on the rail changes nothing: only the handle takes hold, and a tap goes to the bars. */
-@media (pointer: coarse) {
-  .demand :global(.slider) {
-    pointer-events: none;
-  }
-
-  .demand input[type="range"]::-webkit-slider-thumb {
-    pointer-events: auto;
-  }
-
-  .demand input[type="range"]::-moz-range-thumb {
-    pointer-events: auto;
-  }
-}

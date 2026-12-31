@@ -39,7 +39,10 @@ export function wordsOf(badge: Badge): Words {
   return { ...OWN[badge], kind, sentence, title };
 }
 
-export const GET_VERIFIED = "Get verified";
+const GET_VERIFIED = "Get verified";
+const SHOW_MONEY = "Show how you'll pay";
+/** Nothing has happened: a document would help, and that is all there is to say. */
+export const asksForPaper = ({ title }: { title: string }) => title === GET_VERIFIED || title === SHOW_MONEY;
 
 /** The one thing worth saying about the badges on the profile page, and where it leads. The most urgent first. */
 export function verificationNews(standings: Standing[]) {
@@ -67,6 +70,8 @@ export function verificationNews(standings: Standing[]) {
   const ended = standings.find(({ state, type }) => state === "ENDED" && !(verified.length && type === "VERIFIED_IDENTITY"));
   if (ended) return news(ended, `Your ${wordsOf(ended.type).sentence} no longer counts`, "Add a new one to get your badge back.");
 
-  if (verified.length) return { href: "/buyer/badges", text: "Your badges and documents", title: "Verification" };
+  if (verified.some(({ type }) => type !== "VERIFIED_IDENTITY")) return { href: "/buyer/badges", text: "Your badges and documents", title: "Verification" };
+  // With an ID check nobody is online without that badge, so it says nothing about the money.
+  if (verified.length) return { href: "/buyer/badges", text: "Sellers prefer buyers with a pre-approval or proof of funds.", title: SHOW_MONEY };
   return { href: "/buyer/badges", text: "Sellers prefer verified buyers. One document is enough.", title: GET_VERIFIED };
 }

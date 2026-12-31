@@ -1,5 +1,6 @@
 import { LOI_CALCULATION_VERSION, NO_CONTACT, NO_OWN_COSTS, type LoiOwnCosts, type LoiTerms } from "@liber/validators";
 import { OLD_LETTERS } from "@liber/validators/src/loi-old-letters.fixture";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Tx } from "../core/db";
 import { endDeals } from "../deals/deals";
@@ -21,22 +22,42 @@ const anonymous = (...told: object[]) => JSON.stringify(told.map((one) => ({ ...
   .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "id").replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time");
 
 describe("the first letter", () => {
-  it("begins with the asking price, the buyer's own way of paying, and asks the rest", () => undone(async (tx) => {
+  it("begins with the asking price, the buyer's own way of paying and what the account knows, and asks the rest", () => undone(async (tx) => {
     const { buyerId, conversationId, profileId, propertyId } = await openDeal(tx);
     await tx.buyerProfile.update({ data: { downPayment: 300_000, financing: "CONVENTIONAL" }, where: { id: profileId } });
     await tx.sellerProperty.update({ data: { hoaMonthly: 420 }, where: { id: propertyId } });
     const letterId = await startLetter(buyerId, conversationId);
     const view = await readExchange(buyerId, letterId);
+    const { email, name } = await tx.user.findUniqueOrThrow({ where: { id: buyerId } });
     expect(view).toMatchObject({ role: "BUYER", sequence: 0, shown: null, state: "unsent", versions: [] });
     expect(view.writing).toMatchObject({
-      base: null, carried: false, evidence: { ready: false }, version: 0,
-      terms: { buyerContact: NO_CONTACT, buyerName: "", city: null, closingDays: 30, down: { cents: 30_000_000 }, financing: { loan: "CONVENTIONAL" }, hoaDocuments: { payer: "SELLER" }, loanDays: 17, price: 110_000_000 },
+      base: null, carried: false, evidence: { ready: false }, tour: null, version: 0,
+      terms: { buyerContact: { ...NO_CONTACT, email }, buyerName: name, city: "NO", closingDays: 30, down: { cents: 30_000_000 }, financing: { loan: "CONVENTIONAL" }, hoaDocuments: { payer: "SELLER" }, loanDays: 17, price: 110_000_000 },
     });
 
     // Leaving and coming back goes on where it was, whatever the profile says by then.
     const version = await write(tx, buyerId, letterId, { ...READY, price: 105_000_000 });
     await tx.buyerProfile.update({ data: { financing: "OTHER" }, where: { id: profileId } });
     expect((await readExchange(buyerId, letterId)).writing).toMatchObject({ terms: { financing: { type: "CASH" }, price: 105_000_000 }, version });
+  }));
+
+  it("knows the tour both have agreed on, for whoever writes a version", () => undone(async (tx) => {
+    const { buyerId, conversationId, sellerId } = await openDeal(tx);
+    const letterId = await startLetter(buyerId, conversationId);
+    const tour = async () => (await readExchange(buyerId, letterId)).writing!.tour;
+    const add = (days: number, status: "CONFIRMED" | "PROPOSED") => {
+      const at = new Date(Date.now() + days * 86_400_000);
+      return tx.tour.create({
+        data: {
+          clientActionId: randomUUID(), conversationId, durationMinutes: 60, proposedByUserId: sellerId, slots: [at], status,
+          ...(status === "CONFIRMED" ? { decidedAt: new Date(), decidedByUserId: buyerId, startsAt: at } : {}),
+        },
+      });
+    };
+    await add(1, "PROPOSED");
+    expect(await tour()).toBeNull();
+    const { startsAt } = await add(2, "CONFIRMED");
+    expect(await tour()).toEqual({ at: startsAt!.toISOString(), minutes: 60 });
   }));
 
   it("offers the buyer to show their money, and says where that stands", () => undone(async (tx) => {

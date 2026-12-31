@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
+import type { Tx } from "../core/db";
 import { audit } from "../audit";
 import { acceptDeal, lockMyDeal } from "../deals/deals";
 import { buyer, home, person, seller, undone, waitingDeal } from "../test/database";
@@ -122,6 +123,41 @@ it("offers to look at the paper behind a badge again only while the buyer has se
   expect(await badges()).toMatchObject([{ again: true }]);
   await buyerPaper(tx, paper, { ago: 5, status: "REJECTED" });
   expect(await badges()).toMatchObject([{ again: false }]);
+}));
+
+it("says where the ID check stands, and never more about the ID than the name on it", () => undone(async (tx) => {
+  const [avery, { buyerId: userId, profileId }] = [await admin(tx), await waitingDeal(tx)];
+  const says = async () => (await personPage(userId, avery))!.idCheck;
+  expect(await says()).toBeNull(); // nobody is asked for one
+  for (const [name, value] of [["STRIPE_SECRET_KEY", "placeholder"], ["STRIPE_WEBHOOK_SECRET", "placeholder"]]) vi.stubEnv(name!, value!);
+  expect(await says()).toEqual({ isDone: false, more: null, payment: null, text: "Not begun" });
+  await tx.buyerBadge.create({ data: { badgeType: "VERIFIED_IDENTITY", buyerProfileId: profileId } });
+  expect(await says()).toMatchObject({ isDone: true, text: "Photo ID approved" });
+  await tx.buyerBadge.updateMany({ data: { endedAt: new Date(), status: "REVOKED" }, where: { buyerProfileId: profileId } });
+
+  const { id } = await tx.identityCheck.create({ data: { amountCents: 1_900, userId } });
+  expect(await says()).toMatchObject({ text: "Not begun" }); // only the page to pay was opened
+  const is = async (data: Parameters<Tx["identityCheck"]["update"]>[0]["data"]) => {
+    await tx.identityCheck.update({ data, where: { id } });
+    return says();
+  };
+  expect(await is({ paidAt: new Date("2026-12-31T20:00:00Z"), paymentIntentId: "pi_x", status: "PAID" })).toMatchObject({
+    isDone: false, payment: { href: "https://dashboard.stripe.com/test/payments/pi_x", text: "$19 on Dec\u00a031,\u00a02026" }, text: "Not done yet",
+  });
+  expect(await is({ problem: "document_expired", status: "FAILED" })).toMatchObject({ more: "They read: That ID has expired. Use one that is still valid.", text: "Didn't work" });
+  const checked = { expiresAt: new Date("2099-12-31T20:00:00Z"), nameOnId: "MAYA STONE", verifiedAt: new Date() };
+  expect(await is({ ...checked, problem: null, status: "OTHER_NAME" })).toMatchObject({ isDone: false, more: "The ID says MAYA STONE.", text: "Another name" });
+  expect(await is({ status: "VERIFIED" })).toMatchObject({ isDone: true, more: null, text: "Verified until Dec\u00a031,\u00a02099" });
+  expect(await is({ status: "REFUNDED" })).toMatchObject({ isDone: false, text: "Refunded" });
+}));
+
+it("waits for an admin only when there is something to decide", () => undone(async (tx) => {
+  const [avery, userId] = [await admin(tx), await person(tx, ["SELLER"])];
+  const since = async () => (await personPage(userId, avery))!.seller!.since;
+  await tx.sellerAccess.upsert({ create: { status: "PENDING", userId }, update: { status: "PENDING" }, where: { userId } });
+  expect(await since()).toBeNull(); // their first verified home gives them the access
+  await tx.sellerAccess.update({ data: { reason: "x", reviewedAt: new Date() }, where: { userId } });
+  expect(await since()).not.toBeNull();
 }));
 
 it("does not show an admin who reported them", () => undone(async (tx) => {

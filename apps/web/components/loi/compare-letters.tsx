@@ -5,6 +5,7 @@ import type { ListedLetter } from "../../server/loi/list";
 import { Badges } from "../buyer/badges";
 import { Avatar } from "../ui/avatar";
 import styles from "./compare-letters.module.css";
+import { toAsking } from "./fields";
 import { Standing } from "./standing";
 import { signed, SUM_LABEL } from "./sums";
 
@@ -61,9 +62,9 @@ function rowsOf(letters: ListedLetter[]): Row[] {
   const row = (label: string, cell: (letter: ListedLetter) => Cell, strong = false): Row => ({ cells: letters.map(cell), label, strong });
   const plain = (label: string, value: (glance: ListedLetter["glance"]) => string) => row(label, ({ glance }) => ({ value: value(glance) }));
   return [
-    row("Price", ({ home, price }) => ({ note: price && home.price ? toAsking(price - home.price) : undefined, value: price === null ? "Not said" : exactMoney(price) }), true),
+    row("Price", ({ home, price }) => ({ note: price && home.price ? toAsking(price, home.price) : undefined, value: price === null ? "Not said" : exactMoney(price) }), true),
     row(SUM_LABEL.SELLER, ({ beside, cash }) => ({ note: beside.join("\n") || undefined, value: cash === null ? "Not worked out" : signed(cash * 100) }), true),
-    row("Financing", ({ badges, glance }) => ({ extra: <Badges badges={badges} />, value: glance.paying })),
+    row("Financing", ({ badges, glance, unproven }) => ({ extra: <>{unproven ? <span className="meta">{unproven}</span> : null}<Badges badges={badges} /></>, value: glance.paying })),
     plain("Closing", ({ closing }) => closing ?? "Not said"),
     plain("Contingencies", ({ contingencies }) => contingencies.join("\n") || "None"),
     // Rare terms only take up room where somebody asks for them.
@@ -73,4 +74,3 @@ function rowsOf(letters: ListedLetter[]): Row[] {
   ];
 }
 
-const toAsking = (apart: number) => (apart ? `${exactMoney(Math.abs(apart))} ${apart > 0 ? "above" : "below"} asking` : "Your asking price");

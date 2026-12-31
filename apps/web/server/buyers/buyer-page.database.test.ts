@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveProfile } from "../buyer/change";
 import { count } from "../core/limit";
 import type { Tx } from "../core/db";
@@ -8,6 +8,8 @@ import { buyer, home, invite, person, seller, undone, waitingDeal } from "../tes
 import { sessionUser } from "../test/people";
 import { buyerPage, type BuyerPage } from "./buyer-page";
 import { BUYERS_A_DAY, mayOpen } from "./opened";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const open = async (tx: Tx, viewerId: string, id: string, from: { home?: string; lastHome?: string } = {}) =>
   buyerPage((await sessionUser(tx, viewerId))!, id, { ...from, preloads: false });
@@ -122,9 +124,24 @@ describe("a buyer's page", () => {
     expect(await open(tx, await seller(tx, "Omar Other"), profileId)).toBeNull();
   }));
 
+  it("says that the first invite needs an ID check, and what it costs", () => undone(async (tx) => {
+    const { profileId } = await buyer(tx);
+    const mine = await seller(tx);
+    expect((await page(tx, mine, profileId)).idCheck).toBeNull(); // nobody could take the money
+    vi.stubEnv("STRIPE_SECRET_KEY", "placeholder");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "placeholder");
+    expect((await page(tx, mine, profileId)).idCheck).toEqual({ isPaid: false, price: "$19" });
+    expect((await page(tx, await person(tx, ["ADMIN"]), profileId)).idCheck).toBeNull();
+    const now = new Date();
+    const { id } = await tx.identityCheck.create({ data: { amountCents: 1_900, isLive: false, paidAt: now, status: "PAID", userId: mine } });
+    expect((await page(tx, mine, profileId)).idCheck).toEqual({ isPaid: true, price: null });
+    await tx.identityCheck.update({ data: { expiresAt: new Date(now.getTime() + 86_400_000), nameOnId: "Nora Ellison", status: "VERIFIED", verifiedAt: now }, where: { id } });
+    expect((await page(tx, mine, profileId)).idCheck).toBeNull();
+  }));
+
   it("offers an admin who doesn't sell no homes and no invite", () => undone(async (tx) => {
     const { profileId } = await buyer(tx);
-    expect(await page(tx, await person(tx, ["ADMIN"]), profileId)).toMatchObject({ deals: [], homeId: null, homes: [], noneLeft: null, selling: false });
+    expect(await page(tx, await person(tx, ["ADMIN"]), profileId)).toMatchObject({ deals: [], homeId: null, homes: [], idCheck: null, noneLeft: null, selling: false });
   }));
 });
 

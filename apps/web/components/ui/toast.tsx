@@ -7,6 +7,7 @@ import { loginFor } from "../../lib/login-link";
 import { plansFrom } from "../../lib/plans-link";
 import { useDisconnected } from "../../lib/online";
 import { Icon } from "../icon";
+import { useSoftLeave } from "./leave";
 import { PanelLink } from "./panel-link";
 
 type ToastAction = { href: string; label: string } | { label: string; onClick: () => void };
@@ -141,15 +142,21 @@ export function ToastList({ fresh = false }: { fresh?: boolean }) {
       role="status"
     >
       {isOffline ? <div className="toast" data-plain="">You&apos;re offline. Reconnecting…</div> : null}
-      {items.map(({ action, id, message }) => (
-        <div className="toast" data-toast={id} key={id}>
-          <span>{message}</span>
-          {action && ("href" in action
-            ? <PanelLink href={action.href} onClick={() => dismiss(id)}>{action.label}</PanelLink>
-            : <button onClick={() => { action.onClick(); close(id); }} type="button">{action.label}</button>)}
-          <button aria-label="Dismiss" onClick={() => close(id)} type="button"><Icon name="close" size={18} /></button>
-        </div>
-      ))}
+      {items.map((item) => <Message close={() => close(item.id)} key={item.id} {...item} />)}
+    </div>
+  );
+}
+
+function Message({ action, close, id, message }: Toast & { close: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useSoftLeave(box);
+  return (
+    <div className="toast" data-toast={id} ref={box}>
+      <span>{message}</span>
+      {action && ("href" in action
+        ? <PanelLink href={action.href} onClick={() => dismiss(id)}>{action.label}</PanelLink>
+        : <button onClick={() => { action.onClick(); close(); }} type="button">{action.label}</button>)}
+      <button aria-label="Dismiss" onClick={close} type="button"><Icon name="close" size={18} /></button>
     </div>
   );
 }

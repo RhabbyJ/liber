@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Wishes } from "./match";
-import { lotText, priceMove, wishList } from "./home-text";
+import { foundText, lotText, priceMove, wishList } from "./home-text";
 
 const NOTHING: Wishes = {
   areas: [], bathroomsMin: null, bedroomsMin: null, budgetMax: 1_000_000, budgetMin: null, conditions: [], homeTypes: [], lotSizeMax: null, lotSizeMin: null,
@@ -32,4 +32,11 @@ it("says how far a price has moved since the invite", () => {
 
 it("gives a lot in acres from half an acre on", () => {
   expect([6_098, 21_780, 43_000, 43_560, 44_000, 65_340].map(lotText)).toEqual(["6,098 sqft lot", "0.5 acre lot", "1 acre lot", "1 acre lot", "1 acre lot", "1.5 acre lot"]);
+});
+
+it("says that buyers fit only once the home says what they ask about first", () => {
+  const home = { baths: 2, beds: 3, lotSize: null, price: 900_000, squareFeet: 1_500, type: "HOME" } as const;
+  expect([foundText(home, { close: 0, exact: 1 }), foundText(home, { close: 0, exact: 17 })]).toEqual(["1 buyer fits", "17 buyers fit"]);
+  expect([foundText({ ...home, price: null }, { close: 0, exact: 17 }), foundText({ ...home, beds: null }, { close: 3, exact: 1 })]).toEqual(["17 buyers look for a home here", "1 buyer looks for a home here"]);
+  expect([foundText({ ...home, price: null }, { close: 1, exact: 0 }), foundText(home, { close: 0, exact: 0 })]).toEqual(["No buyer fits yet, 1 comes close", "No buyer fits yet"]);
 });

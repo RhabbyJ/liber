@@ -23,7 +23,7 @@ export function SignupLinkForm({ email, here, link }: { email: string; here: boo
 
   return (
     <>
-      <ActionForm action={submitLink} className={styles.form} fields={{ link }} noValidate refused={refused}>
+      <ActionForm action={submitLink} attempt className={styles.form} fields={{ link }} noValidate refused={refused}>
         {here ? null : <><SavedAs email={email} /><PasswordField starts={starts} /></>}
         <SubmitButton className="button lg block" ref={button}>Confirm and continue</SubmitButton>
       </ActionForm>

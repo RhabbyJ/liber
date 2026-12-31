@@ -54,7 +54,7 @@ export type Timeline = (typeof TIMELINES)[number]["value"];
 export const BADGES = [
   { label: "Pre-approved", value: "PRE_APPROVED" },
   { label: "Verified funds", value: "VERIFIED_FUNDS" },
-  { label: "Verified identity", value: "VERIFIED_IDENTITY" },
+  { label: "ID verified", value: "VERIFIED_IDENTITY" },
 ] as const;
 export type Badge = (typeof BADGES)[number]["value"];
 

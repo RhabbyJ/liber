@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { countOf, listOf } from "../../lib/format";
 import { TEST_HOME } from "../../lib/home-text";
 import { endTestHome } from "../../server/admin/actions";
 import { removePaper, reusePhotoId, sendForReview, testOwnHome, verifyOwnHome } from "../../server/homes/actions";
@@ -14,7 +15,12 @@ import styles from "./ownership.module.css";
 import part from "./part.module.css";
 import type { HomeTarget } from "./part";
 
-type Props = Pick<HomePage, "ownership" | "price" | "status" | "testing"> & { hasAddress: boolean; target: HomeTarget };
+type Props = Pick<HomePage, "idCheck" | "ownership" | "status" | "talks" | "testing"> & {
+  hasAddress: boolean;
+  target: HomeTarget;
+  /** How long a review takes, as a sentence, when that can be said. */
+  time: string | null;
+};
 
 /** Who owns this home. A checked ID that names the owner on record is enough; otherwise somebody at LiberDoor looks at a paper. */
 export function Ownership(props: Props) {
@@ -32,8 +38,8 @@ const toHeading = () => document.getElementById("ownership-title")?.focus();
 const toNext = () => (document.activeElement?.closest("form")?.nextElementSibling as HTMLElement | null | undefined)?.focus({ preventScroll: true });
 
 function Proof(props: Props) {
-  const { ownership: { knownId, papers, review, toSend, way }, status, target, testing } = props;
-  const [owns, setOwns] = useState(false);
+  const { ownership: { isTheirs, knownId, papers, review, toSend, way }, status, talks, target, testing, time } = props;
+  const [owns = isTheirs, setOwns] = useState<boolean>();
   /** A file on its way, or pages that were not uploaded yet. */
   const [isIdBusy, setIdBusy] = useState(false);
   const [isBillBusy, setBillBusy] = useState(false);
@@ -60,6 +66,9 @@ function Proof(props: Props) {
   /** Stripe has checked it, so nobody asks for a photo of it. */
   const isIdChecked = !toSend.photoId && !papers.photoId;
   const complete = !toSend.photoId && !toSend.address;
+  const waiting = [talks?.invites && countOf(talks.invites, "invite"), talks?.conversationIds.length && countOf(talks.conversationIds.length, "chat")].filter((part) => typeof part === "string");
+  /** The home was verified before: buyers wait until it is again. */
+  const held = waiting.length && !isTest ? <p>{listOf(waiting)} {(talks!.invites + talks!.conversationIds.length) === 1 ? "is" : "are"} on hold until this home is verified again.</p> : null;
   const send: typeof sendForReview = async (previous, form) => {
     const busy = isIdBusy && isBillBusy ? "both papers" : isIdBusy ? "your photo ID" : isBillBusy ? "your tax bill or deed" : "";
     return busy ? { code: "UPLOADING", message: `Finish uploading ${busy} first.`, ok: false } : sendForReview(previous, form);
@@ -68,12 +77,16 @@ function Proof(props: Props) {
   const remove = (paper: typeof papers.photoId): ReactNode => (review === "PENDING" || !paper?.removable ? null : (
     <ActionForm action={removePaper} fields={{ ...target, documentId: paper.id }} onSuccess={toNext}><SubmitButton className="button ghost sm">Remove</SubmitButton></ActionForm>
   ));
-  if (way !== "PAPERS") return <><Match {...props} />{testing ? <Testing isTest={isTest} target={target} /> : null}</>;
+  if (way !== "PAPERS") return <>{held}<Match {...props} />{testing ? <Testing isTest={isTest} target={target} /> : null}</>;
   return (
     <>
-      {review === "PENDING" ? <Alert title={isIdChecked ? "We're checking your paper." : "We're checking your papers."} tone="wait">You&apos;ll get a notification when it&apos;s done.</Alert>
+      {review === "PENDING" && !complete ? <Alert title={toSend.photoId ? "Your photo ID is missing." : "Your tax bill or deed is missing."} tone="wait">We check this home once you&apos;ve added it.</Alert>
+        : review === "PENDING" ? <Alert title={isIdChecked ? "We're checking your paper." : "We're checking your papers."} tone="wait">{status.kind === "IN_REVIEW" && status.reason ? `${status.reason} ` : ""}{time ? `${time} ` : ""}We&apos;ll let you know when it&apos;s done. You can go on with this page meanwhile.</Alert>
+        : complete ? <Alert title="Not sent yet." tone="wait">{isIdChecked ? "Your paper is uploaded. Send it" : "Your papers are uploaded. Send them"} for review below.</Alert>
         : status.kind === "REJECTED" ? <Alert title="Not verified yet." tone="bad">{status.reason}</Alert>
-          : <p className="soft">{isIdChecked ? "Your ID is verified. One paper shows that this home is yours to sell. Only our team sees it." : "Two papers show that this home is yours to sell. Only our team sees them."}</p>}
+          : <p className="soft">{isIdChecked && isTheirs ? "We couldn't match the records for this address. One paper settles it: a tax bill or deed. Only our team sees it."
+            : isIdChecked ? "Your ID is verified. One paper shows that this home is yours to sell. Only our team sees it." : "Two papers show that this home is yours to sell. Only our team sees them."}</p>}
+      {held}
       <div className={styles.uploads}>
         {isIdChecked ? null : <DocumentUpload
           current={toSend.photoId ? null : papers.photoId}
@@ -101,7 +114,7 @@ function Proof(props: Props) {
       {review === "PENDING" ? null : (
         <ActionForm action={send} className={styles.send} fields={target} onSuccess={toHeading} refused={(refusal) => <Missing complete={complete} refusal={refusal} what={`${toSend.photoId} ${toSend.address}`} />}>
           <Word owns={owns} set={setOwns} />
-          <SubmitButton className={complete && !isTest ? "button" : "button secondary"}>Send for review</SubmitButton>
+          <SubmitButton className={isTest ? "button secondary" : "button"}>Send for review</SubmitButton>
         </ActionForm>
       )}
       {testing ? <Testing isTest={isTest} target={target} /> : null}
@@ -110,8 +123,8 @@ function Proof(props: Props) {
 }
 
 /** Without papers: whoever lives in the home they sell is done with this. */
-function Match({ ownership: { way }, price, target }: Props) {
-  const [owns, setOwns] = useState(false);
+function Match({ idCheck, ownership: { isTheirs, way }, target }: Props) {
+  const [owns = isTheirs, setOwns] = useState<boolean>();
   return (
     <>
       <p className="soft">
@@ -122,7 +135,7 @@ function Match({ ownership: { way }, price, target }: Props) {
         <Word owns={owns} set={setOwns} />
         <SubmitButton>{way === "ID" ? "Verify with my ID" : "Verify this home"}</SubmitButton>
       </ActionForm>
-      {way === "ID" && price ? <p className="meta">The ID check costs {price}, once for all your homes.</p> : null}
+      {way === "ID" && idCheck ? <p className="meta">{idCheck.price ? `The ID check costs ${idCheck.price}, once for all your homes.` : idCheck.isPaid ? "You've paid for the ID check. Trying again is free." : "The ID check comes with your plan."}</p> : null}
     </>
   );
 }

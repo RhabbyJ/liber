@@ -120,9 +120,9 @@ describe("a new email address", () => {
     const [old, fresh] = [mailTo(EMAIL)!.code, mailTo(NEW_EMAIL)!.code];
     expect(await act(confirmEmailChange, { to: NEW_EMAIL })).toMatchObject({ errors: { new: "Enter the code.", old: "Enter the code." } });
     // The codes belong to their mailbox: mixed up they are worth nothing.
-    expect(await act(confirmEmailChange, { new: old, to: NEW_EMAIL })).toMatchObject({ errors: { new: expect.stringContaining("isn't right") } });
+    expect(await act(confirmEmailChange, { new: old, to: NEW_EMAIL })).toMatchObject({ errors: { new: expect.stringContaining("Wrong or old code") } });
     // A right one counts, whatever is wrong with the other.
-    expect(await act(confirmEmailChange, { new: "00000000", old, to: NEW_EMAIL })).toMatchObject({ errors: { new: expect.stringContaining("isn't right") } });
+    expect(await act(confirmEmailChange, { new: "00000000", old, to: NEW_EMAIL })).toMatchObject({ errors: { new: expect.stringContaining("Wrong or old code") } });
     expect(await newAddressOf(id)).toMatchObject({ open: ["new"] });
     expect(await act(confirmEmailChange, { new: fresh, to: NEW_EMAIL })).toEqual({ message: `Your email is now ${NEW_EMAIL}.`, ok: true });
     expect(await newAddressOf(id)).toBeNull();

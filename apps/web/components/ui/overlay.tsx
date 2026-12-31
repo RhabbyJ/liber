@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { stepNow } from "../../lib/history-step";
 import { Icon } from "../icon";
 import { BackLink } from "./back-link";
+import { useSoftLeave, useSwipedAway } from "./leave";
+import { useKeyboard, useStillTop } from "./place";
 import { ToastList } from "./toast";
 import { isHeld, useWayOut } from "./way-out";
 
@@ -72,6 +74,7 @@ export function Overlay({ ahead, children, form = false, label }: {
   }, [ahead, router]);
   const wayOut = useWayOut(ref, close, () => closing.current);
 
+  useSoftLeave(ref, { unless: useSwipedAway() });
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -84,6 +87,8 @@ export function Overlay({ ahead, children, form = false, label }: {
       requestAnimationFrame(() => goOnAt(shown.current));
     };
   }, []);
+  useStillTop(ref);
+  useKeyboard(ref);
   // The next item starts at its top, and one that Back returns to where it was left.
   useLayoutEffect(() => {
     const [body, step] = [bodyRef.current, stepNow()];

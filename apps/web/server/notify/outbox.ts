@@ -126,7 +126,7 @@ const givenUp = (reason: string | null): End => ({ lastError: `Given up after tw
 async function endOf(mail: Waiting, reaches: (email: string) => boolean): Promise<End | null> {
   const reason = await whyNot(mail, reaches);
   if (reason) return { lastError: reason, status: "CANCELLED" };
-  if (!safeInternalPath(mail.href, "")) throw new Error("A mail may only lead to LiberDoor.");
+  if (!safeInternalPath(mail.href)) throw new Error("A mail may only lead to LiberDoor.");
   if (!mail.tooOld) return null;
   // Only what was tried is worth an admin's look. The rest just waited while nothing could be sent, and is old news.
   return mail.attempts > 1 ? givenUp(mail.lastError) : { lastError: "Nothing could be sent for two days.", status: "CANCELLED" };

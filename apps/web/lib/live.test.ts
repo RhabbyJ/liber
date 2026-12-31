@@ -4,7 +4,7 @@ import { arrivals, currentLive, hasNews, parseLive, publishLive, refreshLive, on
 const item = (id: string, createdAt: string, read = false): NotificationItem => ({
   actionLabel: "Open", body: "Body", createdAt, href: "/messages", id, read, title: "Title", type: "message",
 });
-const none: Live = { adminWork: 0, at: 0, newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingInvites: 0 };
+const none: Live = { adminWork: 0, at: 0, newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingBuyers: 0, waitingInvites: 0 };
 const live = (recent: NotificationItem[], unreadNotifications = recent.length): Live => ({ ...none, recent, unreadNotifications });
 
 afterEach(() => publishLive(null));
@@ -15,7 +15,7 @@ describe("live counts", () => {
     expect(parseLive(good)).toEqual(good);
     expect(parseLive({ ...good, newestChat: null })).toEqual({ ...good, newestChat: null });
     for (const bad of [
-      null, "x", {}, { ...good, unreadNotifications: -1 }, { ...good, unreadConversations: "2" }, { ...good, adminWork: undefined }, { ...good, waitingInvites: null }, { ...good, recent: "none" },
+      null, "x", {}, { ...good, unreadNotifications: -1 }, { ...good, unreadConversations: "2" }, { ...good, adminWork: undefined }, { ...good, waitingBuyers: 1.5 }, { ...good, waitingInvites: null }, { ...good, recent: "none" },
       { ...good, at: undefined }, { ...good, newestChat: undefined }, { ...good, newestChat: { id: "c1" } },
       live([{ ...item("a", "2026-12-24T10:00:00Z"), href: "https://evil.example" }]),
       live([{ ...item("a", "2026-12-24T10:00:00Z"), href: "//evil.example" }]),
@@ -36,7 +36,7 @@ describe("live counts", () => {
 
   it("tells news from what was only read somewhere else", () => {
     const before = { ...live([item("a", "2026-12-24T09:00:00Z")]), adminWork: 2, unreadConversations: 1, waitingInvites: 1 };
-    for (const news of [{ unreadConversations: 2 }, { adminWork: 3 }, { waitingInvites: 2 }, { recent: [item("b", "2026-12-24T10:00:00Z"), ...before.recent] }]) {
+    for (const news of [{ unreadConversations: 2 }, { adminWork: 3 }, { waitingBuyers: 1 }, { waitingInvites: 2 }, { recent: [item("b", "2026-12-24T10:00:00Z"), ...before.recent] }]) {
       expect(hasNews(before, { ...before, ...news })).toBe(true);
     }
     for (const none of [{}, { unreadConversations: 0 }, { adminWork: 1 }, { waitingInvites: 0 }, { recent: [item("a", "2026-12-24T09:00:00Z", true)], unreadNotifications: 0 }]) {

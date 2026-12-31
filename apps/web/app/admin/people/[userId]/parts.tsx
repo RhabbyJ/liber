@@ -1,4 +1,4 @@
-import { BADGES, DEAL_ENDINGS, labelOf, PROFILE_HIDINGS, SELLER_HOLDS, SELLER_REJECTIONS } from "@liber/validators";
+import { BADGES, DEAL_ENDINGS, labelOf, PROFILE_HIDINGS, saysOurMistake, SELLER_HOLDS, SELLER_REJECTIONS } from "@liber/validators";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { DecideButton } from "../../../../components/admin/decide-button";
@@ -7,6 +7,7 @@ import { ProfileWords } from "../../../../components/admin/profile-words";
 import { badgeEndings, reasonsFrom } from "../../../../components/admin/reasons";
 import { HomeLine } from "../../../../components/home/home-line";
 import { Icon } from "../../../../components/icon";
+import { ConfirmButton } from "../../../../components/ui/confirm-button";
 import { Counts } from "../../../../components/ui/fact-list";
 import { Status } from "../../../../components/ui/feedback";
 import { Ago } from "../../../../components/ui/time";
@@ -48,11 +49,25 @@ const ACCESS: Record<NonNullable<PersonPage["seller"]>["access"]["status"], Word
   SUSPENDED: { text: "On hold", tone: "bad" },
 };
 
+type Seller = NonNullable<PersonPage["seller"]>;
+
+/** Whether they may sell. What waits for us was either asked for again, or taken back by one of us, and is a hold until it is decided. */
+function accessText({ access, since }: Seller, suspended: boolean): Words & { step?: Step } {
+  if (suspended) return { text: "Can't sell while the account is suspended" };
+  if (access.status !== "PENDING") return { ...ACCESS[access.status], step: access };
+  if (saysOurMistake(access.reason)) return { step: access, text: "On hold", tone: "wait" };
+  return since ? { text: "Waiting for approval", tone: "wait" } : ACCESS.PENDING;
+}
+
 /** What somebody sells, and whether they may look for buyers. A request that waits is decided in the bar below the page. */
-export function SellerPart({ active, person, seller }: { active: boolean; person: PersonPage["person"]; seller: NonNullable<PersonPage["seller"]> }) {
-  const { access, homes, invites, plan, seen, twins, unfinished } = seller;
+export function SellerPart({ active, hasId, person, seller, suspended }: { active: boolean; hasId: boolean; person: PersonPage["person"]; seller: Seller; suspended: boolean }) {
+  const { access, homes, invites, seen, since, twins, unfinished } = seller;
   const [name, fields] = [firstName(person), { seen, userId: person.id }];
-  const actions = !active || access.status === "PENDING" ? null : access.status === "APPROVED" ? (
+  const actions = !active || since ? null : access.status === "PENDING" ? (
+    <ConfirmButton action={approveSeller} className="button ghost sm" confirm="Give access" danger={false} fields={fields} label="Give access without a verified home" title={`Give ${person.name} access?`}>
+      <p>Nobody has checked that {name} has a home to sell{hasId ? "" : ", or who they are"}. {name} will see every buyer&apos;s whole page right away.</p>
+    </ConfirmButton>
+  ) : access.status === "APPROVED" ? (
     <DecideButton action={suspendSeller} className="button secondary sm" confirm="Put on hold" fields={fields} label="Put on hold" reader={`${name} reads this.`} reasons={reasonsFrom(SELLER_HOLDS)} title="Put the seller access on hold">
       {name} can&apos;t look at buyers or invite them until you give the access back. What was approved by mistake waits for a decision again.{holdText(unfinished)}
     </DecideButton>
@@ -64,14 +79,14 @@ export function SellerPart({ active, person, seller }: { active: boolean; person
       <PressButton action={approveSeller} className="button secondary sm" fields={fields}>{access.status === "REJECTED" ? "Approve after all" : "Give access back"}</PressButton>
     </>
   );
-  const means = !actions || access.status === "APPROVED" ? undefined
+  const means = !actions || access.status === "APPROVED" || access.status === "PENDING" ? undefined
     : access.status === "REJECTED" ? `Approving lets ${name} look for buyers.` : `With the access back ${name} can look for buyers again.${resumeText(unfinished)}`;
   // Somebody who was rejected and asked again: that was the last time, not now.
-  const again = access.status === "PENDING" && access.reason;
+  const again = access.status === "PENDING" && !saysOurMistake(access.reason) && access.reason;
+  const isHeld = suspended || access.status === "SUSPENDED" || saysOurMistake(access.reason);
   return (
     <Part actions={actions} title="Seller">
-      <State means={means} step={access.status === "PENDING" ? undefined : access} {...access.status === "PENDING" && access.at ? { text: "Waiting for approval", tone: "wait" } : ACCESS[access.status]} />
-      {plan ? <p className="soft">{plan}</p> : null}
+      <State means={means} {...accessText(seller, suspended)} />
       {again ? <p className="soft">Rejected before{access.at ? <>, <Ago at={access.at} sentence /></> : null}: {access.reason}</p> : null}
       {twins.length ? (
         <p className="soft">
@@ -83,7 +98,7 @@ export function SellerPart({ active, person, seller }: { active: boolean; person
       {homes.list.length ? (
         <ul className="rows">
           {homes.list.map(({ facts, href, status }) => {
-            const { text, tone } = statusText(status);
+            const { text, tone } = isHeld && status.kind === "READY" ? { text: "On hold" } as Words : statusText(status);
             return <li key={facts.id}><Link className={`row ${styles.home}`} href={href}><HomeLine home={facts} /><Status tone={tone}>{text}</Status></Link></li>;
           })}
         </ul>
@@ -167,16 +182,16 @@ const aboutHome = (what: string, home: string) => (what === "invite" ? `the invi
 export function DealsPart({ deals: { list, more }, me, person }: Pick<PersonPage, "deals" | "person"> & { me: string }) {
   if (!list.length) return null;
   return (
-    <Part title="Open invites and chats">
+    <Part title="Invites and chats">
       <ul className="rows">
-        {list.map(({ home, id, other, sentAt, toBuyer, what, words }) => (
+        {list.map(({ bought, home, id, other, sentAt, toBuyer, what, words }) => (
           <li className={`row ${styles.deal}`} key={id}>
             <div className="row-text">
               <strong>{home}</strong>
               <span className="meta">{toBuyer ? "To" : "From"} <Link className="link" href={other.href}>{other.name}</Link> ({other.code}), <Ago at={sentAt} sentence /></span>
             </div>
             <Status tone={words.tone}>{words.label}</Status>
-            {[other.id, person.id].includes(me) ? null : (
+            {bought || [other.id, person.id].includes(me) ? null : (
               <DecideButton action={endDeal} className="button secondary sm" confirm="End" fields={{ inviteId: id }} label={<>End<span className="visually-hidden"> {aboutHome(what, home)}</span></>} reader="Only admins read this." reasons={reasonsFrom(DEAL_ENDINGS)} title={`End ${aboutHome(what, home)}`}>
                 {firstName(person)} and {firstName(other)} are told that it has ended, but not why. This can&apos;t be undone.
               </DecideButton>

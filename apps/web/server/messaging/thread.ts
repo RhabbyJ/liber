@@ -31,7 +31,7 @@ export async function threadOf(viewer: SessionUser, conversationId: string, part
   const selling = role === "SELLER";
   const [letters, next, reminders, tours] = await Promise.all([
     lettersAt(viewer.id, versionsIn(rows)),
-    state.kind !== "ended" ? null : selling ? nextStepOf(viewer, inviteId) : afterEnd(prisma, inviteId).then(({ mayAsk }) => (mayAsk ? "ASK" as const : null)),
+    state.kind !== "ended" ? null : selling ? nextStepOf(viewer, inviteId) : afterEnd(prisma, inviteId).then(async ({ mayAsk }) => (mayAsk ? "ASK" as const : await isListed(viewer.id) ? "FOUND" as const : "OFFLINE" as const)),
     selling && state.kind === "waiting" ? reminderOf(prisma, [inviteId]) : null,
     toursIn(viewer.id, conversationId, [...new Set(about)]),
   ]);
@@ -39,6 +39,8 @@ export async function threadOf(viewer: SessionUser, conversationId: string, part
     at, chat, letters: Object.fromEntries(letters), lines: rows.map((row) => lineFor(row, viewer.id, otherId)), more, next, reminder: reminders?.get(inviteId) ?? null, tours,
   };
 }
+
+const isListed = async (userId: string) => (await prisma.buyerProfile.count({ where: { hiddenAt: null, status: "ACTIVE", userId } })) > 0;
 
 /** Where a line about a letter leads changes with the versions after it, so the earlier ones always come along. */
 function versionsIn(rows: LineRow[]) {

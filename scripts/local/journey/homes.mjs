@@ -89,6 +89,12 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
       await phone.click("Keep editing");
       await phone.click("Save");
       await phone.see("Description saved");
+      // The way to the next part takes along what is typed in this one.
+      await desk.fill("Year built", "1948");
+      await desk.click("Verify this home");
+      await desk.settle();
+      assert.equal(await desk.evaluate("location.hash"), "#ownership");
+      assert.equal((await homesOf(owner))[0].yearBuilt, 1_948);
     });
 
     await step("photos: one that is broken stops nobody, the last can become the cover, and a deleted one comes back", async () => {
@@ -220,10 +226,27 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
     });
 
     const [house, spare] = other.homeIds;
+    const { conversationId } = await cast.invite(other, buyer, { answered: true });
+    const [page, reader] = await Promise.all([open(other, "/seller/properties"), open(buyer, `/messages/${conversationId}`, { width: 375 })]);
+    await step("a buyer's question is the seller's next step, on the home and in the menu, until it is answered", async () => {
+      await page.see("1 chat");
+      assert(!(await page.text()).includes("Your turn"), "Nobody has asked anything yet.");
+      await reader.fill("Message to Theo", "Is the roof new?");
+      await reader.click("Send");
+      await page.hear("Answer Maya");
+      assert.match(await page.evaluate("document.querySelector('.shell-nav a[href=\"/seller/properties\"]').textContent"), /^\d?Homes, 1 waiting for you$/);
+      await page.click("Answer Maya");
+      await page.at(`/messages/${conversationId}`);
+      await page.fill("Message to Maya", "From last year.");
+      await page.click("Send");
+      await page.gone("waiting for you");
+      await page.go(`/seller/properties/${house}/edit`, { status: 200 });
+      await page.see("Find buyers");
+    });
+
     await step("another address is another home: what ends is said with numbers first, and then it ends for everybody", async () => {
-      const { conversationId } = await cast.invite(other, buyer, { answered: true });
       await cast.invite(other, waiting);
-      const [page, reader] = await Promise.all([open(other, `/seller/properties/${house}/edit`), open(buyer, `/messages/${conversationId}`, { width: 375 })]);
+      await page.go(`/seller/properties/${house}/edit`, { status: 200 });
       await page.see("2 invited, ");
       await page.click("Change address");
       await page.fill("Street address", `77 Sample ${id} Lane`);

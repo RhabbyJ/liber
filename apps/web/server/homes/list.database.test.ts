@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buyer, home, invite, person, seller, sessionUser, undone, waitingDeal } from "../test/database";
+import { randomUUID } from "node:crypto";
+import { buyer, home, invite, person, seller, sessionUser, undone, waitingDeal, write } from "../test/database";
 import { rival, sentLetter, submit } from "../loi/letters.test-helper";
+import { readActivity } from "../notifications";
 import { ownHomes } from "./list";
 import { homePage } from "./page";
 
@@ -15,9 +17,10 @@ describe("a seller's homes", () => {
     await tx.invite.update({ data: { acceptedAt: new Date() }, where: { id: inviteId } });
     await tx.sellerProperty.create({ data: { ownerUserId: sellerId, propertyType: "LAND" } });
     const homes = await ownHomes(user);
-    expect(homes.map(({ buyers, missing, status }) => [status.kind, missing, buyers === null])).toEqual([["NEEDS_DETAILS", ["price", "photos"], true], ["READY", ["photos"], false]]);
-    expect(homes[0]!.talks).toBeNull();
-    expect(homes[1]).toMatchObject({ facts: { id: propertyId }, talks: { conversationIds: [conversationId], invites: 0 } });
+    expect(homes.map(({ buyers, missing, status }) => [status.kind, missing, buyers === null])).toEqual([["READY", ["photos"], false], ["NEEDS_DETAILS", ["price", "photos"], true]]);
+    expect(homes[1]!.talks).toBeNull();
+    // The newer one waits: buyers want this one.
+    expect(homes[0]).toMatchObject({ facts: { id: propertyId }, talks: { conversationIds: [conversationId], invites: 0 } });
   }));
 
   it("begin with the ones that wait for the seller, and show their first photo", () => undone(async (tx) => {
@@ -91,6 +94,36 @@ describe("a seller's homes", () => {
     await tx.invite.updateMany({ data: { acceptedAt: new Date() }, where: { id: { in: [deals[0]!.inviteId, deals[1]!.inviteId] } } });
     const talks = new Map((await ownHomes((await sessionUser(tx, sellerId))!)).map((one) => [one.facts.id, one.talks!]));
     expect([a, b].map((id) => [talks.get(id)!.conversationIds.length, talks.get(id)!.invites])).toEqual([[2, 0], [0, 1]]);
+  }));
+
+  it("say in which chats a buyer waits for the seller, and what is on hold", () => undone(async (tx) => {
+    const sellerId = await seller(tx);
+    const homeId = await home(tx, sellerId);
+    const [maya, owen, tess] = [await buyer(tx, "Maya Rivera"), await buyer(tx, "Owen Hart"), await buyer(tx, "Tess Moran")];
+    const deals = [];
+    for (const { profileId } of [maya, owen, tess]) deals.push(await invite(tx, { profileId, propertyId: homeId, sellerId }));
+    const [first, second] = [deals[0]!, deals[1]!];
+    await tx.invite.updateMany({ data: { acceptedAt: new Date() }, where: { id: { in: [first.inviteId, second.inviteId] } } });
+    const user = (await sessionUser(tx, sellerId))!;
+    const now = async () => [(await homePage(user, homeId))!.talks, (await readActivity(user)).waitingBuyers] as const;
+    expect(await now()).toEqual([expect.objectContaining({ asks: [], held: { chats: 0, invites: 0 }, invites: 1 }), 0]);
+    await write(tx, first.conversationId, maya.userId, "Is the roof new?");
+    await write(tx, second.conversationId, owen.userId, "Thank you.");
+    expect(await now()).toEqual([expect.objectContaining({ asks: [{ href: `/messages/${first.conversationId}`, name: "Maya", tour: false }] }), 1]);
+    await write(tx, first.conversationId, sellerId, "Two years old. Is that fine?");
+    const tour = (hours: number) => tx.tour.create({
+      data: { clientActionId: randomUUID(), conversationId: second.conversationId, durationMinutes: 30, proposedByUserId: owen.userId, slots: [new Date(Date.now() + hours * 3_600_000)] }, select: { id: true },
+    });
+    const { id } = await tour(-2);
+    expect((await now())[1]).toBe(0);
+    await tx.tour.delete({ where: { id } });
+    await tour(24);
+    expect(await now()).toEqual([expect.objectContaining({ asks: [{ href: `/messages/${second.conversationId}`, name: "Owen", tour: true }] }), 1]);
+    await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "REJECTED" }, where: { id: homeId } });
+    expect(await now()).toEqual([expect.objectContaining({ asks: [], held: { chats: 2, invites: 1 } }), 0]);
+    await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "NOT_SUBMITTED" }, where: { id: homeId } });
+    await home(tx, sellerId, { createdAt: new Date(Date.now() + 60_000) });
+    expect((await ownHomes(user))[0]!.facts.id).toBe(homeId);
   }));
 
   it("show the letters that came in, and that one of them waits for an answer", () => undone(async (tx) => {

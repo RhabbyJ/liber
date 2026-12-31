@@ -28,7 +28,6 @@ describe("robots.txt", () => {
   it("never guesses the address of the sitemap", () => {
     live();
     vi.stubEnv("SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public-fallback.example");
     expect(robots().sitemap).toBeUndefined();
   });
 });

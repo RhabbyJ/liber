@@ -1,4 +1,4 @@
-import { PROFILE_HIDINGS, SELLER_REJECTIONS } from "@liber/validators";
+import { PROFILE_HIDINGS, saysOurMistake, SELLER_REJECTIONS } from "@liber/validators";
 import { DecideButton } from "../../../../components/admin/decide-button";
 import { DecisionBar } from "../../../../components/admin/decision-bar";
 import { PressButton } from "../../../../components/admin/press-button";
@@ -16,14 +16,16 @@ import type { PersonPage } from "../../../../server/admin/person";
 export function PersonDecision({ found: { buyer, mine, person, seller, suspended }, show }: { found: PersonPage; show?: string }) {
   const name = firstName(person);
   const from: Record<string, string> = show ? { show } : {};
-  const asks = !suspended && seller?.access.status === "PENDING";
+  const asks = !suspended && seller?.since;
   const changed = !suspended && buyer?.hidden?.changedAt;
   if (mine && (asks || changed)) return <DecisionBar note="This is your own. Another admin decides it." />;
   if (asks && !(changed && show === "profiles")) {
-    const fields = { ...from, seen: seller.seen, userId: person.id };
+    const { access: { by, reason }, seen, since } = seller;
+    const fields = { ...from, seen, userId: person.id };
+    const mistake = saysOurMistake(reason);
     return (
-      <DecisionBar key="seller" note={!seller.access.at ? `The first verified home lets ${name} look for buyers. Approving does it now.` : <>{seller.since ? <>{seller.access.reason ? "Asked again " : seller.access.by ? `Taken back by ${seller.access.by} ` : "Asked "}<Ago at={seller.since} sentence />. </> : null}Approving lets {name} look for buyers.</>}>
-        <DecideButton action={rejectSeller} confirm="Reject" fields={fields} first={seller.access.reason} label="Reject" letter="R" reader={`${name} reads this.`} reasons={reasonsFrom(SELLER_REJECTIONS)} title={`Reject ${person.name}`}>
+      <DecisionBar key="seller" note={<>{mistake || reason ? <>{mistake ? `Taken back${by ? ` by ${by}` : ""}` : "Asked again"} <Ago at={since!} sentence />. </> : null}Approving lets {name} look for buyers{mistake ? " again" : ""}.</>}>
+        <DecideButton action={rejectSeller} confirm="Reject" fields={fields} first={mistake ? null : reason} label="Reject" letter="R" reader={`${name} reads this.`} reasons={reasonsFrom(SELLER_REJECTIONS)} title={`Reject ${person.name}`}>
           {name} can still add homes, and can ask again.
         </DecideButton>
         <PressButton action={approveSeller} fields={fields} letter="A">{changed ? "Approve as seller" : "Approve"}</PressButton>

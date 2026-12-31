@@ -20,14 +20,18 @@ Everybody gets the same page and the same numbers. What differs is how much of a
 
 - Approved sellers and admins get whole cards. Everybody else gets previews: first name and initial, places, a budget rounded to
   $50,000, the wishes and the badges. No id, no picture, no note, nothing about paying or timing. A guest's card opens "Create
-  account", which leads back to this search. For a seller who waits it opens nothing, and a line above the list says when it will.
+  account", which leads back to this search, to the top of the list. For a seller without access a card, and a row in the panel of
+  a pin, says what is missing and leads there (`step-dialog.tsx`), as does the note over the list. Both ask `sellerStep()` in
+  `server/buyers/seller-step.ts`. For whoever only buys a card is no link.
 - For previews the search itself counts with the rounded budget, in the filter, the curve and the order, and ignores the filters
   for paying and timing. So no row of questions finds out more than the card says. Never add a filter for something it hides.
-- A buyer who cannot invite anybody reads one line over the list: what comes next for them (`nextForBuyer()` in
-  `server/invites/next.ts`), why sellers do not find them, or that homes come by invite.
+- A buyer reads one line before the title: what comes next for them (`nextForBuyer()` in `server/invites/next.ts`), why sellers
+  do not find them, or that these are buyers like them and homes come by invite. Whoever buys and sells and still has both
+  the profile and a home before them reads it in one note.
 - Over the list stands what those who fit are like together, as Zillow says it over the homes of a town: the budget in the
   middle, who can buy within three months, who is new this week (`crowd`). Only for five or more, and for previews without the
-  time, or two searches side by side would tell what a card hides.
+  time, or two searches side by side would tell what a card hides. With fewer the line says who is counted.
+- An approved seller who has chosen nothing reads over the list how many buyers fit the home they used last, with the way to them.
 - Guests get the first 4 and no other pages. Signed-in people without approval page through all of them.
 - Nobody meets themselves, people they hid, or anybody on either side of a block.
 - A seller meets at most 500 different buyers a day (`shown.ts`), so nobody copies the directory. The list then ends with the last
@@ -37,6 +41,12 @@ Everybody gets the same page and the same numbers. What differs is how much of a
 
 - The filters describe the seller's home. A buyer fits when every wish they named is met; what the home does not say counts
   against nobody. A close match misses exactly one wish by a little: `matchColumns` says how little, and the card by how much.
+- When nobody fits, the list goes on with up to twelve who want the chosen place, or one the home lies in or next to, and miss more
+  (`others`), the least far off first. They pass the filters about the buyer, count nowhere and are no matches: each card says
+  what misses. Beside "No buyers fit yet" stands the one change that brings the most, for the price with what these buyers pay.
+- "Best match" and "Recently active" put who names the chosen place before who names a larger one around it. The card says the
+  place that was asked for first, and "San Fernando Valley, including Glendale" where only the larger one was named.
+- With a home chosen the number says how many of those who fit are invited to it already, and "Best match" puts them last.
 - `?home=<id>` fills the filters from a home of one's own. A value given by hand wins, and "any" leaves one out of the comparison.
   The home's own place is then the wish; `area` narrows further.
 - What a home of the chosen type does not have is not asked for: land has no bedrooms, a condo no lot. It leaves the address and

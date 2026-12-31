@@ -104,6 +104,9 @@ export function openStep(answers: BuyerAnswers): Step {
   return last < 0 ? "money" : extras[Math.min(last + 1, extras.length - 1)]!;
 }
 
+/** The way into a profile that is not online yet, called the same on every page. There is one as soon as an answer is saved. */
+export const beginProfile = (profile: object | null) => (profile ? "Finish your profile" : "Create your profile");
+
 /** Whether a step that may be left out has an answer. */
 export function isAnswered(step: Step, answers: BuyerAnswers) {
   const { bio, conditions, lotSizeMax, lotSizeMin, mustHaves, niceToHaves, squareFeetMax, squareFeetMin, yearBuiltMin } = tidyProfile(answers);

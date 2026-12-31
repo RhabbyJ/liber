@@ -1,17 +1,20 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { listOf } from "../../lib/format";
 import { agreeLoi, declineLoi, sendLoiAgain, withdrawLoi } from "../../server/loi/actions";
 import { ConfirmButton } from "../ui/confirm-button";
 import { Counts } from "../ui/fact-list";
+import { contractText } from "./glance";
 import { useToPreApproval } from "./pre-approval";
-import { useAnswerBy } from "./use-answer-by";
+import { BesideTour, useAnswerBy, type Tour } from "./use-answer-by";
 
 /** The letter as this person has it in front of them, and who hears of the answer. */
 export type Answering = {
-  /** Other buyers a seller has agreed on terms with for this home. */
+  /** Other buyers a seller has agreed on terms with for this home, or a buyer's other homes. */
   agreedWith: string[];
+  /** Those of them with whom there is a contract. */
+  contractWith: string[];
   /** The letter in a few words, see glanceLine(). */
   facts: string[];
   /** The chat is on hold: one can still say no, but nothing new can be sent. */
@@ -24,6 +27,7 @@ export type Answering = {
   price: string;
   selling: boolean;
   sequence: number;
+  tour: Tour;
 };
 
 /** The same press is the same id, so a repeated request does nothing. Use these with a key that changes with the version. */
@@ -33,21 +37,23 @@ function useSeen({ letterId, sequence }: Answering) {
 }
 
 /** To what somebody is about to say yes. */
-function Gist({ of: { agreedWith, facts, home, price } }: { of: Answering }) {
+function Gist({ of }: { of: Answering }) {
+  const { agreedWith, facts, home, price, selling } = of;
+  const bound = contractText(of);
   return (
     <>
       <div>
         <p><strong>{price}</strong> for {home}</p>
         <Counts className="soft" parts={facts} />
       </div>
-      {agreedWith.length ? <p>You already agreed on terms with {listOf(agreedWith)} for this home.</p> : null}
+      {bound ? <p><strong>{bound}</strong></p> : agreedWith.length ? <p>You already agreed on terms {selling ? `with ${listOf(agreedWith)} for this home` : `for ${listOf(agreedWith)}`}.</p> : null}
     </>
   );
 }
 
 export function AgreeButton({ className = "", of }: { className?: string; of: Answering }) {
   const [fields, toPreApproval] = [useSeen(of), useToPreApproval()];
-  const look = { className: `button ${className}`, label: <span>Agree to terms <small>for contract preparation</small></span> };
+  const look = { className: `button ${of.contractWith.length ? "secondary " : ""}${className}`, label: <span>Agree to terms <small>for contract preparation</small></span> };
   if (of.needsPaper) return <button className={look.className} onClick={toPreApproval} type="button">{look.label}</button>;
   return (
     <ConfirmButton {...look} action={agreeLoi} confirm="Agree to terms" danger={false} fields={fields} title="Agree to terms for contract preparation?">
@@ -67,6 +73,7 @@ export function AgainButton({ className = "", of }: { className?: string; of: An
     <ConfirmButton {...look} action={sendLoiAgain} confirm={of.selling ? "Submit counter" : "Submit LOI"} danger={false} fields={fields} title="Propose the same terms again?">
       <Gist of={of} />
       <p>{of.other} can reply until {until}.</p>
+      <BesideTour tour={of.tour} />
       <p className="fine">This is not an offer, a contract or a signature.</p>
     </ConfirmButton>
   );
@@ -78,14 +85,14 @@ const after = ({ held, other, selling }: Answering) => (held ? "A new one can be
 export function DeclineButton({ className, of }: { className?: string; of: Answering }) {
   return (
     <ConfirmButton action={declineLoi} cancel="Keep it" className={className} confirm="Decline" fields={useSeen(of)} label="Decline" title="Decline these terms?">
-      <p>This ends the letter, and {of.other} is told. {after(of)}</p>
+      <p>This ends the LOI, and {of.other} is told. {after(of)}</p>
     </ConfirmButton>
   );
 }
 
-export function WithdrawButton({ children = "Withdraw", className, of }: { children?: ReactNode; className?: string; of: Answering }) {
+export function WithdrawButton({ className, of }: { className?: string; of: Answering }) {
   return (
-    <ConfirmButton action={withdrawLoi} cancel="Keep it" className={className} confirm="Withdraw" fields={useSeen(of)} label={children} title="Withdraw this version?">
+    <ConfirmButton action={withdrawLoi} cancel="Keep it" className={className} confirm="Withdraw" fields={useSeen(of)} label="Withdraw" title="Withdraw this version?">
       <p>{of.other} can&apos;t answer it anymore, and is told. {after(of)}</p>
     </ConfirmButton>
   );

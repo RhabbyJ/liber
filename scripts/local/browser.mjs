@@ -477,7 +477,8 @@ function helpers() {
       if (!hit || !(target.contains(hit) || hit.contains(target) || element.contains(hit) || [...(element.labels ?? [])].some((label) => label.contains(hit)))) return null;
       return { x, y };
     },
-    sees: (text, pattern) => (pattern ? new RegExp(text, "i").test(document.body.innerText) : tidy(document.body.innerText).includes(tidy(text))),
+    // Not while something still fades (components/ui/leave.ts): its picture has the words of the page that was there before.
+    sees: (text, pattern) => !document.querySelector("[data-leaving]") && (pattern ? new RegExp(text, "i").test(document.body.innerText) : tidy(document.body.innerText).includes(tidy(text))),
     /** Two CSS modules set one property of one element with the same weight: a part and whoever gave it a `className`. */
     undecided() {
       const MODULE = /([\w-]+?)-module__[\w-]+?__([\w-]+)/;

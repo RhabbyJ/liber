@@ -11,6 +11,7 @@ const price = (id: string, line: number) => ({ ...invite(id), before: 900_000, l
 const letter = (id: string, revision: number) =>
   ({ answerBy: "Sat, Dec 26, 11:00 AM PT", conversationId: id, counter: false, exchangeId: `letter-${id}`, home, kind: "letter" as const, negotiationId: `letter-${id}`, revision, who: "Nora E." });
 const tour = (id: string, tourId: string) => ({ conversationId: id, home, times: 2, tourId, when: "Sat, Dec 26 at 11:00 AM PT", who: "Nora E." });
+const held = (id: string, at: number) => ({ answerBy: null, at, conversationId: id, home, who: "Nora E." });
 const decided = (propertyId: string, decisionId: string) => ({ decisionId, home, propertyId, reason: "The first page is missing.", version: 1, watched: true });
 const alert = (searchId: string, at: string) => ({ at, count: 3, name: "Up to $1.2M", query: "", searchId });
 const paper = (row: string) => ({ badge: "Badge", badgeId: row, covers: null, decision: "1", documentId: row, href: `/buyer/badges#${row}`, label: "document", reason: "The first page is missing.", wants: null });
@@ -33,12 +34,15 @@ describe("a line takes the place of", () => {
     ["the times that led to a tour, and of a tour that is cancelled",
       [["TOUR_DECLINED", tour("a", "1")], ["TOUR_PROPOSED", tour("a", "2")], ["TOUR_CONFIRMED", tour("a", "2")], ["TOUR_REMINDER", tour("a", "2")], ["TOUR_CANCELLED", tour("a", "2")]],
       ["TOUR_CANCELLED:2"]],
-    ["the tour that is on hold, and is on again", [["TOUR_REMINDER", tour("a", "2")], ["TOUR_HELD", tour("a", "2")], ["TOUR_REMINDER", { ...tour("a", "2"), again: true }]], ["TOUR_REMINDER:2:again"]],
-    ["the times nobody has answered", [["TOUR_PROPOSED", tour("a", "1")], ["TOUR_MISSED", tour("a", "1")]], ["TOUR_MISSED:1"]],
+    ["the tour that is on hold, and is on again", [["TOUR_REMINDER", tour("a", "2")], ["TOUR_HELD", { ...tour("a", "2"), at: 5 }], ["TOUR_REMINDER", { ...tour("a", "2"), at: 6 }]], ["TOUR_REMINDER:2:6"]],
+    ["the times nobody has answered, and of the reminder of them", [["TOUR_PROPOSED", tour("a", "1")], ["TOUR_WAITING", tour("a", "1")], ["TOUR_MISSED", tour("a", "1")]], ["TOUR_MISSED:1"]],
+    ["the hold that is over, and of the one before", [["DEAL_HELD", held("a", 1)], ["DEAL_RESUMED", held("a", 2)], ["DEAL_HELD", held("a", 3)], ["DEAL_RESUMED", held("a", 4)]], ["DEAL_RESUMED:a:4"]],
     ["whatever wants an answer in a chat that has ended",
-      [["TOUR_PROPOSED", tour("a", "1")], ["LOI_RECEIVED", letter("a", 1)], ["PRICE_CHANGED", price("a", 4)], ["DEAL_ENDED", { ...invite("a"), who: null }]],
+      [["TOUR_PROPOSED", tour("a", "1")], ["LOI_RECEIVED", letter("a", 1)], ["PRICE_CHANGED", price("a", 4)], ["DEAL_SILENT", { ...held("a", 1), since: 2 }], ["DEAL_HELD", held("a", 5)], ["DEAL_ENDED", { ...invite("a"), who: null }]],
       ["DEAL_ENDED:a"]],
     ["the decision about a home before it", [["HOME_REJECTED", decided("a", "1")], ["HOME_VERIFIED", decided("a", "2")], ["HOME_UNVERIFIED", decided("a", "3")]], ["HOME_UNVERIFIED:a:3"]],
+    ["the paper a home needs, once it is there", [["HOME_NEEDS_PAPER", decided("a", "1")], ["HOME_VERIFIED", decided("a", "2")]], ["HOME_VERIFIED:a:1:2"]],
+    ["what an ID check still needs", [["ID_CHECK_PAID", { checkId: "a" }], ["ID_CHECK_FAILED", { at: 1, checkId: "a" }], ["ID_OTHER_NAME", { at: 2, checkId: "a" }]], ["ID_OTHER_NAME:a:2"]],
     ["the document that was turned down", [["DOCUMENT_REJECTED", paper("funds")], ["BADGE_GRANTED", paper("funds")]], ["BADGE_GRANTED:funds"]],
     ["the alert before about the same search", [["SEARCH_ALERT", alert("a", "1")], ["SEARCH_ALERT", alert("b", "1")], ["SEARCH_ALERT", alert("a", "2")]], ["SEARCH_ALERT:a:2", "SEARCH_ALERT:b:1"]],
     ["the seller account's state before", [["SELLER_REJECTED", { decision: "1", reason: "No." }], ["SELLER_APPROVED", { decision: "2" }]], ["SELLER_APPROVED:2"]],

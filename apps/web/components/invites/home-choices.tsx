@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import type { DealState } from "../../lib/deal-text";
 import { countOf } from "../../lib/format";
+import { agreedText } from "../../lib/property-steps";
 import type { HomeChoice } from "../../server/invites/compose";
 import { beforeText, notReadyText, notStated } from "../buyer/invite-offer";
 import { HomeLine } from "../home/home-line";
@@ -54,7 +55,7 @@ export function HomeChoices({ buyerId, chosen, homes, missing, name, onChoose }:
   );
 }
 
-function Free({ alone, buyerId, checked, choice: { before, home, lines }, name, onChoose }: About & { alone: boolean; checked: boolean; choice: HomeChoice; onChoose: (id: string) => void }) {
+function Free({ alone, buyerId, checked, choice: { agreed, before, home, lines }, name, onChoose }: About & { alone: boolean; checked: boolean; choice: HomeChoice; onChoose: (id: string) => void }) {
   return (
     <div className={styles.choice}>
       <label className="row">
@@ -62,7 +63,7 @@ function Free({ alone, buyerId, checked, choice: { before, home, lines }, name, 
         <HomeLine home={home}>{before?.state.kind === "ended" ? <span className="meta">{beforeText(before.state, name)}</span> : null}</HomeLine>
         <span className={styles.fit}>{matchHeadline(lines)}</span>
       </label>
-      {checked ? <div className={styles.about}><FitGlance lines={lines} name={name} /><Better buyerId={buyerId} home={home} missing={notStated(lines)} /></div> : null}
+      {checked ? <div className={styles.about}>{agreed.length ? <p>{agreedText(agreed)}. <Link className="link" href={agreed[0]!.href}>See LOI</Link></p> : null}<FitGlance lines={lines} name={name} /><Better buyerId={buyerId} home={home} missing={notStated(lines)} /></div> : null}
     </div>
   );
 }

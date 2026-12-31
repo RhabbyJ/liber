@@ -16,7 +16,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
   // Advice of the development server about the first photo in view.
   fine(/Largest Contentful Paint/);
   const [maya, omar, nora, sven] = await Promise.all([
-    cast.buyer("Maya Reed"), cast.buyer("Omar Ruiz", { badges: [] }), cast.seller("Nora Ellison", [{ price: 1_150_000 }]), cast.buyer("Sven Stranger"),
+    cast.buyer("Maya Reed"), cast.buyer("Omar Ruiz", { badges: [] }), cast.seller("Nora Ellison", [{ photos: ["house-1"], price: 1_150_000 }]), cast.buyer("Sven Stranger"),
   ]);
   const [talk, second] = [await cast.invite(nora, maya, { answered: true }), await cast.invite(nora, omar, { answered: true })];
   const lettersIn = async ({ conversationId }) => (await db.query(`SELECT id, status::text FROM public."LoiNegotiation" WHERE "conversationId" = $1 ORDER BY attempt`, [conversationId])).rows;
@@ -67,9 +67,6 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
 
   const letter = await step("four questions make a first letter, and closing the page loses nothing", async () => {
     await go(phone, `/messages/${talk.conversationId}`);
-    await phone.click("Add a tour, a letter or a quick reply");
-    // The sheet slides in from below.
-    await sleep(400);
     await phone.click("Write a letter of intent");
     await phone.see("What price do you propose?");
     await phone.fill("Price", "1.12M");
@@ -80,10 +77,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.gone("Other closing costs");
     assert.equal(await priceIn(phone), "1,120,000");
     await phone.see("Is the home inside the City of Los Angeles?");
-    await phone.see("Is that right?");
-    await phone.click("Continue");
-    await phone.see("Say whether the home is inside the City of Los Angeles.");
-    await phone.click("No");
+    await phone.see("Our map says no.");
     await phone.click("Continue");
     await phone.see("How will you pay?");
     await phone.see("You can change this until Nora answers.");
@@ -98,13 +92,16 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.see("Saved");
     const [{ id }] = await lettersIn(talk);
     await go(phone, `/negotiations/${id}`);
-    // The usual times are there already, so it goes on with the next open question.
+    // It goes on where she left.
+    await phone.see("How much time do you need?");
+    await phone.click("Continue");
     await phone.see("Who is buying?");
-    await phone.fill("Legal name", "Maya Reed");
-    await phone.fill("Email", "maya@example.com");
+    // As in her account.
+    const known = await phone.evaluate("[...document.querySelectorAll('input')].map(({ value }) => value)");
+    for (const value of ["Maya Reed", maya.email]) assert(known.includes(value), `"${value}" has to be typed again.`);
     await phone.fill("Phone", "626 555 0101");
     await phone.click("Continue");
-    await phone.see("Check your letter");
+    await phone.see("Check your LOI");
     for (const words of ["Pacific Home Loans", "14 days"]) await phone.see(words);
     // Her agent reads it first, on paper: only the letter, and that it is a draft.
     await phone.send("Emulation.setEmulatedMedia", { media: "print" });
@@ -117,21 +114,23 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
 
   await step("it goes out once, and the seller sees it come in", async () => {
     await go(desk, "/negotiations");
-    await desk.see("No letters yet");
+    await desk.see("No LOIs yet");
     // Whoever has the chat open sees the letter there, and nothing at the edge of the screen says it again.
     const chat = await open(nora, `/messages/${talk.conversationId}`);
     await chat.see("Message");
     await chat.evaluate("void (window.said = '', window.watch = setInterval(() => { said += document.querySelector('.toast')?.innerText ?? ''; }, 50))");
-    await phone.click("Review letter");
-    await phone.see("Your letter to Nora");
+    await phone.click("Continue");
+    await phone.see("Your LOI to Nora");
     await confirm(phone, "Waiting for Nora");
     assert.deepEqual((await lettersIn(talk)).map(({ status }) => status), ["AWAITING_SELLER_RESPONSE"]);
     await desk.hear("$1,120,000");
     await chat.hear("Answer LOI");
     await sleep(3_000);
     assert.doesNotMatch(await chat.evaluate("clearInterval(watch), said"), /letter of intent/);
+    assert.match(await chat.text(), /Letter of intent \(LOI\)\s+\$1,120,000[^]*Reply by/, "The letter is not in the chat.");
     await desk.click("Maya R.");
     await desk.see("Your turn");
+    await desk.see("$30,000 below your asking price");
   });
 
   // With Maya it goes on to a yes.
@@ -181,11 +180,11 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.press("Enter");
     await phone.see("Saved");
     await tablet.fill("Price", "1,130,000");
-    await tablet.see("You changed this letter in another tab or on another device");
+    await tablet.see("You changed this LOI in another tab or on another device");
     // It comes while somebody types. Their next key answers nothing.
     await tablet.press("Enter");
     await tablet.click("This one");
-    await tablet.gone("You changed this letter in another tab or on another device");
+    await tablet.gone("You changed this LOI in another tab or on another device");
     await tablet.see("Saved");
     await tablet.click("Review counter");
     await confirm(tablet, "Waiting for Nora");
@@ -243,9 +242,9 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     const [{ id }] = await lettersIn(second);
     const terms = { ...firstOfMaya, buyerContact: { company: "", email: "omar@example.com", name: "", phone: "626 555 0102" }, buyerName: "Omar Ruiz", price: 111_000_000 };
     await request(omar, draftOf(id), { body: { sequence: 0, terms, version: 0 }, method: "PUT" });
-    await go(laptop, `/negotiations/${id}`);
-    await laptop.see("Check your letter");
-    await laptop.click("Review letter");
+    await go(laptop, `/negotiations/${id}?step=check`);
+    await laptop.see("Check your LOI");
+    await laptop.click("Continue");
     await laptop.see("Upload your pre-approval letter first.");
     assert.equal(await laptop.evaluate("document.activeElement.innerText"), "Choose file", "The keyboard is not where the letter is missing.");
     const folder = mkdtempSync(path.join(tmpdir(), "liber-letter-"));
@@ -257,8 +256,8 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     } finally {
       rmSync(folder, { force: true, recursive: true });
     }
-    await laptop.click("Review letter");
-    await laptop.see("Your letter to Nora");
+    await laptop.click("Continue");
+    await laptop.see("Your LOI to Nora");
     await confirm(laptop, "Waiting for Nora");
 
     // Somebody else's letter put into his own form changes nothing.
@@ -284,11 +283,11 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await laptop.gone("Withdraw this version?");
     for (let tries = 0; (await laptop.evaluate("document.activeElement.tagName")) !== "H1"; tries += 1) { assert(tries < 60, "The keyboard starts again at the top of the page."); await sleep(50); }
     await laptop.click("Start a new LOI");
-    await laptop.see("Your new letter");
-    await laptop.click("Review letter");
+    await laptop.see("Your new LOI");
+    await laptop.click("Review LOI");
     await laptop.see("The same terms as before.");
     await confirm(laptop, "Waiting for Nora");
-    await office.hear("Letter of intent from Omar");
+    await office.hear("Letter of intent (LOI) from Omar");
   });
 
   const late = () => step("when the time is up, what somebody was writing is kept, and they can go on", async () => {
@@ -296,7 +295,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await office.see("Your counter");
     await office.fill("Price", "1,150,000");
     // Not the "Saved" of the navigation.
-    await office.see("Back to the letter\\s+Saved", { pattern: true });
+    await office.see("Back to the LOI\\s+Saved", { pattern: true });
     await office.evaluate("scrollTo(0, 300); null");
     // Versions cannot be changed, so the rules are off for this one step.
     const client = await db.connect();
@@ -316,7 +315,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     for (const who of [omar, nora]) assert.equal(await told(who, "LOI_EXPIRED"), 1, `${who.name} was told more or less than once.`);
     await laptop.hear("Nora didn't answer by");
     assert(await laptop.evaluate("[...document.querySelectorAll('h2')].some(({ textContent }) => textContent === 'Expired')"), "The page has another word for it than the list.");
-    await office.click("Back to the letter");
+    await office.click("Back to the LOI");
     await office.see("You didn't answer by");
     await office.click("Continue your changes");
     await office.see("Your counter");
@@ -337,7 +336,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
   const reuse = () => step("the usual terms of an earlier letter come over in one press, and go back in one", async () => {
     await office.click("Change it");
     await office.see("Correct your counter");
-    await office.click("Use terms from an earlier letter");
+    await office.click("Use terms from an earlier LOI");
     await office.see("Price, financing, names and quotes stay as they are here.");
     await office.click("45 days after the contract");
     await office.see("Taken from 100 Nora");
@@ -363,4 +362,40 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
   });
 
   await Promise.all([compare(), reuse(), strangers()]);
+
+  await step("a contract and a closing are said by hand, can be taken back, and the home goes to the archive as sold", async () => {
+    const at = `/negotiations/${(await lettersIn(talk)).at(-1).id}`;
+    await Promise.all([go(phone, at), go(desk, at)]);
+    await phone.click("We have a contract");
+    await Promise.all([confirm(phone, "From now on your contract counts."), desk.hear("Under contract")]);
+    await desk.click("It fell through");
+    await desk.see("Did the sale fall through?");
+    await Promise.all([confirm(desk, "Fell through"), phone.hear("Start a new LOI")]);
+    // Only who said so can take it back.
+    await phone.gone("It's still on");
+    await desk.click("It's still on");
+    await Promise.all([confirm(desk, "From now on your contract counts."), phone.hear("Under contract")]);
+    await phone.click("The sale closed");
+    await Promise.all([confirm(phone, "Congratulations on your new home."), desk.hear("Maya says so.")]);
+
+    // Nothing of Nora's has changed yet. Omar is still in contact about the home.
+    const isAway = async () => (await db.query(`SELECT "archivedAt" IS NOT NULL AS away FROM public."SellerProperty" WHERE id = $1`, [nora.homeIds[0]])).rows[0].away;
+    assert.equal(await isAway(), false, "A buyer can put a seller's home away.");
+    await go(office, "/seller/properties");
+    await office.click("Confirm the sale");
+    await office.click("Mark the home as sold");
+    await office.see("1 other buyer");
+    await confirm(office, "Congratulations on the sale.");
+    assert.equal(await isAway(), true, "The sold home is still among the others.");
+    await go(office, "/seller/properties?show=archived");
+    await office.see("Sold");
+
+    // Omar reads that the home is gone, and nothing of a sale. Maya keeps the page of her home.
+    await go(laptop, `/messages/${second.conversationId}`);
+    await laptop.see("no longer available");
+    assert(!/sold|sale/i.test(await laptop.evaluate("document.querySelector('main').innerText")), "The other buyer learns of the sale.");
+    await go(phone, `/buyer/invites/${talk.inviteId}`);
+    await phone.see("Nora");
+    assert(await phone.evaluate("document.querySelector('main img[src*=\"property-images\"]') !== null"), "The home is taken from whoever bought it.");
+  });
 }

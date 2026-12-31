@@ -12,7 +12,7 @@ import { watchLive } from "./watch-live";
 type Connection = Parameters<typeof import("../../lib/realtime").connectRealtime>[0];
 const START = Date.parse("2026-12-24T10:00:00Z");
 const counts = (change: Partial<Live> = {}): Live => ({
-  adminWork: 0, at: Date.now(), newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingInvites: 0, ...change,
+  adminWork: 0, at: Date.now(), newestChat: null, recent: [], unreadConversations: 0, unreadNotifications: 0, waitingBuyers: 0, waitingInvites: 0, ...change,
 });
 const notice = (id: string): NotificationItem => ({ actionLabel: "Open", body: "", createdAt: new Date(Date.now()).toISOString(), href: "/saved", id, read: false, title: id, type: "X" });
 

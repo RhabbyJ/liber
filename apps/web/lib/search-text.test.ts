@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matchHome, type HomeToMatch, type Wishes } from "./match";
-import { fitText } from "./search-text";
+import { fitText, unstatedText } from "./search-text";
 
 const wishes: Wishes = {
   areas: [{ id: "1", name: "Pasadena", slug: "pasadena" }, { id: "2", name: "Glendale", slug: "glendale" }], bathroomsMin: 2, bedroomsMin: 3, budgetMax: 1_250_000, budgetMin: null, conditions: [],
@@ -12,10 +12,13 @@ const home: HomeToMatch = {
 const text = (facts: Partial<HomeToMatch>, wanted: Partial<Wishes> = {}) => fitText(matchHome({ ...home, ...facts }, { ...wishes, ...wanted }));
 
 describe("the line on a card about the fit", () => {
-  it("says that everything fits, or which facts the home does not state", () => {
+  it("says that it fits, and keeps apart which facts the home does not state", () => {
     expect(text({})).toEqual({ fits: true, text: "Fits every wish" });
-    expect(text({ price: null })).toEqual({ fits: true, text: "Fits · Price not stated" });
-    expect(text({ features: [], price: null })).toEqual({ fits: true, text: "Fits · 2 facts not stated" });
+    expect(text({ price: null })).toEqual({ fits: true, text: "Fits", unstated: ["price"] });
+    expect(text({ features: [], price: null })).toEqual({ fits: true, text: "Fits", unstated: ["price", "features"] });
+    expect(unstatedText([text({}), null, text({ beds: 2 })])).toBeNull();
+    expect(unstatedText([text({ price: null }), text({})])).toBe("1 of these buyers asks for the price, which your home doesn't state.");
+    expect(unstatedText([text({ price: null }), text({ features: [], price: null })])).toBe("2 of these buyers ask for the price and features, which your home doesn't state.");
   });
 
   it.each<[Partial<HomeToMatch>, string]>([
@@ -39,8 +42,11 @@ describe("the line on a card about the fit", () => {
     expect(text({ yearBuilt: 1952 }, { yearBuiltMin: 1990 })).toEqual({ fits: false, text: "Wants 1990 or newer" });
   });
 
-  it("only counts when more is missed", () => {
-    expect(text({ beds: 1, price: 2_000_000 })).toEqual({ fits: false, text: "Fits 5 of 7 wishes" });
+  it("names all that is missed, three things at most and the place last", () => {
+    expect(text({ beds: 1, price: 2_000_000 })).toEqual({ fits: false, text: "$750,000 over their budget and 2 beds too few" });
+    expect(text({ features: ["POOL"], inArea: false, type: "CONDO" })).toEqual({ fits: false, text: "Wants house or townhouse and garage, in another place" });
+    expect(text({ baths: 1, beds: 1, inArea: false, nearArea: true, price: 2_000_000, squareFeet: 900 })).toEqual({ fits: false, text: "$750,000 over their budget, 2 beds too few and 2 more, just outside their area" });
+    expect(text({ beds: 2, features: ["YARD"] })).toEqual({ fits: false, text: "1 bed too few and wants garage and pool" });
   });
 
   it("stays silent when there is nothing to compare", () => {

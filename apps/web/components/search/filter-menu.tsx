@@ -10,7 +10,7 @@ import styles from "./filter-menu.module.css";
 import { useSearch } from "./search-context";
 
 /** A phone, also on its side: a panel under the button would have no room. */
-const PHONE = "(max-width: 639px), (max-width: 1007px) and (max-height: 500px)";
+export const PHONE = "(max-width: 639px), (max-width: 1007px) and (max-height: 500px)";
 
 /**
  * A button of the toolbar that shows what is chosen and opens the controls for it: a panel under the button, on phones a

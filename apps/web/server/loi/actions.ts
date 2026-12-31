@@ -1,6 +1,6 @@
 "use server";
 
-import { answerLoiSchema, loiSellerSchema, ownCostsSchema, sendLoiSchema, startLoiSchema, uuid } from "@liber/validators";
+import { answerLoiSchema, loiOutcomeSchema, loiSellerSchema, ownCostsSchema, sendLoiSchema, startLoiSchema, uuid } from "@liber/validators";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { endTime } from "../../lib/format";
@@ -8,6 +8,7 @@ import { firstName } from "../../lib/person";
 import { action } from "../core/action";
 import { endLetter } from "./answer";
 import { discardDraft } from "./draft";
+import { sayOutcome } from "./outcome";
 import { saveOwnCosts } from "./own-costs";
 import { saveSeller } from "./seller";
 import { sendLetter } from "./send";
@@ -60,6 +61,13 @@ export const nameSeller = action({ input: loiSellerSchema, limit: answers, name:
   refresh();
   const { who } = await saveSeller(user.id, letterId, seller.name ? seller : null);
   return { message: seller.name ? `Saved. ${firstName({ name: who })} can see it.` : "Removed" };
+});
+
+/** What became of the terms both agreed on. Fields: letterId, say, was (how it stood on the page). */
+export const sayLoiOutcome = action({ input: loiOutcomeSchema, limit: answers, name: "loi.outcome" }, async ({ input, user }) => {
+  refresh();
+  const { isAway, who } = await sayOutcome(user, input);
+  return { message: isAway ? "Congratulations. The home is in your archive as sold." : `Saved. ${firstName({ name: who })} will be told.` };
 });
 
 /** What this person expects to pay besides, for the home of this letter and their eyes only. Fields: letterId, agentBps or agentCents, otherCents. */

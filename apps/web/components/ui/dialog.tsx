@@ -3,6 +3,9 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../icon";
+import { useSoftLeave } from "./leave";
+import { useKeyboard, useStillTop } from "./place";
+import { usePull } from "./pull";
 import { useSlow } from "./sending";
 import { ToastList } from "./toast";
 import { isHeld, useWayOut } from "./way-out";
@@ -19,7 +22,7 @@ type Props = {
 
 /**
  * A modal on the browser's own <dialog>: focus stays inside and returns to where it was, Escape and a
- * press outside close it. On phones it is a sheet from the bottom. Body and foot are plain children:
+ * press outside close it. On phones it is a sheet from the bottom, which a finger pulls down. Body and foot are plain children:
  * use <DialogBody> and <DialogFoot>, inside a <form> when there is one. `data-focus=""` marks where to start.
  */
 export function Dialog({ open, ...props }: Props & { open: boolean }) {
@@ -34,6 +37,7 @@ function OpenDialog({ children, locked = false, onClose, title, wide = false }: 
   const leave = () => { if (!(locked && !isSlow) && !isHeld(ref.current)) onClose?.(); };
   const wayOut = useWayOut(ref, leave);
 
+  useSoftLeave(ref);
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -42,11 +46,15 @@ function OpenDialog({ children, locked = false, onClose, title, wide = false }: 
     // Closing before React removes it is what hands focus back.
     return () => dialog?.close();
   }, []);
+  useStillTop(ref);
+  useKeyboard(ref);
+  usePull(ref, onClose && leave);
 
   return (
     <dialog
       aria-labelledby={titleId}
       className={`dialog${wide ? " wide" : ""}`}
+      data-pull={onClose ? "" : undefined}
       ref={ref}
       {...wayOut}
     >

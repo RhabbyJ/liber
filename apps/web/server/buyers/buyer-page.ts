@@ -13,6 +13,7 @@ import { dealsOf, dealState } from "../deals/deals";
 import { homeName } from "../homes/facts";
 import { myHomes } from "../homes/mine";
 import { homeStatuses, type HomeStatus } from "../homes/status";
+import { checkAhead, type CheckAhead } from "../identity/check";
 import { invitesLeft, type InvitesLeft } from "../invites/limits";
 import { marksOf, newsOf, type Marks } from "../search/marks";
 import { buyersOpenTo } from "./access";
@@ -42,6 +43,8 @@ export type BuyerPage = {
   desk: string | null;
   /** Why no invite can go out now, and when the next one can. */
   noneLeft: InvitesLeft | null;
+  /** The ID check that comes before their first invite, so that nobody reads the price only after they have decided. */
+  idCheck: CheckAhead;
   /** The home the page starts with. */
   homeId: string | null;
   /** The ones that can invite first, the best fitting at the top. Empty for an admin who does not sell. */
@@ -70,13 +73,14 @@ export async function buyerPage(viewer: SessionUser, id: string, { home, lastHom
   if (!rowId.safeParse(id).success) return null;
   const asOf = new Date().toISOString();
   const selling = isApprovedSeller(viewer);
-  const [open, profile, marks, homes, deals, invites] = await Promise.all([
+  const [open, profile, marks, homes, deals, invites, idCheck] = await Promise.all([
     buyersOpenTo(viewer, [id]),
     prisma.buyerProfile.findUnique({ select: { ...buyerSelect, criteriaChangedAt: true, userId: true }, where: { id } }),
     marksOf(viewer.id, [id]),
     selling ? homesOf(viewer.id) : [],
     selling ? dealsWith(viewer.id, id) : [],
     selling ? invitesLeft(viewer.id) : null,
+    selling ? checkAhead(viewer.id) : null,
   ]);
   const access = open.get(id);
   if (!access || !profile) return seesBuyers(viewer) && await blockedByMe(viewer.id, id) ? { blocked: true } : null;
@@ -90,7 +94,7 @@ export async function buyerPage(viewer: SessionUser, id: string, { home, lastHom
   const unfinished = deals.find(({ state }) => state.kind === "open") ?? deals.find(({ state }) => state.kind !== "ended")
     ?? deals.find(({ state }) => state.kind === "ended" && state.interestedAt);
   return {
-    asOf, buyer, deals, desk: hasRole(viewer, "ADMIN") ? `/admin/people/${profile.userId}` : null, homeId: startWith(compared, { lastUsed: lastHome, tried: triedHomes(deals), wanted: [home, unfinished?.homeId] }), homes: compared,
+    asOf, buyer, deals, desk: hasRole(viewer, "ADMIN") ? `/admin/people/${profile.userId}` : null, homeId: startWith(compared, { lastUsed: lastHome, tried: triedHomes(deals), wanted: [home, unfinished?.homeId] }), homes: compared, idCheck,
     listed: access.listed, marks: mine, noneLeft: invites?.left === 0 ? invites : null, selling,
     ...newsOf({ seen, viewedAt: mine.viewedAt }, profile.criteriaChangedAt, buyer.wishes),
   };

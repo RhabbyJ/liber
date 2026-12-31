@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  asksAbout, BIO_MAX, FINANCING, HOME_CONDITIONS, HOME_FEATURES, HOME_TYPES, isAboutPeople, MAX_AREAS, TIMELINES,
-  type Financing, type HomeCondition, type HomeFeature, type HomeType, type Timeline,
+  asksAbout, BIO_MAX, FINANCING, HOME_CONDITIONS, HOME_FEATURES, isAboutPeople, MAX_AREAS, TIMELINES,
+  type Financing, type HomeCondition, type HomeFeature, type Timeline,
 } from "@liber/validators";
 import { useEffect, useRef, useState, type FocusEvent, type Ref } from "react";
 import { COUNTY, liesIn } from "../../lib/areas";
@@ -11,7 +11,8 @@ import { money, number } from "../../lib/format";
 import { PRICE_STOPS } from "../../lib/price-stops";
 import { useLater } from "../../lib/use-later";
 import { AreaCombobox, type AreaBox } from "../area/area-combobox";
-import { Icon, type IconName } from "../icon";
+import { TypesTiles } from "../homes/type-tiles";
+import { Icon } from "../icon";
 import { Chips, Field, Input, NumberInput, Segments, Select, Textarea } from "../ui/form";
 import { RangeSlider } from "../ui/slider";
 import type { Change } from "./autosave";
@@ -115,7 +116,6 @@ export function PlaceFields({ answers: { areas }, box, onChange, places, problem
   );
 }
 
-const TYPE_ICONS: Record<HomeType, IconName> = { CONDO: "condo", HOME: "home", LAND: "land", MANUFACTURED: "manufactured", TOWNHOUSE: "townhouse" };
 const atLeast = (amounts: readonly number[], own: number | null) => [{ label: "Any", value: "" }, ...withOwn(amounts, own).map((amount) => ({ label: `${amount}+`, value: String(amount) }))];
 
 /** What kind of home, and how many rooms. */
@@ -124,21 +124,7 @@ export function HomeFields({ answers, onChange, problems }: FieldsProps) {
   return (
     <>
       <Field error={problems.homeTypes} group hideLabel label="Home types" name="homeTypes">
-        <div className={styles.types}>
-          <div className={styles.tiles}>
-            {HOME_TYPES.map(({ label, value }) => (
-              <label className={styles.tile} key={value}>
-                <input
-                  checked={homeTypes.includes(value)}
-                  onChange={(event) => onChange({ homeTypes: event.target.checked ? [...homeTypes, value] : homeTypes.filter((type) => type !== value) })}
-                  type="checkbox"
-                />
-                <Icon name={TYPE_ICONS[value]} size={24} />
-                {label}
-              </label>
-            ))}
-          </div>
-        </div>
+        <TypesTiles onValues={(types) => onChange({ homeTypes: types })} values={homeTypes} />
       </Field>
       {asksAbout(homeTypes).rooms ? (
         <>
@@ -248,6 +234,8 @@ export function MoneyFields({ answers, onChange, problems }: FieldsProps) {
   const [paused, setPaused] = useState(budgetMax);
   const pause = useLater(setPaused);
   const meant = paused === budgetMax ? missesZero(answers) : null;
+  /** The price from before that a new one has pushed out, so that it does not vanish without a word. */
+  const [ousted, setOusted] = useState<"budgetMax" | "budgetMin" | null>(null);
   /** The boxes somebody typed in since both were left last. */
   const typed = useRef(new Set<"budgetMax" | "budgetMin">());
   const setPrices = (prices: Pick<BuyerAnswers, "budgetMax" | "budgetMin">) => onChange({ ...prices, ...(share === null ? {} : { downPayment: dollarsOf(share, prices.budgetMax) }) });
@@ -256,6 +244,7 @@ export function MoneyFields({ answers, onChange, problems }: FieldsProps) {
   function onLeave({ currentTarget, relatedTarget }: FocusEvent) {
     if (currentTarget.contains(relatedTarget)) return;
     const prices = settlePrices({ budgetMax, budgetMin }, typed.current);
+    if (typed.current.size) setOusted(budgetMin && !prices.budgetMin ? "budgetMin" : budgetMax && !prices.budgetMax ? "budgetMax" : null);
     typed.current.clear();
     if (prices.budgetMax !== budgetMax || prices.budgetMin !== budgetMin) setPrices(prices);
     if (share === null) setShare(shareOf(downPayment, prices.budgetMax));
@@ -266,12 +255,12 @@ export function MoneyFields({ answers, onChange, problems }: FieldsProps) {
       <div onBlur={onLeave}>
         <RangeSlider labels={["Lowest price", "Highest price"]} onValue={([min, max]) => setPrices({ budgetMax: max, budgetMin: min })} stops={PRICE_STOPS} text={money} value={[budgetMin, budgetMax]} />
         <div className={styles.budget}>
-          <Field error={problems.budgetMin} label="From" name="budgetMin" optional>
+          <Field error={problems.budgetMin} hint={ousted === "budgetMin" && !budgetMin ? "Taken out: it was above your highest price." : undefined} label="From" name="budgetMin" optional>
             <NumberInput money onValue={(min) => { typed.current.add("budgetMin"); setPrices({ budgetMax, budgetMin: min || null }); }} placeholder="No min" value={budgetMin} />
           </Field>
           <Field
             error={problems.budgetMax}
-            hint={meant && <>Did you mean <button className="link" onClick={() => { setPrices({ budgetMax: meant, budgetMin }); setPaused(meant); }} type="button">{money(meant)}</button>?</>}
+            hint={ousted === "budgetMax" && !budgetMax ? "Taken out: it was below your lowest price." : meant && <>Did you mean <button className="link" onClick={() => { setPrices({ budgetMax: meant, budgetMin }); setPaused(meant); }} type="button">{money(meant)}</button>?</>}
             label="Up to"
             name="budgetMax"
           >

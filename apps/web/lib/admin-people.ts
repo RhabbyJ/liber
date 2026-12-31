@@ -2,9 +2,11 @@
 import { labelOf } from "@liber/validators";
 
 export const PEOPLE_ROLES = [{ label: "Buyers", value: "buyer" }, { label: "Sellers", value: "seller" }, { label: "Admins", value: "admin" }] as const;
+/** First who got stuck on the way, then who was stopped. */
 export const PEOPLE_STATES = [
-  { label: "Suspended", value: "suspended" }, { label: "Waiting for approval", value: "waiting" }, { label: "Seller access on hold", value: "held" },
-  { label: "Profile hidden", value: "hidden" }, { label: "Closed by them", value: "closed" },
+  { label: "Not published yet", value: "draft" }, { label: "No verified home yet", value: "no-home" }, { label: "ID check not finished", value: "id" },
+  { label: "On Plus or Pro", value: "plan" }, { label: "Waiting for approval", value: "waiting" }, { label: "Seller access on hold", value: "held" },
+  { label: "Profile hidden", value: "hidden" }, { label: "Suspended", value: "suspended" }, { label: "Closed by them", value: "closed" },
 ] as const;
 export const PEOPLE_PER_PAGE = 50;
 

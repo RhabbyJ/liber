@@ -1,6 +1,7 @@
 "use server";
 
 import { chatParams, reportInput } from "@liber/validators";
+import { tellOfReport } from "../admin/reports";
 import { action } from "../core/action";
 import { inTransaction } from "../core/db";
 import { conflict, notFound } from "../core/errors";
@@ -29,10 +30,11 @@ export const reportMessage = action({ input: reportInput, limit: REPORT, name: "
     const line = await tx.message.findFirst({ select: { id: true }, where: { conversationId, id: messageId, senderUserId: deal.otherId } });
     if (!line) throw notFound();
     // Once is enough: a second report of the same message adds nothing. The database fills in the evidence.
-    await tx.messageReport.createMany({
+    const [report] = await tx.messageReport.createManyAndReturn({
       data: { category, conversationId, details, evidenceBodySnapshot: "", evidenceContext: {}, messageId, reportedUserId: deal.otherId, reporterUserId: user.id },
-      skipDuplicates: true,
+      select: { id: true }, skipDuplicates: true,
     });
+    if (report) await tellOfReport(tx, report.id);
     if (block) await blockPerson(tx, { blockedId: deal.otherId, blockerId: user.id });
   });
   return { message: block ? "Reported and blocked. We'll look at it." : "Reported. We'll look at it." };

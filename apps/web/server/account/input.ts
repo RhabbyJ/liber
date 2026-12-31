@@ -1,6 +1,6 @@
 import { CODE_LENGTH, cleanEmail, codeFrom, passwordProblem, SIGNUP_ROLES } from "@liber/validators/src/account";
 import { z } from "zod";
-import { normalizeSignupName } from "../../lib/public-identity";
+import { ASK_LAST_NAME, isOneWord, normalizeSignupName } from "../../lib/public-identity";
 import { safeInternalPath } from "../../lib/redirect";
 
 export const email = z.string({ error: "Enter your email address." }).transform((value, context) => {
@@ -13,7 +13,7 @@ export const email = z.string({ error: "Enter your email address." }).transform(
 /** Spaces at the ends come from copying, never from choosing. They go everywhere, so a password always fits itself. */
 export const password = z.string({ error: "Enter your password." }).trim().min(1, "Enter your password.").max(1024, "That's too long for a password.");
 
-export const newPassword = z.string({ error: "Choose a password." }).trim().superRefine((value, context) => {
+export const newPassword = z.string({ error: passwordProblem("")! }).trim().superRefine((value, context) => {
   const problem = passwordProblem(value);
   if (problem) context.addIssue({ code: "custom", message: problem });
 });
@@ -35,4 +35,13 @@ export const code = z.string({ error: "Enter the code." }).transform(codeFrom)
   .refine((digits) => digits.length === CODE_LENGTH, `Enter all ${CODE_LENGTH} digits.`);
 
 /** A page of ours, or nothing. */
-export const next = z.string().optional().transform((value) => safeInternalPath(value, "") || undefined);
+export const next = z.string().optional().transform((value) => safeInternalPath(value) || undefined);
+
+/**
+ * A single word is asked about once (`askedName`): the ID check later compares the name with the one on the ID. It is said
+ * together with what else is missing, or they would correct the form twice.
+ */
+export const signUp = z.object({ askedName: z.string().optional(), email, name: fullName, next, password: newPassword, role }).refine(
+  ({ askedName, name }) => askedName === "yes" || typeof name !== "string" || !isOneWord(name),
+  { error: ASK_LAST_NAME, path: ["name"], when: () => true },
+);

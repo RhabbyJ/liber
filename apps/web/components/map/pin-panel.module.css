@@ -1,4 +1,5 @@
 .panel {
+  animation: panel-in var(--dur) var(--ease);
   background: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-pop);
@@ -12,6 +13,18 @@
   top: 0;
   width: 320px;
   z-index: 3;
+}
+
+.panel[data-leaving] {
+  animation: panel-out var(--dur-leave) var(--ease) forwards;
+}
+
+.panel[data-next]:not([data-leaving]) {
+  animation: none;
+}
+
+.panel[data-next] ~ .panel[data-leaving] {
+  display: none;
 }
 
 .head {
@@ -53,7 +66,7 @@
 }
 
 /* At once under a finger, and until the page is there. */
-.rows > li:has(a:active, [data-opening]) {
+.rows > li:has(:is(a, button):active, [data-opening]) {
   background: var(--surface-subtle);
 }
 
@@ -105,6 +118,7 @@
 /* On phones: a sheet at the bottom of the map, which a finger pulls down again. */
 @container map (max-width: 519px) {
   .panel {
+    animation-name: sheet-in;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     bottom: 0;
     max-height: 60%;
@@ -113,6 +127,11 @@
     transition: translate var(--dur) var(--ease-out);
     width: 100%;
   }
+
+  .panel[data-leaving] {
+    animation-name: sheet-out;
+  }
+
 
   .head {
     padding-top: 20px;
@@ -132,8 +151,25 @@
   }
 }
 
+@keyframes panel-in {
+  from { opacity: 0; }
+}
+
+@keyframes panel-out {
+  to { opacity: 0; }
+}
+
+/* `translate`, because `transform` puts it beside its pin. */
+@keyframes sheet-in {
+  from { translate: 0 100%; }
+}
+
+@keyframes sheet-out {
+  to { translate: 0 100%; }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .rows > li:has(a):hover {
+  .rows > li:has(:is(a, button)):hover {
     background: var(--surface-subtle);
   }
 }

@@ -30,9 +30,9 @@ export function CodeForm({ email, expired, kind, next = "", secondsLeft, support
   return (
     <>
       {expired ? (
-        <ActionForm action={resendCode} className={styles.form} refused={refused}><SubmitButton className="button lg block">Send a new code</SubmitButton></ActionForm>
+        <ActionForm action={resendCode} attempt className={styles.form} refused={refused}><SubmitButton className="button lg block">Send a new code</SubmitButton></ActionForm>
       ) : (
-        <ActionForm action={submitCode} className={styles.form} noValidate refused={refused}>
+        <ActionForm action={submitCode} attempt className={styles.form} noValidate refused={refused}>
           <CodeField label={`${CODE_LENGTH}-digit code`} name="code" sendsItself starts />
           <SubmitButton className="button lg block">Continue</SubmitButton>
         </ActionForm>
@@ -141,7 +141,7 @@ function WrongAddress({ email }: { email: string }) {
     <>
       <button aria-haspopup="dialog" className="link" onClick={() => setOpen(true)} type="button">Wrong address?</button>
       <Dialog onClose={() => setOpen(false)} open={open} title="Which address is right?">
-        <ActionForm action={correctEmail} fields={{ from: email }} noValidate onSuccess={() => setOpen(false)} refused={refused}>
+        <ActionForm action={correctEmail} attempt className={styles.steady} fields={{ from: email }} noValidate onSuccess={() => setOpen(false)} refused={refused}>
           <DialogBody><EmailField defaultValue={email} starts /></DialogBody>
           <DialogFoot>
             <LeaveButton onClick={() => setOpen(false)} />

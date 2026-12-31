@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { KeepCurrent } from "../../../../components/buyer/keep-current";
+import { NothingSavedYet } from "../../../../components/saved/nothing-saved-yet";
 import { A_PAGE, idsIn, mostIn } from "../../../../components/saved/saved-address";
 import { ViewedBuyers } from "../../../../components/saved/viewed-buyers";
-import { SellerAccessNote } from "../../../../components/seller-access-note";
 import { isApprovedSeller } from "../../../../server/authz";
 import { viewedBuyers } from "../../../../server/buyers/saved";
 import { homesToCompare, one, savedViewer, type Query } from "../../viewer";
@@ -11,7 +11,7 @@ export const metadata = { title: "Viewed buyers" };
 
 export default async function ViewedBuyersPage({ searchParams }: { searchParams: Query }) {
   const { allowed, user } = await savedViewer("/saved/viewed");
-  if (!allowed) return <SellerAccessNote user={user} />;
+  if (!allowed) return <NothingSavedYet user={user} />;
   // Only the visits of sellers are kept, not those of admins who look around.
   if (!isApprovedSeller(user)) notFound();
   const [asOf, query] = [new Date().toISOString(), await searchParams];

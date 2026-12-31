@@ -7,8 +7,8 @@ import { isCounter, refOf } from "./thread";
 
 const ENDS = {
   agree: { event: "TERMS_ALIGNED", failed: "Nothing was agreed.", tell: "LOI_AGREED", turn: "mine" },
-  decline: { event: "DECLINED", failed: "The letter was not declined.", tell: "LOI_DECLINED", turn: "mine" },
-  withdraw: { event: "WITHDRAWN", failed: "The letter was not withdrawn.", tell: "LOI_WITHDRAWN", turn: "theirs" },
+  decline: { event: "DECLINED", failed: "The LOI was not declined.", tell: "LOI_DECLINED", turn: "mine" },
+  withdraw: { event: "WITHDRAWN", failed: "The LOI was not withdrawn.", tell: "LOI_WITHDRAWN", turn: "theirs" },
 } as const;
 
 /**

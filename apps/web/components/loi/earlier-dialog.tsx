@@ -36,7 +36,7 @@ export function EarlierDialog({ letterId, linesOf, onClose, onTake }: {
   const again = <button className="link" onClick={() => { setFailed(false); setTries(tries + 1); }} type="button">Try again</button>;
   const letters = found?.letters.map((letter) => ({ letter, lines: linesOf(letter) })).filter(({ lines }) => lines.length);
   return (
-    <Dialog onClose={onClose} open title="Terms from an earlier letter">
+    <Dialog onClose={onClose} open title="Terms from an earlier LOI">
       <DialogBody>
         <p className="soft">Price, financing, names and quotes stay as they are here.</p>
         {failed ? <Alert action={again} live tone="bad">Your letters could not be loaded.</Alert> : letters ? (
@@ -54,7 +54,7 @@ export function EarlierDialog({ letterId, linesOf, onClose, onTake }: {
                   </li>
                 ))}
               </ul>
-            ) : <p>Your earlier letters say the same as this one.</p>}
+            ) : <p>Your earlier LOIs say the same as this one.</p>}
             {found!.more ? <p className="meta">These are your last {found!.letters.length} letters.</p> : null}
           </>
         ) : <div aria-busy="true"><Skeleton height={100} /></div>}

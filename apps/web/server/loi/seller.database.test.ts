@@ -70,11 +70,11 @@ describe("who sells", () => {
     const { buyerId, letterId, sellerId } = await agreed(tx);
     const paper = async (userId: string) => { const letter = await readExchange(userId, letterId); return Buffer.from(await letterPdf(letter, letter.shown!)); };
     for (const userId of [buyerId, sellerId]) {
-      await saveSeller(sellerId, letterId, null);
       const without = await paper(userId);
       expect((await paper(userId)).equals(without)).toBe(true);
       await saveSeller(sellerId, letterId, NORA);
       expect((await paper(userId)).equals(without)).toBe(false);
+      await saveSeller(sellerId, letterId, null);
     }
   }));
 

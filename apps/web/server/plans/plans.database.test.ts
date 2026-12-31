@@ -1,8 +1,8 @@
-import { PLANS, type PaidPlan } from "@liber/validators";
+import { INVITES_PER_DAY, PLANS, type PaidPlan } from "@liber/validators";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inTransaction, type Tx } from "../core/db";
 import { reportError } from "../core/report";
-import { refuseWhenListFull } from "../homes/add";
+import { listFull, refuseWhenListFull } from "../homes/add";
 import { continueCheck, currentCheck } from "../identity/check";
 import { invitesLeft } from "../invites/limits";
 import type { Subscription } from "../payments/stripe";
@@ -133,8 +133,12 @@ describe("a plan", () => {
     const at = await started(nora, "PLUS");
     await changed(at, { cancel_at_period_end: true });
     expect(planText(await planOf(tx, nora))).toMatch(/^Plus, ends /);
+    expect(await said(tx, nora)).toEqual(["PLAN_ENDING"]);
+    // It has to go on before it can be changed, which our page offers.
+    expect(await planPage(nora, "PRO", undefined)).toBe("https://liber.example/pricing?");
     await changed(at, { cancel_at_period_end: false });
     expect(planText(await planOf(tx, nora))).toMatch(/^Plus, renews /);
+    expect(await said(tx, nora)).toEqual(["PLAN_CHANGED"]);
     // Stripe's own page writes a date instead.
     await changed(at, { cancel_at: seconds(10) });
     expect(daysLeft(await planOf(tx, nora))).toBe(10);
@@ -158,6 +162,7 @@ describe("a plan", () => {
     at.items.data[0]!.price = kept.prices.find(({ metadata }) => metadata.plan === "PRO")!;
     await askAgain(nora);
     expect(await planOf(tx, nora)).toMatchObject({ plan: "PRO" });
+    expect(await tx.notification.findMany({ select: { title: true }, where: { type: { startsWith: "PLAN_" }, userId: nora } })).toEqual([{ title: "Your plan is Pro" }]);
   }));
 
   it("paid for on two pages at once ends the older one, and tells us to give that money back", () => undone(async (tx) => {
@@ -185,6 +190,7 @@ describe("a plan", () => {
     expect((await said(tx, nora)).filter((type) => type === "PLAN_UNPAID")).toHaveLength(1);
     await changed(at, { status: "active" });
     expect(daysLeft(await planOf(tx, nora))).toBe(60);
+    expect(await said(tx, nora)).not.toContain("PLAN_UNPAID");
 
     await changed(at, { status: "past_due" });
     await run();
@@ -252,12 +258,16 @@ describe("what a plan has room for", () => {
     const nora = await seller(tx);
     await refuseWhenListFull(tx, nora);
     await home(tx, nora);
-    expect(await refusal(tx, () => refuseWhenListFull(tx, nora))).toMatchObject({ code: "PLAN_LIMIT", message: "Your plan has room for 1 home. Archive one, or get more room." });
+    expect(await refusal(tx, () => refuseWhenListFull(tx, nora))).toMatchObject({ code: "PLAN_LIMIT", message: "You have 1 home, and Free has room for 1. For one more, get Plus or archive one." });
     const at = await started(nora, "PLUS");
     for (let count = 1; count < PLANS.PLUS.homes; count += 1) { await refuseWhenListFull(tx, nora); await home(tx, nora); }
-    expect(await refusal(tx, () => refuseWhenListFull(tx, nora))).toMatchObject({ code: "PLAN_LIMIT" });
+    expect(await listFull(tx, nora)).toEqual({ archive: 1, homes: 3, name: "Plus", plan: "PRO", room: 3 });
     await refunded(bill(at));
     expect(await tx.sellerProperty.count({ where: { archivedAt: null, ownerUserId: nora } })).toBe(3);
+    // Plus would be full again with what is there.
+    expect(await listFull(tx, nora)).toEqual({ archive: 3, homes: 3, name: "Free", plan: "PRO", room: 1 });
+    await tx.sellerProperty.createMany({ data: Array.from({ length: PLANS.PRO.homes }, () => ({ ownerUserId: nora, propertyType: "HOME" as const })) });
+    expect(await refusal(tx, () => refuseWhenListFull(tx, nora))).toMatchObject({ code: "CONFLICT" });
   }));
 
   it("counts the invites of thirty days, but not one that nobody has answered", () => undone(async (tx) => {
@@ -270,8 +280,15 @@ describe("what a plan has room for", () => {
     await tx.invite.update({ data: { endedAt: new Date(), endReason: "EXPIRED" }, where: { id: inviteId } });
     expect(await invitesLeft(sellerId)).toMatchObject({ left: 3 });
     await started(sellerId, "PRO");
-    // A day has its own limit, for everybody.
-    expect(await invitesLeft(sellerId)).toMatchObject({ days: 1, left: 25 });
+    expect(await invitesLeft(sellerId)).toMatchObject({ days: 30, left: 60 });
+    // A day has its own limit, for everybody. It is told once it stops them.
+    const buyers = await Promise.all(Array.from({ length: INVITES_PER_DAY }, () => buyer(tx)));
+    const propertyId = await home(tx, sellerId);
+    for (const [index, { profileId }] of buyers.entries()) {
+      if (index === INVITES_PER_DAY - 1) expect(await invitesLeft(sellerId)).toMatchObject({ days: 30, left: 36 });
+      await invite(tx, { profileId, propertyId, sellerId });
+    }
+    expect(await invitesLeft(sellerId)).toMatchObject({ days: 1, left: 0, most: INVITES_PER_DAY });
   }));
 
   it("says when the first one comes back: when it runs out unanswered, and not after thirty days", () => undone(async (tx) => {

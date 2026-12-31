@@ -9,7 +9,7 @@ import { Avatar } from "../ui/avatar";
 import { PanelLink } from "../ui/panel-link";
 import type { Chat } from "./chat";
 import styles from "./details.module.css";
-import { nextTour, openProposal, profileHref } from "./next-step";
+import { heldWords, nextTour, openProposal, profileHref } from "./next-step";
 import { TourCard } from "./tour-card";
 
 /** What a chat is about: the person, the home, the tour and the letter. Beside it, or in a dialog, which closes when somebody goes on from here (`onGo`). */
@@ -18,12 +18,13 @@ export function Details({ chat, now, onGo, onTimes, onTour }: { chat: Chat; now:
   const agreed = nextTour(tours, now);
   const proposal = openProposal(tours, now);
   const profile = profileHref(chat);
+  const held = chat.state.kind === "hold" ? heldWords(chat, now) : null;
   return (
     <div className={styles.details}>
       <div className={styles.person}>
         <Avatar person={person} size={72} />
         <h2>{person.name}</h2>
-        <p className="meta">{role === "BUYER" ? "Seller" : "Buyer"} {person.code}</p>
+        <p className="meta">{role === "BUYER" ? "Seller" : "Buyer"}</p>
         {profile ? <PanelLink className="link" href={profile} onClick={onGo}>View profile</PanelLink> : null}
       </div>
       <section className={styles.section}>
@@ -44,12 +45,13 @@ export function Details({ chat, now, onGo, onTimes, onTour }: { chat: Chat; now:
       ) : null}
       {letter || mayStartLetter ? (
         <section className={styles.section}>
-          <h3>Letter of intent</h3>
+          <h3>Letter of intent (LOI)</h3>
           {letter ? (
             <>
               <div>
                 {letter.price ? <strong>{money(letter.price)}</strong> : null}
                 <p className="meta">{letter.label}{letter.deadline ? ` by ${endTime(letter.deadline)}` : ""}</p>
+                {held ? <p className="meta">{held}</p> : null}
               </div>
               <Link className="button secondary sm" href={letter.href} onClick={onGo}>Open LOI</Link>
             </>

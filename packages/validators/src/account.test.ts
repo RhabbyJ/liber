@@ -23,7 +23,7 @@ describe("an address", () => {
 
 describe("a new password", () => {
   it("has twelve characters, counted the way people count", () => {
-    expect(passwordProblem("")).toBe("Choose a password.");
+    expect(passwordProblem("")).toBe("Use at least 12 characters.");
     expect(passwordProblem("elevenchars")).toBe("Use at least 12 characters.");
     expect(passwordProblem("twelve chars")).toBeNull();
     expect(passwordProblem("🏡🏡🏡🏡🏡🏡")).toBe("Use at least 12 characters.");

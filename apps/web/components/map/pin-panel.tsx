@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { countOf, number } from "../../lib/format";
 import { areasText } from "../../lib/home-text";
 import { placeNames, type ShownPin } from "../../lib/map-pins";
+import { firstName } from "../../lib/person";
 import { SHOWN_A_DAY, type SearchAnswer } from "../../lib/search-answer";
 import { rememberTrail } from "../../lib/search-trail";
 import { BuyerLine } from "../buyer/buyer-line";
@@ -15,9 +16,12 @@ import { Icon } from "../icon";
 import { ask } from "../search/answers";
 import { useCloseOnBack } from "../search/filter-menu";
 import { PreviewLine } from "../search/preview-card";
+import { useSearch } from "../search/search-context";
 import { SignUpLink } from "../search/sign-up-link";
+import { StepDialog } from "../search/step-dialog";
 import type { Viewer } from "../search/use-answers";
 import { Skeleton } from "../ui/feedback";
+import { useSoftLeave } from "../ui/leave";
 import { PanelLink } from "../ui/panel-link";
 import type { MapView } from "./map-view";
 import styles from "./pin-panel.module.css";
@@ -42,9 +46,15 @@ export function PinPanel({ href, names, onClose, onCloser, pin, places, query, s
   viewer: Viewer;
 }) {
   const router = useRouter();
+  const { step } = useSearch();
+  /** Whose line a seller pressed who may not open it yet. */
+  const [asked, setAsked] = useState<string | null>(null);
   const { full, id } = viewer;
   const guest = id === null;
   const panel = useRef<HTMLDivElement>(null);
+  /** From one pin to the next it stands there at once. */
+  const [isNext] = useState(() => document.querySelector("[data-pin-panel]:not([data-leaving])") !== null);
+  useSoftLeave(panel, { inPlace: true });
   const body = useRef<HTMLDivElement>(null);
   const at = places.join();
   const [asks, setAsks] = useState({ page: 1, query, round: 0 });
@@ -80,7 +90,7 @@ export function PinPanel({ href, names, onClose, onCloser, pin, places, query, s
   const turn = (by: number) => { panel.current?.focus({ preventScroll: true }); setAsks({ ...asks, page: answer!.page + by }); };
   const name = placeNames(names);
   return (
-    <div aria-label={`Buyers who want ${name}`} className={styles.panel} data-pin-panel="" ref={panel} role="dialog" tabIndex={-1}>
+    <div aria-label={`Buyers who want ${name}`} className={styles.panel} data-next={isNext ? "" : undefined} data-pin-panel="" ref={panel} role="dialog" tabIndex={-1}>
       <div className={styles.head}>
         <div><strong>{name}</strong><span className="meta">{countOf(answer && found.query === query ? answer.total - gone : pin.count, "buyer")}</span></div>
         <button aria-label="Close" className="icon-button" onClick={() => onClose(true)} type="button"><Icon name="close" size={20} /></button>
@@ -109,11 +119,13 @@ export function PinPanel({ href, names, onClose, onCloser, pin, places, query, s
                   <PanelLink className="row-link" href={`/buyers/${card.id}${query.home ? `?home=${query.home}` : ""}`}>
                     <BuyerLine buyer={card} size={36}>
                       {/* When the pin stands for several places each line says which. */}
-                      <span className="meta">{onCloser ? areasText(card.wishes.areas, { first: card.wishes.areas.find(({ slug }) => places.includes(slug))?.slug }) : activeText(card.activeAt)}</span>
+                      <span className="meta">{onCloser ? areasText(card.wishes.areas, card.wishes.areas.find(({ slug }) => places.includes(slug))?.slug) : activeText(card.activeAt)}</span>
                     </BuyerLine>
                   </PanelLink>
                 </li>
-              )) ?? answer.previews!.map((preview, index) => <li key={index}><PreviewLine preview={preview} /></li>)}
+              )) ?? answer.previews!.map((preview, index) => (
+                <li key={index}>{step ? <button aria-haspopup="dialog" className="row-link" onClick={() => setAsked(firstName(preview.person))} type="button"><PreviewLine preview={preview} /></button> : <PreviewLine preview={preview} />}</li>
+              ))}
             </ul>
           )}
           {answer?.spent && !failed ? <p className={`soft ${styles.words}`}>You&apos;ve seen {SHOWN_A_DAY} buyers today. More tomorrow.</p> : null}
@@ -126,6 +138,7 @@ export function PinPanel({ href, names, onClose, onCloser, pin, places, query, s
           ) : null}
         </div>
       )}
+      {step && asked ? <StepDialog name={asked} onClose={() => setAsked(null)} step={step} /> : null}
       {guest ? null : search ? <button className={`button ghost sm ${styles.foot}`} onClick={search.start} type="button">Search {search.name}</button>
         : onCloser ? <button className={`button ghost sm ${styles.foot}`} onClick={onCloser} type="button">Zoom in</button> : null}
     </div>

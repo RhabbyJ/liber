@@ -3,7 +3,7 @@ import { admin, logged, told } from "../admin/fixtures.test-helper";
 import type { Tx } from "../core/db";
 import { sendForReview, verifyOwnHome } from "../homes/ownership";
 import { home, person, sessionUser, undone } from "../test/database";
-import { verifyByRecords } from "./by-records";
+import { verifyByRecords, verifyHomesOf } from "./by-records";
 import { homeCase } from "./home-case";
 import { rejectHome } from "./homes";
 
@@ -63,6 +63,14 @@ describe("a home without papers", () => {
     await tx.sellerProperty.update({ data: { attestationVersion: "1", authorityAttestedAt: new Date(), authorityAttestedByUserId: sellerId, authorityAttestedIdentityVersion: 1 }, where: { id: homeId } });
     expect(await verifyByRecords(homeId)).toBe(false);
     expect(await statusOf(tx, homeId)).toBe("NOT_SUBMITTED");
+  }));
+
+  it("is asked for one paper once the ID is checked, and once only", () => undone(async (tx) => {
+    const { homeId, sellerId } = await setting(tx, { owner: "ELLISON FAMILY TRUST" });
+    const lines = async () => (await told(tx, sellerId)).map(({ href, title, type }) => ({ href, title, type }));
+    await verifyHomesOf(sellerId);
+    await verifyHomesOf(sellerId);
+    expect(await lines()).toEqual([{ href: `/seller/properties/${homeId}/edit#ownership`, title: "1248 Grove Ave needs one paper", type: "HOME_NEEDS_PAPER" }]);
   }));
 
   it("never goes against what an admin has said, nor against another claim to the address", () => undone(async (tx) => {

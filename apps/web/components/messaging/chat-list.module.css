@@ -8,7 +8,7 @@
 .head {
   display: grid;
   gap: 12px;
-  padding: 16px 16px 12px;
+  padding: 16px 16px 12px var(--gutter);
 }
 
 .head h1,
@@ -85,7 +85,7 @@
   display: grid;
   gap: 0 12px;
   grid-template-columns: auto minmax(0, 1fr);
-  padding: 12px 16px;
+  padding: 12px 16px 12px var(--gutter);
   position: relative;
 
   --behind: var(--surface);
@@ -144,7 +144,7 @@
 .top strong,
 .home,
 .last,
-.steps {
+.steps > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -213,8 +213,12 @@
   color: var(--wait);
 }
 
+/* A time that is cut off says nothing, so the second one goes below the first where there is no room beside it. */
 .steps {
   color: var(--ink-meta);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .steps > [data-tone="wait"] {
@@ -235,10 +239,6 @@
 .steps > [data-tone="good"] {
   color: var(--ink);
   font-weight: 600;
-}
-
-.steps > * + * {
-  margin-left: 12px;
 }
 
 /* Between the time and the count, over the end of the home's name. */
@@ -279,7 +279,7 @@
 .more {
   display: grid;
   gap: 8px;
-  padding: 16px;
+  padding: 16px 16px 16px var(--gutter);
 }
 
 .waiting {
@@ -288,7 +288,7 @@
   display: grid;
   gap: 12px;
   grid-template-columns: 48px minmax(0, 1fr);
-  padding: 12px 16px;
+  padding: 12px 16px 12px var(--gutter);
 }
 
 .waiting > span:last-child {

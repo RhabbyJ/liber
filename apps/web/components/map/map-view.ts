@@ -324,13 +324,17 @@ export function createMapView({ base, onBackground, onMoved, onStreets, root, st
     }
   });
 
-  /** Closer or further away, around a place or the middle. It counts as moved by hand, and the address knows at once where it leads. */
+  /** Closer or further away, around a place or the middle. */
   function zoomTo(zoom: number, center?: LngLat) {
     const from = stand ?? aim;
-    if (!from || !size.width) return;
-    aim = clamp({ center: center ?? from.center, zoom });
+    if (from && size.width) go({ center: center ?? from.center, zoom }, 300);
+  }
+
+  /** A press on something of ours moves it like a hand would, and the address knows at once where it leads. */
+  function go(to: Camera, ms: number) {
+    aim = clamp(to);
     untold = true;
-    fly(300);
+    fly(ms);
     tell();
   }
 
@@ -348,6 +352,7 @@ export function createMapView({ base, onBackground, onMoved, onStreets, root, st
       map = dressed = aim = null;
       layer.remove();
     },
+    goTo: (to: Goal) => { if (size.width) go(goalCamera(to), 700); },
     layer,
     piece,
     retry: () => void loadStreets(),

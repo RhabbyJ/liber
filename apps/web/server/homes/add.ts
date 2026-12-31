@@ -1,9 +1,9 @@
 import { prisma } from "@liber/db";
-import { PLANS, type HomeType } from "@liber/validators";
+import { PAID_PLANS, PLANS, type HomeType, type PaidPlan } from "@liber/validators";
 import { countOf } from "../../lib/format";
 import type { SessionUser } from "../authz";
 import { inTransaction, type Tx } from "../core/db";
-import { AppError, conflict } from "../core/errors";
+import { AppError } from "../core/errors";
 import { limitsOf } from "../plans/plans";
 import { lockList, requireSellerWrites } from "./lock";
 import { locate, placeOf, sameHome } from "./place";
@@ -42,14 +42,29 @@ export async function addHome(user: SessionUser, { type, ...typed }: { city: str
 
 const again = ({ added, archived, id }: { added: boolean; archived: boolean; id: string }): AddedHome => ({ homeId: id, known: archived ? "archived" : added ? null : "listed" });
 
-/** Why this seller can add no home now, or null. Archived ones do not count. `PLAN_LIMIT`: a bigger plan has room for more. */
-export async function listFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string) {
-  const { homes } = await limitsOf(client, sellerId);
-  if (await client.sellerProperty.count({ where: { archivedAt: null, ownerUserId: sellerId } }) < homes) return null;
-  return homes < PLANS.PRO.homes ? new AppError("PLAN_LIMIT", `Your plan has room for ${countOf(homes, "home")}. Archive one, or get more room.`, { status: 409 })
-    : conflict(`You can have ${homes} homes on LiberDoor. Archive one first.`);
+export type ListFull = {
+  /** How many have to go before there is room for another one. After a plan has ended that can be several. */
+  archive: number;
+  homes: number;
+  /** Of the plan they have. */
+  name: string;
+  /** The smallest plan with room for one more, or null when there is none. */
+  plan: PaidPlan | null;
+  room: number;
+};
+/** "You have 5 homes, and Free has room for 1." */
+export const fullText = ({ homes, name, room }: ListFull) => `You have ${countOf(homes, "home")}, and ${name} has room for ${room}.`;
+
+/** Why this seller can add no home now, or null. Archived ones do not count. */
+export async function listFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string): Promise<ListFull | null> {
+  const { homes: room, name = "LiberDoor" } = await limitsOf(client, sellerId);
+  const homes = await client.sellerProperty.count({ where: { archivedAt: null, ownerUserId: sellerId } });
+  if (homes < room) return null;
+  return { archive: homes - room + 1, homes, name, plan: PAID_PLANS.find((plan) => PLANS[plan].homes > homes) ?? null, room };
 }
 export async function refuseWhenListFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string) {
   const full = await listFull(client, sellerId);
-  if (full) throw full;
+  if (!full) return;
+  const { archive, plan } = full;
+  throw new AppError(plan ? "PLAN_LIMIT" : "CONFLICT", `${fullText(full)} For one more, ${plan ? `get ${PLANS[plan].name} or ` : ""}archive ${archive === 1 ? "one" : archive}.`, { status: 409 });
 }

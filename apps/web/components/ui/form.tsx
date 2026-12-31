@@ -31,8 +31,10 @@ const ANSWER = "answer";
  * A form for a server action. What was typed stays when the action refuses it, field messages land next to
  * their field, the first wrong field gets focus, and a success message becomes a toast.
  */
-export function ActionForm<T>({ action, children, className, fields, hideMessage = false, onAnswer, onRefused, onSuccess, onUnsure, refused: showRefusal, ...form }: {
+export function ActionForm<T>({ action, attempt = false, children, className, fields, hideMessage = false, onAnswer, onRefused, onSuccess, onUnsure, refused: showRefusal, ...form }: {
   action: FormAction<T>;
+  /** Somebody tries to get in. Whoever goes to another page has given this try up, and a wrong password must not follow them there. */
+  attempt?: boolean;
   children: ReactNode;
   /** Hidden values sent along. */
   fields?: Record<string, number | string>;
@@ -66,6 +68,7 @@ export function ActionForm<T>({ action, children, className, fields, hideMessage
   useEffect(() => { told.current = { onRefused, onSuccess }; });
   useEffect(() => {
     if (!byItself) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- an answer that comes with the page is an event, and what follows from it happens once
     setState(byItself);
     if (!byItself.ok) { told.current.onRefused?.(byItself); return; }
     if (byItself.message) toast(byItself.message, byItself.link, ANSWER);
@@ -78,8 +81,8 @@ export function ActionForm<T>({ action, children, className, fields, hideMessage
     const result = await answerOf(() => action(state, data));
     if (!result.ok && result.code === "UNANSWERED" && !result.offline) onUnsure?.();
     // Whoever went somewhere else in the meantime would think that it worked.
-    if (!result.ok && !isHere()) { toastRefusal(result); return; }
-    if (!result.ok && !onRefused) unread.current = result;
+    if (!result.ok && !isHere()) { if (!attempt) toastRefusal(result); return; }
+    if (!result.ok && !onRefused && !attempt) unread.current = result;
     setChanged(since.current);
     setAt(document.activeElement?.closest<HTMLElement>("[data-field]")?.dataset.field);
     setState(result);
@@ -156,15 +159,15 @@ export function ActionForm<T>({ action, children, className, fields, hideMessage
   );
 }
 
-/** After a session has ended one logs in beside this page: what was typed or chosen is still here, and can then be sent. */
-export function LogInLink() {
+/** After a session has ended one logs in beside this page: what was typed or chosen is still here, and can then be sent. `here`: in this tab, where all of it is kept anyway. */
+export function LogInLink({ here }: { here?: boolean }) {
   const search = useSearchParams().toString();
-  return <a className="link" href={loginFor(`${usePathname()}${search ? `?${search}` : ""}`)} target="_blank">Log in</a>;
+  return <a className="link" href={loginFor(`${usePathname()}${search ? `?${search}` : ""}`)} target={here ? undefined : "_blank"}>Log in</a>;
 }
 
 /** What helps when this browser is no longer logged in as the person a page was made for, or the page is older than LiberDoor. Nothing for any other reason. */
-export function WayOut({ code }: { code: string }) {
-  if (code === "SIGNED_OUT") return <LogInLink />;
+export function WayOut({ code, here }: { code: string; here?: boolean }) {
+  if (code === "SIGNED_OUT") return <LogInLink here={here} />;
   return needsLoading(code) ? <button className="link" onClick={() => location.reload()} type="button">Load page</button> : null;
 }
 

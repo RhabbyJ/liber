@@ -20,11 +20,11 @@ export function InviteMenu({ blocked, conversationId, inviteId, message, name, o
   const [isReporting, setReporting] = useState(false);
   return (
     <>
-      <Popover align="end" className="menu" label="More" role="menu" trigger={(props) => <button {...props} aria-label="More" className="icon-button"><Icon name="more" /></button>}>
+      <Popover align="end" label="More" role="menu" trigger={(props) => <button {...props} aria-label="More" className="icon-button"><Icon name="more" /></button>}>
         {(close) => (
           <>
-            <button className="menu-item" data-tone="bad" onClick={() => { close(); setReporting(true); }} role="menuitem" type="button">Report this invite</button>
-            {blocked ? null : <BlockButton className="menu-item" name={name} onBlocked={() => { close(); router.refresh(); }} target={{ inviteId }}>Block {name}</BlockButton>}
+            <button className="menu-item" onClick={() => { close(); setReporting(true); }} role="menuitem" type="button">Report this invite</button>
+            {blocked ? null : <BlockButton className="menu-item final" name={name} onBlocked={() => { close(); router.refresh(); }} target={{ inviteId }} />}
           </>
         )}
       </Popover>

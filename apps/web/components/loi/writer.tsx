@@ -30,7 +30,7 @@ export type WriterProps = {
 export function Writer(letter: WriterProps) {
   const { about: { role }, conversationId, counter, letterId, sequence, state, writing: { base, terms, version } } = letter;
   const draft = useDraft(conversationId, { base, letterId, role, sequence, terms, version });
-  const title = state === "theirs" ? `Correct your ${counter ? "counter" : "letter"}` : counter ? "Your counter" : "Your new letter";
+  const title = state === "theirs" ? `Correct your ${counter ? "counter" : "LOI"}` : counter ? "Your counter" : "Your new LOI";
   return (
     <>
       {base ? <Editor {...letter} draft={draft} key={`${letterId}-${sequence}`} title={title} /> : <FirstLetter {...letter} draft={draft} />}

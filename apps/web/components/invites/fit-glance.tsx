@@ -20,7 +20,7 @@ export function FitGlance({ lines, name }: { lines: MatchLine[]; name: string })
     <div className={styles.fit}>
       {open || !not.length ? null : <FitMarks className={styles.marks} label={`Where this home doesn't fit ${name}'s wishes`} lines={not} />}
       {open ? <div className={styles.list} id={listId}><MatchList lines={sorted} reader="SELLER" /></div> : null}
-      <button aria-controls={open ? listId : undefined} aria-expanded={open} className="link" onClick={() => setOpen(!open)} type="button">{open ? "Show less" : "Compare"}</button>
+      <button aria-controls={open ? listId : undefined} aria-expanded={open} className="link alone" onClick={() => setOpen(!open)} type="button">{open ? "Show less" : "Compare"}</button>
     </div>
   );
 }

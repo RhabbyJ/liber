@@ -17,5 +17,3 @@ export async function GET(request: NextRequest) {
     return errorResponse("GET /api/maintenance/run", error);
   }
 }
-
-export const POST = GET;

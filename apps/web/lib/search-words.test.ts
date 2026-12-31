@@ -1,13 +1,13 @@
 import { readSearch } from "@liber/validators";
 import { describe, expect, it } from "vitest";
-import { buyersText, placeInView, roomsText, searchAsks, searchName, searchTitle, summaryOf, withoutText } from "./search-words";
+import { buyersText, fitsHomeText, placeInView, roomsText, searchAsks, searchName, searchTitle, summaryOf, withoutText } from "./search-words";
 
 const search = (text: string) => readSearch(text).query;
 const everything = search("price=1150000&beds=3&baths=2.5&type=home&sqft=1840&lot=6000&year=1952&condition=move-in-ready&features=garage,pool&financing=cash,va-loan&within=three-months&badges=pre-approved,id-verified");
 
 it("says whom a seller has not invited, and what taking that away would bring", () => {
   expect(searchAsks(readSearch("price=900000&invited=no").query, {})).toEqual(["Los Angeles County", "$900K", "Not invited yet"]);
-  expect(withoutText("invited", 3)).toBe("Show 3 buyers you have invited already");
+  expect(withoutText({ drop: "invited", more: 3 })).toBe("Show 3 buyers you have invited already");
 });
 
 describe("a search in words", () => {
@@ -35,6 +35,7 @@ describe("a search in words", () => {
   it("has a heading for every kind of search", () => {
     expect(searchTitle(search(""), {})).toBe("Home buyers in Los Angeles County");
     expect(searchTitle(search("area=x"), { area: { city: null, name: "Burbank", type: "city" } })).toBe("Home buyers in Burbank");
+    expect(searchTitle(search("area=x"), { area: { city: null, name: "Burbank", type: "city" }, buying: true })).toBe("Other buyers in Burbank");
     expect(searchTitle(search("area=x"), { area: { city: null, name: "San Fernando Valley", type: "region" } })).toBe("Home buyers in the San Fernando Valley");
     expect(searchTitle(search("area=x"), { area: { city: null, name: "Westside LA", type: "region" } })).toBe("Home buyers in Westside LA");
     expect(searchTitle(search("area=x"), { area: { city: "Echo Park and Silver Lake", name: "90026", type: "zip" } })).toBe("Home buyers in Echo Park 90026");
@@ -56,6 +57,12 @@ describe("a search in words", () => {
   it("counts and counts down", () => {
     expect([roomsText(3, 2.5), roomsText(0, null), roomsText(null, 2), roomsText(null, null)]).toEqual(["3 bd, 2.5 ba", "Studio", "2 ba", ""]);
     expect([buyersText(1, true), buyersText(1_204, true), buyersText(42, false)]).toEqual(["1 buyer fits", "1,204 buyers fit", "42 buyers"]);
-    expect(withoutText("beds", 12)).toBe("Show 12 buyers with any number of beds");
+    const home = { address: "1200 Oak St", name: "1200 Oak St" };
+    expect([fitsHomeText({ close: 3, exact: 9 }, home), fitsHomeText({ close: 1, exact: 1 }, { address: null, name: "Condo in Burbank" }), fitsHomeText({ close: 1, exact: 0 }, home), fitsHomeText({ close: 0, exact: 0 }, home)])
+      .toEqual(["9 buyers fit 1200 Oak St.", "1 buyer fits your condo in Burbank.", "1 buyer comes close to 1200 Oak St.", ""]);
+    expect(withoutText({ drop: "beds", more: 12 })).toBe("Show 12 buyers with any number of beds");
+    expect(withoutText({ drop: "price", more: 1, upTo: 650_000 })).toBe("Show 1 buyer who pays up to $650K");
+    expect(withoutText({ drop: "price", from: 1_500_000, more: 2 })).toBe("Show 2 buyers who start at $1.5M");
+    expect(withoutText({ drop: "price", more: 2 })).toBe("Show 2 buyers at another price");
   });
 });

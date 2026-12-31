@@ -5,6 +5,7 @@ import { waitingFor } from "./admin/waiting";
 import { hasRole, type SessionUser } from "./authz";
 import { waitingInviteCount } from "./deals/deals";
 import { featureOn } from "./features";
+import { sellerTurnCount } from "./homes/talks";
 import { newestUnreadChat, unreadConversationCount } from "./messaging/unread";
 import { NOTICES } from "./notify/catalogue";
 import { publicPerson } from "./people";
@@ -36,6 +37,7 @@ export async function readActivity(user: SessionUser, openChat?: string): Promis
       ${chats ? unreadConversationCount(user.id, openChat) : Prisma.sql`0`} AS "unreadConversations",
       ${chats ? newestUnreadChat(user.id, openChat) : Prisma.sql`NULL::jsonb`} AS "newestChat",
       ${hasRole(user, "BUYER") ? waitingInviteCount(user.id) : Prisma.sql`0`} AS "waitingInvites",
+      ${chats && hasRole(user, "SELLER") ? sellerTurnCount(user.id) : Prisma.sql`0`} AS "waitingBuyers",
       ${hasRole(user, "ADMIN") ? waitingFor(user.id) : Prisma.sql`0`} AS "adminWork",
       ARRAY(SELECT to_jsonb(item) FROM (SELECT ${item} FROM ${mine(user)} ${newestFirst} LIMIT ${RECENT_NOTIFICATION_LIMIT}) item) AS recent`;
   return { ...counts, newestChat: newestChat && { id: newestChat.id, name: firstName(publicPerson(newestChat.other)) }, recent: recent.map(asShown) };

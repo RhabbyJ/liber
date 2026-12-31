@@ -33,7 +33,7 @@ export function HomeMap({ home }: { home: Pick<HomeFacts, "address" | "at" | "ci
           </picture>
         </button>
       ) : null}
-      <a className={`link ${styles.link}`} href={href} rel="noreferrer" target="_blank">Open in Google Maps<Icon name="external" size={16} /></a>
+      <a className={`link alone ${styles.link}`} href={href} rel="noreferrer" target="_blank">Open in Google Maps<Icon name="external" size={16} /></a>
       {home.at ? <HomeMapSheet at={home.at} href={href} name={home.name} onClose={() => setOpen(false)} open={isOpen} /> : null}
     </div>
   );

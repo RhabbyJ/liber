@@ -11,12 +11,12 @@ import { Alert, Empty } from "../../../components/ui/feedback";
 import { Page } from "../../../components/ui/page";
 import { number } from "../../../lib/format";
 import { DESK_ROWS, deskCases } from "../../../server/admin/desk";
+import { checkup } from "../../../server/admin/health";
 import { SIGN_IN_JOB } from "../../../server/admin/jobs";
 import { numbers } from "../../../server/admin/numbers";
 import { stuckSignIns } from "../../../server/admin/sign-in";
 import { leftFromTesting } from "../../../server/admin/test-admins";
 import { waitingCounts } from "../../../server/admin/waiting";
-import { troubles } from "../../../server/jobs/health";
 import { requireSessionRole } from "../../../server/session";
 import { testingMode } from "../../../server/testing-mode";
 import { CASE_LISTS } from "@liber/validators";
@@ -31,7 +31,8 @@ export default async function DeskPage({ searchParams }: PageProps<"/admin">) {
   const [{ show }, counts] = await Promise.all([searchParams, waitingCounts(id)]);
   // The last one of a kind is decided: the rest, not an empty list.
   const list = CASE_LISTS.find((one) => one === show && counts[one]) ?? "all";
-  const [cases, problems, stuck, left] = await Promise.all([deskCases(list, id), troubles(), stuckSignIns(), leftFromTesting(id)]);
+  const [cases, { checks }, stuck, left] = await Promise.all([deskCases(list, id), checkup(), stuckSignIns(), leftFromTesting(id)]);
+  const problems = checks.flatMap(({ troubles }) => troubles);
   // One of these has a line of its own, with the person it is about.
   const others = stuck.length ? problems.filter(({ text }) => !text.startsWith(`"${SIGN_IN_JOB}"`)) : problems;
 
@@ -42,7 +43,7 @@ export default async function DeskPage({ searchParams }: PageProps<"/admin">) {
       {others.length || stuck.length || left ? (
         <div className={`stack tight ${styles.notices}`}>
           {left ? <TestAdmins left={left} /> : null}
-          {others.length ? <Alert action={<Link className="link" href={others[0]!.href}>See health</Link>} tone="bad">{others.map(({ text }) => text).join(" ")}</Alert> : null}
+          {others.length ? <Alert action={<Link className="link" href="/admin/health">What to do</Link>} tone="bad">{others.map(({ text }) => text).join(" ")}</Alert> : null}
           {stuck.map(({ id: key, person, suspended }) => (
             <Alert action={<Link className="link" href={person.href}>Open</Link>} key={key} tone="bad">
               {suspended ? `The login service doesn't know yet that ${person.name} is suspended.` : `${person.name} can't log in yet, although the account is active again.`}

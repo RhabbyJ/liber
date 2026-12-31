@@ -79,7 +79,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
 
   const [guest, desk] = await Promise.all([calm(null, here, { width: 375 }), calm(nora, "/")]);
   await step("a guest reads what LiberDoor is, and a card opens the way in, which leads back to this search", async () => {
-    await guest.see("Buyers say what they want, and sellers invite them privately");
+    await guest.see("People who want to buy, each with a profile. Sellers invite them privately.");
     await guest.see("Rosa Q.");
     await guest.see("Sign up to sell");
     await becomes(guest, `document.querySelectorAll('a[href^="/buyers/"], main select').length`, 0);
@@ -91,6 +91,22 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   });
 
   const pin = (count) => `${count} buyers want ${town.name}`;
+  await step("a seller without access presses a buyer, in the list or in a pin, and reads what is missing and where to go", async () => {
+    const needs = "Verify your home to see Rosa's whole profile";
+    const newcomer = await calm(pending, here, { width: 375 });
+    await newcomer.click("Rosa Q.");
+    await newcomer.see(needs);
+    await newcomer.press("Escape");
+    await newcomer.gone(needs);
+    await becomes(newcomer, "document.activeElement.textContent.startsWith('Rosa Q.')", true);
+    await newcomer.click("Show map");
+    await newcomer.click(pin(3));
+    await newcomer.click("css=[data-pin-panel] li button");
+    await newcomer.see("whole profile");
+    await newcomer.click("Add my home");
+    await newcomer.at("/seller/properties/new");
+  });
+
   /** The buyers of a pin lie beside it, never on it. */
   const pinInSight = (page) => becomes(page, `(() => {
     const [pin, panel] = ["[data-map] [aria-expanded=true]", "[data-pin-panel]"].map((one) => document.querySelector(one).getBoundingClientRect());
@@ -228,7 +244,8 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await desk.see("Your note");
     await desk.evaluate("history.back()");
     await desk.at(`${here}&price=1000000`);
-    await desk.select("Sort by", "Newest");
+    await desk.click("Sort: Best match");
+    await desk.click("Newest");
     await desk.at(`${here}&price=1000000&sort=new`);
     await desk.click("Price");
     await desk.fill("Home price", "950000", { nth: 1 });
@@ -241,6 +258,12 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   });
 
   await step("the seller's home does the asking, and a buyer opened from the list leads back to the same card", async () => {
+    // Before she has chosen anything the map says that somebody fits it.
+    await desk.go("/", { status: 200 });
+    await desk.see(`1 buyer fits 100 Nora ${id} Street.`);
+    await desk.click("See them");
+    await desk.at(`/?home=${home}`);
+    await desk.see("1 buyer fits");
     await desk.go(here, { status: 200 });
     await desk.fill(box, "100 Nora");
     await desk.see("Your home");
@@ -266,7 +289,8 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       };
     })()`);
     await desk.size(1440, 420);
-    await desk.select("Sort by", "Newest");
+    await desk.click("Sort: Best match");
+    await desk.click("Newest");
     await desk.see("30 buyers fit");
     await desk.click("Next");
     await desk.at(`/?home=${home}&sort=new&page=2`);
@@ -285,6 +309,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await cast.invite(nora, iris, { hoursAgo: 49 }); // nobody answered
     await desk.go(`/?home=${home}&beds=5`, { status: 200 });
     await lists(desk, hugo, iris, rosa);
+    await desk.see("2 buyers fit, 1 already invited");
     await desk.click("More");
     await desk.click("Not invited yet");
     await desk.press("Escape");
@@ -326,6 +351,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     assert.deepEqual([hers, his].map(({ pins }) => pins.find(({ areas }) => areas.includes(town.slug)).count), [2, 3]);
   });
 
+  let nils;
   await step("a saved search tells about every new buyer once, and belongs to one seller", async () => {
     await desk.go(`${here}&beds=3`, { status: 200 });
     await desk.click("Save search");
@@ -339,7 +365,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     const waited = () => db.query(`UPDATE public."SavedSearch" SET "checkedAt" = timezone('utc', now()) - interval '20 minutes' WHERE "userId" = $1`, [nora.id]);
     const told = async () => (await db.query(`SELECT title FROM public."Notification" WHERE "userId" = $1 AND type = 'SEARCH_ALERT'`, [nora.id])).rows.map((row) => row.title);
     await db.query(`UPDATE public."SavedSearch" SET "viewedAt" = timezone('utc', now()) - interval '20 minutes' WHERE "userId" = $1`, [nora.id]);
-    const nils = await cast.buyer("Nils Frost", { ...wants, hoursAgo: 0 });
+    nils = await cast.buyer("Nils Frost", { ...wants, hoursAgo: 0 });
     for (let look = 0; look < 2; look += 1) {
       await waited();
       await clock("Tell sellers about new buyers");
@@ -383,6 +409,10 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await phone.see("See 0 buyers");
     await phone.press("Enter");
     await phone.see("No buyers fit yet");
+    // Who wants the place all the same stands below, each with what misses.
+    await phone.see(`Buyers who want ${town.name}`);
+    await lists(phone, hugo, nils, rosa);
+    await phone.see("$1,263,000 over their budget");
     // Keeping this search takes a while, and whoever has gone on to the search box meanwhile stays there.
     await phone.evaluate(`(() => {
       const ask = window.fetch;
@@ -396,7 +426,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await phone.see("We'll tell you about new buyers.");
     await becomes(phone, "document.activeElement.value", "Burb");
     await phone.press("Escape");
-    await phone.click("Show 3 buyers at another price");
+    await phone.click("Show 3 buyers who pay up to $1.25M");
     await phone.see("3 buyers");
   });
 

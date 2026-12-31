@@ -1,9 +1,11 @@
 /* The frame around every page.
    From 1008px one bar on top: logo and links on the left, what is one's own on the right. Below that a slim bar, and
-   signed-in people have their links as tabs at the bottom. --bar-h and --tabbar-h tell pages what is covered. */
+   signed-in people have their links as tabs at the bottom. --bar-h and --tabbar-h tell pages what is covered, --bar is how
+   high the top bar is, also where it scrolls away. */
 @layer ui {
   .shell {
-    --bar-h: 56px;
+    --bar: 56px;
+    --bar-h: var(--bar);
 
     min-height: 100svh;
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); /* beside the camera of a phone on its side */
@@ -16,8 +18,8 @@
     border-image: linear-gradient(var(--surface) calc(100% - 1px), var(--line) 0) fill 0 / 0 / 0 100vmax; /* also beside the camera of a phone on its side */
     display: flex;
     gap: 8px;
-    height: var(--bar-h);
-    padding: 0 8px 0 16px;
+    height: var(--bar);
+    padding: 0 var(--gutter);
     position: sticky;
     top: 0;
     z-index: var(--z-bar);
@@ -46,6 +48,25 @@
     margin-left: auto;
   }
 
+  /* The picture ends where the page ends, its button goes beyond. */
+  .shell[data-user] .shell-actions {
+    margin-right: -4px;
+  }
+
+  /* The map and Messages have no scrollbar at the side. Its place stays free here, or bell and picture would jump from page to page. */
+  .shell:has([data-fixed-page]) .shell-bar::after {
+    content: "";
+    margin-left: -8px;
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  @media (max-width: 1007px) {
+    .shell:has([data-view="list"]) .shell-bar::after {
+      content: none;
+    }
+  }
+
   .shell-main {
     min-width: 0;
     padding-bottom: var(--tabbar-h);
@@ -69,6 +90,7 @@
     content: "";
     height: 3px;
     position: absolute;
+    transition: background-color var(--dur-fast) var(--ease);
   }
 
   .shell-tab[aria-current]::after {
@@ -145,6 +167,28 @@
     }
   }
 
+  /* So does the bar with a page's main action on a phone, however it is held … */
+  @media (max-width: 767px), (max-width: 1007px) and (max-height: 500px) {
+    .shell[data-user]:has(.action-bar:not([hidden])) {
+      --tabbar-h: 0px;
+    }
+
+    .shell[data-user]:has(.action-bar:not([hidden])) .shell-nav {
+      display: none;
+    }
+  }
+
+  /* … and where the way back stands in a bar of its own, the logo scrolls away above it. */
+  @media (max-width: 767px) {
+    .shell:has(.action-bar:not([hidden])):has(.detail-bar) {
+      --bar-h: 0px;
+    }
+
+    .shell:has(.action-bar:not([hidden])):has(.detail-bar) .shell-bar {
+      position: static;
+    }
+  }
+
   /* An open chat has a top row of its own too, so on a phone it takes the whole screen. From 768 it stands beside the list. */
   @media (max-width: 767px), (max-width: 1007px) and (max-height: 500px) {
     .shell[data-user]:has([data-immersive="phone"]) {
@@ -160,11 +204,7 @@
   /* Paper can be that wide, but nothing of the frame is printed. */
   @media screen and (min-width: 1008px) {
     .shell {
-      --bar-h: 64px;
-    }
-
-    .shell-bar {
-      padding: 0 24px;
+      --bar: 64px;
     }
 
     .brand {
@@ -192,7 +232,18 @@
       font-weight: 650;
     }
 
-    .shell-tab-icon > .icon {
+    /* As wide as when it is bold, or its neighbors would move. */
+    .shell-tab-word::after {
+      content: attr(data-word);
+      display: block;
+      font-weight: 650;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+
+    .shell-tab-icon > .icon,
+    .shell-tab-icon:not(:has(.count)) {
       display: none;
     }
 
@@ -242,14 +293,16 @@
   }
 
   @media (max-width: 767px) {
-    .shell[data-guest] .shell-bar {
-      padding-right: 16px;
-    }
-
     .shell[data-guest] .shell-bar .button {
       font-size: var(--text-sm);
       min-height: var(--h-sm);
       padding: 5px 14px;
+    }
+
+    .shell[data-guest] .shell-bar .button::after {
+      content: "";
+      inset: -5px 0;
+      position: absolute;
     }
   }
 
@@ -271,11 +324,11 @@
     box-shadow: var(--shadow-pop);
     display: flex;
     flex-direction: column;
-    max-height: calc(100svh - var(--bar-h) - var(--tabbar-h) - 16px);
+    max-height: calc(100svh - var(--bar) - var(--tabbar-h) - 16px);
     overflow: hidden;
     position: fixed;
     right: 8px;
-    top: calc(var(--bar-h) + 6px);
+    top: calc(var(--bar) + 6px);
     width: min(400px, calc(100vw - 16px));
     z-index: var(--z-pop);
   }
@@ -286,7 +339,7 @@
 
   @media (min-width: 1008px) {
     .shell-panel {
-      right: 20px;
+      right: var(--gutter);
     }
   }
 
@@ -447,30 +500,23 @@
     max-width: 88ch;
   }
 
-  /* A phone on its side. The top bar scrolls away with the page, and the tabs make way for the bar with a page's main action.
-     The map has the whole window; its list leads back. */
+  /* A phone on its side. The top bar scrolls away with the page. The map has the whole window; its list leads back. */
   @media (max-width: 1007px) and (max-height: 500px) {
     .shell:is([data-user], [data-guest]) {
       --bar-h: 0px;
     }
 
     .shell .shell-bar {
-      height: 56px;
       position: static;
     }
 
-    .shell[data-user]:has(.action-bar:not([hidden]), [data-view="map"]) {
+    .shell[data-user]:has([data-view="map"]) {
       --tabbar-h: 0px;
     }
 
-    .shell[data-user]:has(.action-bar:not([hidden]), [data-view="map"]) .shell-nav,
+    .shell[data-user]:has([data-view="map"]) .shell-nav,
     .shell:has([data-view="map"], [data-fixed-page="list"]) .shell-bar {
       display: none;
-    }
-
-    .shell-panel {
-      max-height: calc(100svh - var(--tabbar-h) - 70px);
-      top: 62px;
     }
   }
 

@@ -23,7 +23,7 @@ describe("where a home stands", () => {
     expect(statuses.size).toBe(96);
     expect(ready.size).toBeGreaterThan(0);
     for (const one of homes) expect([one, statuses.get(one.id)!.kind === "READY"]).toEqual([one, ready.has(one.id)]);
-    for (const one of homes) if (one.archivedAt) expect(statuses.get(one.id)).toEqual({ deletable: one.ownershipVerificationStatus === "NOT_SUBMITTED", kind: "ARCHIVED" });
+    for (const one of homes) if (one.archivedAt) expect(statuses.get(one.id)).toEqual({ deletable: one.ownershipVerificationStatus === "NOT_SUBMITTED", kind: "ARCHIVED", sold: false });
   }));
 
   it("goes from the address to the review, its answer, and back to the beginning with another address", () => undone(async (tx) => {
@@ -39,7 +39,7 @@ describe("where a home stands", () => {
       [() => change({ ownershipVerificationStatus: "APPROVED" }), { kind: "READY", test: false }],
       [() => change({ ownershipVerificationStatus: "REJECTED", testApprovedVersion: null }), { kind: "REJECTED", reason: null }],
       [() => change({ addressLine1: "14 Test Way" }), { kind: "NEEDS_PROOF" }],
-      [() => change({ archivedAt: new Date() }), { deletable: true, kind: "ARCHIVED" }],
+      [() => change({ archivedAt: new Date() }), { deletable: true, kind: "ARCHIVED", sold: false }],
     ];
     for (const [step, status] of steps) {
       await step();
@@ -62,6 +62,13 @@ describe("where a home stands", () => {
     await decide("REJECTED", "The photo ID has expired.", 5);
     await decide("REJECTED", "The bill shows another address.", 2);
     expect(await kindOf(sellerId, id)).toEqual({ kind: "REJECTED", reason: "The bill shows another address." });
+    // Taken back by LiberDoor: it waits since then, and says why. Sent again by the seller, it waits since that.
+    await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "PENDING" }, where: { id } });
+    await tx.sellerProperty.update({ data: { authorityAttestedAt: new Date(Date.now() - 9 * 3_600_000) }, where: { id } });
+    expect(await kindOf(sellerId, id)).toMatchObject({ kind: "IN_REVIEW", reason: "The bill shows another address." });
+    const sent = new Date();
+    await tx.sellerProperty.update({ data: { authorityAttestedAt: sent }, where: { id } });
+    expect(await kindOf(sellerId, id)).toEqual({ kind: "IN_REVIEW", since: sent.toISOString() });
   }));
 
   it("is told to the owner only", () => undone(async (tx) => {

@@ -7,7 +7,6 @@ describe("canonical site origin", () => {
   it("requires the server-only HTTPS origin in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public-fallback.example");
     expect(configuredSiteOrigin()).toBeNull();
 
     vi.stubEnv("SITE_URL", "https://liber.example");
@@ -37,7 +36,6 @@ describe("canonical site origin", () => {
   it("keeps the localhost fallback for development and tests", () => {
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(configuredSiteOrigin()).toBe("http://localhost:3000");
   });
 });

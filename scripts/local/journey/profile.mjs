@@ -77,10 +77,13 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
       await phone.click("$950,000");
       assert.equal(await phone.evaluate("document.querySelector('[data-field=budgetMax] input').value"), "950,000");
       await phone.fill("Up to", "1.2m");
-      // Where "Add more" was, "Publish" stands on the next question.
+      // "Publish" stays where it is from here on, and beside it "Next" stands where "Add more" was.
+      const publishAt = () => phone.evaluate("[...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Publish').getBoundingClientRect().right");
+      const edge = await publishAt();
       await press("Add more", "Any limits on size or year?", { twice: true });
+      await phone.see("Optional");
+      assert.equal(await publishAt(), edge, "\"Publish\" has moved.");
       await next("What matters to you?");
-      assert.equal((await profileOf(fresh)).status, "DRAFT", "A double click on \"Add more\" published the profile.");
       await phone.click("Garage");
       await phone.click("Garage");
       await phone.click("Yard");

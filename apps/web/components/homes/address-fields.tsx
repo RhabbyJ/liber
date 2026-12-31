@@ -8,14 +8,13 @@ import { AddressCombobox } from "./address-combobox";
 import styles from "./address-fields.module.css";
 
 type Props = {
-  autoFocus?: boolean;
   /** Changes what stands there by then: somebody types on while the list of places is loading. */
   onAddress: (change: (now: TypedAddress) => TypedAddress) => void;
   value: TypedAddress;
 };
 
 /** A whole address by hand. The street suggests addresses, and a ZIP code fills in its city as long as nobody typed one. */
-export function AddressFields({ autoFocus = false, onAddress, value }: Props) {
+export function AddressFields({ onAddress, value }: Props) {
   /** The city of the last ZIP code. Whatever else stands in the box was typed. */
   const known = useRef("");
   const zip = value.zip.trim();
@@ -43,7 +42,7 @@ export function AddressFields({ autoFocus = false, onAddress, value }: Props) {
     <div className={styles.fields} ref={root}>
       <Field full label="Street address" name="street">
         <AddressCombobox
-          autoFocus={autoFocus}
+          autoFocus
           onLeave={() => {
             const next = spreadAddress(value);
             onAddress(spreadAddress);

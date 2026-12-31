@@ -24,12 +24,17 @@ export type HomeDocument = (typeof HOME_DOCUMENTS)[number]["value"];
 type Reason = { readonly label: string; readonly value: string };
 const OTHER = { label: "Another reason", value: "OTHER" } as const;
 
-/** `about` is the paper that has to be sent again, and the other one stays. Without it both have to. */
+/**
+ * `about` is the paper that has to be sent again, and the other one stays. Without it everything they sent has to. The first
+ * two say the same about a photo ID that was sent and about one that Stripe has checked.
+ */
 export const HOME_REJECTIONS = [
   { label: "The name on the photo ID isn't the owner's name on the other paper.", value: "ID_NAME" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The name on your checked ID isn't the owner's name on the tax bill or deed.", value: "CHECKED_NAME" },
   { about: "GOVERNMENT_ID", label: "The photo ID has expired or can't be read.", value: "ID_INVALID" },
   { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed shows another address.", value: "PAPER_ADDRESS" },
   { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed doesn't show who owns the home.", value: "PAPER_OWNER" },
+  { about: "PROPERTY_ADDRESS_PROOF", label: "The home belongs to a trust or a company. Add the page that names you.", value: "PAPER_TRUST" },
   { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed is too old. Send a recent one.", value: "PAPER_OLD" },
   { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed can't be read. Send a sharper photo or the original PDF.", value: "PAPER_UNREADABLE" },
   { about: "PROPERTY_ADDRESS_PROOF", label: "The tax bill or deed needs a password. Send one that opens without it.", value: "PAPER_LOCKED" },
@@ -40,6 +45,8 @@ export const HOME_REJECTIONS = [
 // Nobody sends anything again for a mistake of ours: what was approved by mistake waits for a decision again, as it is.
 const MISTAKE = { label: "It was approved by mistake. We're looking at it again.", value: "MISTAKE" } as const;
 export const isOurMistake = (reason: string) => reason === MISTAKE.value;
+/** The same for the words that were kept: a seller's access waits then because an admin took it back, not because they asked. */
+export const saysOurMistake = (words: string | null | undefined) => Boolean(words?.startsWith(MISTAKE.label));
 
 /** For an approval that is taken back. */
 export const HOME_REVOCATIONS = [
@@ -50,7 +57,7 @@ export const HOME_REVOCATIONS = [
   OTHER,
 ] as const satisfies readonly (Reason & { about?: HomeDocument })[];
 
-/** The paper a reason is about, or nothing when it is about both. */
+/** The paper a reason is about, or nothing when it is about everything that was sent. */
 export function wrongPaper(reason: string): HomeDocument | undefined {
   const rule = [...HOME_REJECTIONS, ...HOME_REVOCATIONS].find(({ value }) => value === reason);
   return rule && "about" in rule ? rule.about : undefined;

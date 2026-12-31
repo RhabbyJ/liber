@@ -1,6 +1,7 @@
 import { prisma } from "@liber/db";
 import { INVITE_HOURS } from "@liber/validators";
 import Link from "next/link";
+import { beginProfile } from "../../lib/buyer-profile";
 import type { SessionUser } from "../../server/authz";
 import { buyerFacts, buyerSelect } from "../../server/buyers/facts";
 import { Empty } from "../ui/feedback";
@@ -14,7 +15,7 @@ export async function NoneReceived({ buyerProfile: profile }: Pick<SessionUser, 
     profile ? prisma.verificationDocument.count({ where: { buyerProfileId: profile.id, reviewStatus: "PENDING" } }) : 0,
   ]);
   const [text, action, href] = !profile || profile.status === "DRAFT"
-    ? ["Sellers can invite you once your profile is published.", "Finish your profile", "/buyer/profile"]
+    ? ["Sellers can invite you once your profile is published.", beginProfile(profile), "/buyer/profile"]
     : profile.status === "PAUSED" || profile.hidden
       ? ["Sellers can't find your profile right now.", "Open your profile", "/buyer/profile"]
       : inReview || !asSeen || buyerFacts(asSeen).badges.length

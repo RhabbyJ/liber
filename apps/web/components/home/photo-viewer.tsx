@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { HomeFacts, HomePhoto } from "../../lib/home-facts";
 import { Icon } from "../icon";
+import { useSoftLeave, useSwipedAway } from "../ui/leave";
 import { useWayOut } from "../ui/way-out";
 import { Enlargeable } from "./enlargeable";
 import { HomePhotoView } from "./photo";
@@ -25,6 +26,7 @@ export function PhotoViewer({ address, ...props }: Props & { address: Address })
   const dialog = useRef<HTMLDialogElement>(null);
   const wayOut = useWayOut(dialog, back);
   const isAll = typeof shown !== "number";
+  useSoftLeave(dialog, { unless: useSwipedAway() });
 
   useLayoutEffect(() => {
     const element = dialog.current;

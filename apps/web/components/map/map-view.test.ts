@@ -1,6 +1,6 @@
 import { roundBox, type MapBox } from "@liber/validators";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pieceGoal, WHOLE_COUNTY, type Goal } from "../../lib/map-goal";
+import { contains, furtherGoal, pieceGoal, WHOLE_COUNTY, type Goal } from "../../lib/map-goal";
 import { boxOf, type LngLat, type Size } from "../../lib/map-projection";
 import { createMapView, type MapView, type Streets as State } from "./map-view";
 import { viewBoxOf } from "./outline";
@@ -281,6 +281,14 @@ describe("a map on its way to a place", () => {
     }
     expect(await apart()).toBeLessThan(4);
     expect(streets().zoom).toBeCloseTo(zoom + 3, 1);
+  });
+
+  it("goes out as far as a button of ours says, and tells that at once, too", async () => {
+    await open(PASADENA);
+    view.goTo(furtherGoal(view.box()!, [[-118.5, 34.22]]));
+    expect(told).toHaveLength(1);
+    expect(await apart()).toBeLessThan(4);
+    expect([[-118.5, 34.22], [-118.13, 34.18]].every((at) => contains(told[0]!, at as LngLat))).toBe(true);
   });
 });
 

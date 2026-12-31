@@ -69,6 +69,13 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await desk.press("Enter");
     await phone.hear("Great.");
     assert.equal((await read(buyer, talk.conversationId)).lines.at(-1).text, "Great.\nWhen?");
+    // A finger that rests on a message opens its menu.
+    const touchPoints = [await phone.evaluate(`(({ x, y }) => ({ x: x + 20, y: y + 10 }))([...document.querySelectorAll("[data-key] p")].at(-1).getBoundingClientRect())`)];
+    await phone.send("Input.dispatchTouchEvent", { touchPoints, type: "touchStart" });
+    await phone.see("Copy text");
+    await phone.send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" });
+    await phone.see("Copy text");
+    await phone.press("Escape");
   });
 
   await step("nothing that was written gets lost, and nothing arrives twice", async () => {
@@ -190,6 +197,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.click("10 AM");
     await phone.click("Send 2 times");
     await phone.see("You suggested times for a tour");
+    await phone.see("Not confirmed until Nora picks one.");
     await desk.hear("Maya suggested times for a tour");
     await still();
     await desk.click("at 10:00 AM PT");
@@ -208,6 +216,11 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.click("at 4:00 PM PT");
     await desk.hear("Maya confirmed the tour.");
     assert.deepEqual(await agreedAt(), ["4:00:00 PM"]);
+    await desk.click("Say how to get in");
+    await desk.send("Input.insertText", { text: "Ring at the green gate." });
+    await desk.press("Enter");
+    await desk.gone("Say how to get in");
+    await phone.hear("How to get in: Ring at the green gate.");
     const tour = (await read(buyer, talk.conversationId)).tours.find(({ status }) => status === "CONFIRMED");
     const calendar = path(talk.conversationId, `/tours/${tour.id}/calendar`);
     for (const who of [buyer, seller]) assert.match((await request(who, calendar)).text, /BEGIN:VEVENT/);
@@ -220,6 +233,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await addTour(db, quiet.conversationId, { by: other.id, slots: [soonest] });
     await Promise.all([desk.click("1 tour"), phone.click("Back to all chats").then(() => phone.click("1 tour"))]);
     await phone.see("Coming up");
+    await phone.see("How to get in: Ring at the green gate.");
     const way = await phone.evaluate("(({ href, rel, target }) => ({ href, rel, target }))([...document.links].find((link) => link.innerText === 'Get directions'))");
     assert.match(way.href, /^https:\/\/www\.google\.com\/maps\//);
     assert.deepEqual([way.rel, way.target], ["noreferrer", "_blank"]);
@@ -232,7 +246,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.see("Cancel this tour?");
     await phone.click("Cancel tour");
     await phone.see("No tours yet");
-    await desk.hear("Maya cancelled the tour");
+    await desk.hear("Maya canceled the tour");
     const others = (await request(other, "/tours")).text;
     assert(others.includes(quiet.conversationId) && !others.includes(talk.conversationId));
     await desk.click(`css=[data-about="${talk.conversationId}"] a.button`);
@@ -305,6 +319,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await phone.click("End chat");
     await phone.see("End this chat?");
     await phone.click("End chat");
+    await phone.see("Other sellers can still find you.");
     await desk.hear("Maya ended this chat.");
     await desk.see("Not sent: One more thing");
     await desk.see("Saturday would be best.");

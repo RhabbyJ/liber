@@ -43,7 +43,7 @@ function OpenReplyDialog({ conversationId, kept: { draft, forget, write: keep },
 
   function quick(text: string) {
     // Whatever somebody wrote themselves stays.
-    write(hasSomething(draft.text) && !isQuick(draft.text) ? `${draft.text.trimEnd()} ${text}` : text);
+    write(hasSomething(draft.text) && !isQuick(draft.text) ? `${draft.text.trimEnd()}\n\n${text}` : text);
     if (hasMouse()) box.current?.focus();
   }
 

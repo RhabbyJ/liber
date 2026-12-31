@@ -13,13 +13,6 @@
   justify-content: space-between;
 }
 
-/* The same, with the way to change it right behind it. */
-.beside {
-  align-items: baseline;
-  display: flex;
-  gap: 16px;
-}
-
 /* The budget and below it what for, and the counts at the right, like the price of a home on Zillow. */
 .wants {
   align-items: start;
@@ -29,6 +22,11 @@
   gap: 16px 40px;
   justify-content: space-between;
   padding-top: 20px;
+}
+
+/* In one's own profile every "Edit" stands at the right, so the counts come below. */
+.wants[data-edit] > :first-child {
+  flex: 1 1 100%;
 }
 
 .budget {
@@ -70,13 +68,6 @@
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.75rem;
-}
-
-.who > div {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
 }
 
 .badges {

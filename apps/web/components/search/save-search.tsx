@@ -30,7 +30,7 @@ export function SaveSearch({ fromServer }: { fromServer: SavedMarks }) {
   return (
     <>
       <button aria-haspopup="dialog" className={`button ${mark ? "secondary" : ""} ${styles.save}`} onClick={() => setOpen(true)} type="button">
-        <Icon name={mark ? "check" : "bookmark"} size={20} /><span>{mark ? "Saved" : <>Save<span className={styles.more}> search</span></>}</span>
+        <Icon name={mark ? "check" : "bookmark"} size={20} /><span>{mark ? "Saved" : "Save search"}</span>
       </button>
       <Dialog onClose={close} open={open} title={mark ? "Saved search" : "Save search"}>
         <CloseOnBack close={close} />

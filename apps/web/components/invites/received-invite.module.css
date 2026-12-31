@@ -39,6 +39,8 @@
 
 .bar > time {
   flex: 1 0 100%;
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
   text-align: center;
 }
 

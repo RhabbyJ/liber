@@ -24,7 +24,8 @@ async function unfinished() {
 }
 const pageTooOld = () => new AppError("NOT_WAITING", "This page is too old. Go to Log in and start again.");
 
-const wrongCode = () => invalid("That code isn't right, or it's too old.", { code: "That code isn't right, or it's too old. Only the newest one works." });
+const WRONG = "Wrong or old code. Only the newest works.";
+const wrongCode = () => invalid(WRONG, { code: WRONG });
 /** Longer than looking a code up takes, so the answer does not tell whether there was one. */
 const WRONG_CODE_TAKES_MS = 300;
 

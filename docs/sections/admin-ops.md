@@ -1,7 +1,7 @@
 # Section: The admin desk
 
 What waits for the team, the oldest first, with everything needed to decide it on one page. `/admin` is the desk, `/admin/people`
-finds everybody, `/admin/history` says what admins did, `/admin/health` what is broken (`email-maintenance.md`). Homes, documents
+finds everybody, `/admin/history` says what admins did, `/admin/health` whether everything works (`email-maintenance.md`). Homes, documents
 and badges have rules of their own in `verification-documents-badges.md`.
 
 ## Where things are
@@ -12,9 +12,14 @@ and badges have rules of their own in `verification-documents-badges.md`.
   profiles, admins), `reports.ts`, `open-deals.ts` and `server/verification`.
 - `server/admin/decided.ts`: what the second of two admins reads, and whose decision it is not. `sign-in.ts` and `jobs.ts` tell
   Supabase who may log in.
-- `server/admin/numbers.ts`: "How it goes", counted from the tables at that moment. Nothing is tracked for it.
+- `server/admin/numbers.ts`: "How it goes", from the first account to the sale, and what plans bring in a month. It is counted from the
+  tables at that moment and nothing is tracked for it. Suspended accounts, test homes and what test cards paid are left out.
+- `server/admin/health.ts`: one sentence each for emails, payments, jobs and storage, for whoever runs LiberDoor and not only for
+  whoever wrote it. What only a developer reads is folded under "Details". The desk shows what is wrong.
+- `server/admin/id-check.ts`: where somebody's ID check stands, in words. Never the number or the birth date: nobody asks Stripe for them.
 - `server/admin/history.ts`: each entry of the audit log as a sentence. `search.ts`: whom a few typed words mean, there and in the
-  list of people, by name, email, code or the address of a home. `known.ts`: what speaks against somebody, beside their name on every case.
+  list of people, by name, email, code or the address of a home. `known.ts`: what speaks against somebody, beside their name on every case,
+  and what LiberDoor has checked about them, beside a report.
 - `packages/validators/src`: `admin-rules.ts` has the reasons to choose from, `admin.ts` what each form may send. The rules bring
   no zod to the browser.
 - `components/admin`: `deciding.tsx` knows which question of a case is open and which documents could be seen, `question.tsx`
@@ -45,6 +50,10 @@ and badges have rules of their own in `verification-documents-badges.md`.
 
 - Reports about money, fraud, threats and discrimination stand first, then whoever has waited longest. What suspended people sent
   waits until they are back.
+- Such an urgent report also goes to every admin at once, in the bell and by email (`tellOfReport`). Everything else that waits is in one
+  email in the morning. Whom it is about hears nothing while there is another admin, and neither does anybody who is an admin only
+  because of testing mode.
+- Whoever reported hears that somebody looked at it. After a report about money that comes with a warning, whatever was decided.
 - Nobody decides about themselves while there is another admin: their home, documents, profile, access, or a report they made or
   are the subject of. It is not on their desk (`isForOthers`), and nothing tells them that somebody has reported them. Whom a
   report is about is not that other admin: between the only two, the one who made it decides it.
@@ -55,7 +64,7 @@ and badges have rules of their own in `verification-documents-badges.md`.
   everybody who reported something hears that it was looked at.
 - Suspending an account logs it out everywhere and ends its invites and chats for good; restoring brings back the account, not
   those. Taking away a seller's access and hiding a profile only put them on hold. A seller who was approved by mistake waits for a
-  decision again.
+  decision again. Until then that is a hold too, and the seller, the desk and the person's page all call it one.
 - Two questions about one person have a bar each. The list a case was opened from decides which comes first.
 - A name that stands on documents is changed here only. The person hears of it.
 - Nobody suspends themselves or takes away their own admin role, and admins are changed one after the other, so one always stays.
@@ -66,10 +75,15 @@ and badges have rules of their own in `verification-documents-badges.md`.
   because of it, and one press takes the role from all of them except for whoever presses and whom an admin has chosen: "Keep as
   admin" on a person's page. Only the audit log knows where a role came from (`test-admins.ts`), nothing else is read from it.
 - A new seller does not wait here: their first verified home gives them access. Only sellers somebody has decided about before, or whose
-  verified home was there first, are cases (`asksForAccess`). The desk still approves anybody by hand from their page.
+  verified home was there first, are cases (`asksForAccess`), and only they have the bar with "Approve". For anybody else a person's page
+  has "Give access without a verified home", which first says what nobody has checked.
+- "Invites and chats" on a person's page names the furthest step of each: a tour, whose turn a letter is, terms aligned, under contract, sold.
+  Never what a letter says.
 - A rejected seller can ask again, three times in seven days. A suspended one cannot.
 - Somebody who closed their own account reads as "closed this account" on their page, and "Restore" brings it back.
-- A person's page says which plan a seller has. Money itself is handled in Stripe: a full refund there ends the ID check, and one of a bill of this month ends the plan.
+- A person's page says which plan a seller has and where the ID check stands, with the payment in Stripe behind it. Money itself is
+  handled there: a full refund ends the ID check and the badge it gave, and one of a bill of this month ends the plan. A home that was
+  verified with that check, and a published profile, stay until an admin takes them back.
 - A hidden profile waits here again as soon as its buyer has changed it. The case shows what is new beside what stood there when it
   was hidden (`hiddenAs`).
 - LiberDoor goes by `User.status`, so a suspended person is out at once. Supabase is told right away and again for about three hours.

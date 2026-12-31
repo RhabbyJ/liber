@@ -137,6 +137,10 @@ export default async function walk({ assert, cast, db, fine, open, request, step
     const parts = () => desk.evaluate(`[...document.querySelectorAll("main h2")].map((title) => title.innerText)`);
     await desk.go(page(maya, nora.homeIds[0]), { status: 200 });
     await desk.see("Fits every wish");
+    // What fits is one line until somebody wants to read it.
+    await desk.gone("In the area");
+    await desk.click("css=main details summary");
+    await desk.see("In the area");
     assert.equal(await invite(), `/seller/invite/${maya.profileId}?home=${nora.homeIds[0]}`);
     assert(!(await parts()).some((title) => title.includes("looks for")), "Every wish is said twice.");
     await desk.click("css=button[aria-label$='Choose another home']");
@@ -151,7 +155,10 @@ export default async function walk({ assert, cast, db, fine, open, request, step
     await desk.click("css=button[aria-label$='Choose another home']");
     await desk.click("css=[role=menuitem]:not([aria-current])");
     await desk.see("Fits 5 of 8 wishes");
-    // Extras a home has none of are no misses. A condo has no lot, but nothing a buyer said gets lost.
+    // What misses stands open. Extras a home has none of are no misses. A condo has no lot, but nothing a buyer said gets lost.
+    await desk.see("$650,000 over their budget");
+    await desk.gone("None of them");
+    await desk.click("5 wishes fit");
     await desk.see("None of them");
     await desk.see("What else Maya looks for");
     await desk.see("5,000 sqft or more");
@@ -402,7 +409,7 @@ export default async function walk({ assert, cast, db, fine, open, request, step
     await desk.click(`css=[data-id="${maya.profileId}"] a[href^="/buyers/"]`);
     await desk.see("Only you can see this");
     await desk.click("css=dialog[open] button[aria-label=More]");
-    await desk.click("Block");
+    await desk.click("Block Maya");
     await desk.see("Block Maya?");
     await desk.click("Block");
     await desk.at("/saved");

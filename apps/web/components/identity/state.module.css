@@ -11,6 +11,12 @@
   justify-self: start;
 }
 
+.name {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
 .steps {
   display: grid;
   gap: 12px;

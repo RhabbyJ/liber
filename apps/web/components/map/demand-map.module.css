@@ -1,6 +1,6 @@
 /* Clipped, not hidden: focus on a pin at the edge must not scroll the map away under the others. */
 .map {
-  background: var(--surface-band);
+  background: hsl(240 14% 96%); /* the ground of the street map, LAND in outline.ts */
   container: map / size;
   height: 100%;
   overflow: clip;
@@ -30,8 +30,8 @@
 }
 
 .county {
-  fill: var(--surface-subtle);
-  stroke: #fff;
+  fill: none;
+  stroke: var(--line-control);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -258,9 +258,9 @@
 
 /* On top ---------------------------------------------------------------------- */
 
-/* Beside the list it only speaks when it says more than "42 buyers". Screen readers have the list's own line. */
+/* Beside the list the list says it. */
 @media (min-width: 1008px) {
-  .badge:not([data-partly]) {
+  .badge {
     display: none;
   }
 }

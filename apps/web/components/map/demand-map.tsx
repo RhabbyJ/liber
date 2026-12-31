@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import type { Area } from "../../lib/areas";
 import { countOf, number } from "../../lib/format";
 import { COUNTY_BOX, isAboutTheCounty } from "../../lib/map-county";
-import { goalOf, WHOLE_COUNTY } from "../../lib/map-goal";
+import { whenIdle } from "../../lib/idle";
+import { contains, furtherGoal, goalOf, WHOLE_COUNTY } from "../../lib/map-goal";
 import { layOut, lookOf, sizeOf, type Name } from "../../lib/map-names";
 import { areasUnder, listsBuyers, onlyPlace, pinsAt, pinsFor, pinSteps, pinsUnder, shortCount, wantText, type Pin, type ShownPin } from "../../lib/map-pins";
 import type { LngLat } from "../../lib/map-projection";
@@ -14,9 +15,11 @@ import type { Outline } from "../../server/areas/outline";
 import { Icon } from "../icon";
 import { pointAt, usePointed } from "../search/pointed";
 import { useSearch } from "../search/search-context";
+import { SkipTo } from "../search/skip-to";
 import { CountyDrawing } from "./county-drawing";
 import styles from "./demand-map.module.css";
 import { createMapView, type MapView, type Streets } from "./map-view";
+import { loadMapbox } from "./mapbox";
 import { drawingOf, loadOutline } from "./outline";
 import { PinPanel } from "./pin-panel";
 import { textWidth } from "./text-width";
@@ -53,13 +56,16 @@ export function DemandMap({ href, isCurrent, onMoved, pins }: {
     setView(made);
     return () => { made.destroy(); setView(null); setState("loading"); };
   }, [base, root, streets]);
+  // On a phone the list comes first, and the map is there at once when somebody asks for it.
+  useEffect(() => whenIdle(() => { if (!isThrifty()) loadMapbox().catch(() => {}); }), []);
   // At once, so that nothing is painted in its old place. And after each Back, which can take away what the map had just told.
   useLayoutEffect(() => { if (goal) view?.show(goal); }, [goal, turn, view]);
   useEffect(() => { view?.showOutline(outline); }, [outline, view]);
 
   const partly = Boolean(answer && answer.all > answer.total);
   return (
-    <section aria-busy={!isCurrent} aria-label="Map" className={styles.map} data-map={state} ref={root}>
+    <section aria-busy={!isCurrent} aria-label="Map" className={styles.map} data-map={state} id="map" ref={root} tabIndex={-1}>
+      <SkipTo id="buyers">Back to list</SkipTo>
       <CountyDrawing goal={firstLook} ref={base}>
         {outline ? <path className={styles.outline} d={drawingOf(outline)} fillRule="evenodd" /> : null}
       </CountyDrawing>
@@ -67,7 +73,7 @@ export function DemandMap({ href, isCurrent, onMoved, pins }: {
       {view ? <Pins href={href} onOpen={setOpen} open={open} pins={pins} view={view} /> : null}
       <div className={styles.top}>
         {failed ? null : (
-          <span aria-hidden="true" className={styles.badge} data-old={current ? undefined : ""} data-over="" data-partly={current && partly ? "" : undefined}>
+          <span aria-hidden="true" className={styles.badge} data-old={current ? undefined : ""} data-over="">
             {current || fading ? `${partly ? `${number(answer!.total)} of ` : ""}${countOf(answer!.all, "buyer")}` : "Looking for buyers"}
           </span>
         )}
@@ -76,6 +82,7 @@ export function DemandMap({ href, isCurrent, onMoved, pins }: {
             Remove outline<Icon name="close" size={16} />
           </button>
         ) : null}
+        {view && current && isCurrent ? <Further pins={pins} view={view} /> : null}
         {failed ? <p className={`${styles.trouble} ${styles.said}`} role="status">{failed} <button className="link" onClick={retry} type="button">Try again</button></p> : null}
         {state === "failed" ? <p className={styles.trouble} role="status">The street map could not load. <button className="link" onClick={() => view?.retry()} type="button">Try again</button></p> : null}
       </div>
@@ -89,8 +96,26 @@ export function DemandMap({ href, isCurrent, onMoved, pins }: {
   );
 }
 
+/** Somebody asked the browser to save data. Not every browser tells. */
+const isThrifty = () => Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
+
 /** "Whole county" and "Remove outline" go away once they are pressed. The keyboard goes on beside them. */
 const focusZoom = (map: HTMLElement | null) => map?.querySelector<HTMLElement>("[data-zoom] button")?.focus({ preventScroll: true });
+
+/** Where the numbers are of the buyers in the list, when none of them lies in this part of the map: they want a larger place around it. */
+function Further({ pins, view }: { pins: Pin[]; view: MapView }) {
+  const { answer } = useSearch();
+  const isEmpty = useSyncExternalStore(view.subscribe, () => { const box = view.box(); return box !== null && !pins.some(({ at, from }) => from <= view.zoom() && contains(box, at)); });
+  if (!isEmpty || !answer?.total) return null;
+  const wanted = (answer.cards ?? answer.previews)!.slice(0, answer.fits).flatMap(({ wishes }) => wishes.areas.slice(0, 1).map(({ slug }) => slug));
+  const places = pins.filter(({ areas }) => areas.some((slug) => wanted.includes(slug))).map(({ at }) => at);
+  if (!places.length) return null;
+  return (
+    <button className={styles.tool} data-over="" onClick={(event) => { focusZoom(event.currentTarget.closest("section")); view.goTo(furtherGoal(view.box()!, places)); }} type="button">
+      Zoom out to see {countOf(answer.total, "buyer")}
+    </button>
+  );
+}
 
 function useOutline(area: Area | null) {
   const [found, setFound] = useState<{ outline: Outline; slug: string } | null>(null);

@@ -2,36 +2,43 @@
   container-type: inline-size;
 }
 
-/* On a phone the longest word, "Manufactured", needs the small letters to stay clear of the edges. */
+/* Three in the first row and two wider ones in the second. */
 .tiles {
   display: grid;
-  font-size: var(--text-xs);
   gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-/* Never four and one. */
-@container (min-width: 540px) {
-  .tiles {
-    font-size: var(--text-sm);
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .tile {
   align-items: center;
   background: var(--surface);
-  border: 1px solid var(--line-control);
+  border: 1px solid var(--edge);
   border-radius: var(--r-md);
   cursor: pointer;
   display: grid;
+  font-size: var(--text-sm);
   font-weight: 600;
   gap: 4px;
+  grid-column: span 2;
   justify-items: center;
   min-height: 76px;
-  padding: 10px 2px;
+  padding: 10px 4px;
   position: relative;
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.tile:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+@container (min-width: 540px) {
+  .tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .tile.tile {
+    grid-column: auto;
+  }
 }
 
 .tile input {
@@ -64,5 +71,10 @@
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .tile:has(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

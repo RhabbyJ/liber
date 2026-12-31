@@ -24,8 +24,8 @@ export type Chat = {
   homeHref: string;
   id: string;
   inviteId: string;
-  /** The newest line in words. `you` when the reader wrote it. The list is sorted by its time. */
-  last: { at: string; text: string; you: boolean };
+  /** The newest line in words. `you` when the reader wrote it, `they` when the other person did. The list is sorted by its time. */
+  last: { at: string; text: string; they?: boolean; you: boolean };
   /** The number of the newest line. */
   lastSeq: number;
   letter: LetterLine | null;
@@ -97,8 +97,11 @@ export type Thread = {
   lines: Line[];
   /** There are more, further on in the direction that was asked for: older ones, or newer ones with `after`. */
   more: boolean;
-  /** Once it is over: what the seller can still offer this buyer, or that the buyer can still tell the seller of their interest. */
-  next: NextStep | "ASK" | null;
+  /**
+   * Once it is over: what the seller can still offer this buyer. For the buyer that they can still tell the seller of their
+   * interest, and otherwise whether other sellers find them.
+   */
+  next: NextStep | "ASK" | "FOUND" | "OFFLINE" | null;
   /** The seller's one reminder, while the buyer has not answered. */
   reminder: Reminder | null;
   /** Those the lines are about, as they are now, and the open ones. */

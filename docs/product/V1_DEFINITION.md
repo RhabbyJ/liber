@@ -28,7 +28,7 @@ Nobody can make themselves an admin.
   and never browse chats.
 
 **A name is never shown in full to other people.** They see the first name and the first letter of the last name, or a name of
-one word as it is, with a short code and an avatar with initials. The code tells apart two people with the same name. The full
+one word as it is, with an avatar with initials, and a short code where it tells apart two people with the same name. The full
 name, the e-mail address and the phone number belong to the account's owner and to reviews. LiberDoor has no photos of people.
 
 A sign-up that nobody confirms for 30 days is removed. A browser stays logged in for 60 days after the last visit.
@@ -41,13 +41,15 @@ LiberDoor in a few steps, with what it checks and what it is not. It has no inve
 - Guests may search and filter. They see at most four cards and the true total, then an invitation to sign up.
 - Cards for people without access carry no way to the person: no page, no code, no contact, no note, nothing about paying or
   timing, and budgets only in steps of $50,000. The filters count with the same steps and ignore what the card does not say, so
-  no row of questions finds out more. A guest's card opens "Create account", which leads back to this search. For everybody else
-  it is no link.
+  no row of questions finds out more. A guest's card opens "Create account", which leads back to this search. A seller without
+  access reads what is missing to see this buyer's whole profile, with the way there. For whoever only buys it is no link.
 - A buyer reads one line over the list: the reply that is due first or the next tour, whichever is sooner, otherwise what keeps
   sellers from finding them, or that these are buyers like them and homes come by invite.
 - A pin stands in the middle of a place buyers want, never near a buyer. Its number counts different buyers. Searching never
-  moves a pin. Only the chosen place is outlined. Where there is room, the name of the place stands beside the number. A search
-  with one of the seller's homes begins with the home and everybody who fits it.
+  moves a pin. Only the chosen place is outlined. Where there is room, the name of the place stands beside the number, or of the
+  part of the county for a number that stands for many places. A search with one of the seller's homes begins with the home and
+  everybody who fits it.
+- Before an approved seller has chosen anything, a line over the list says how many buyers fit the home they used last.
 - Buyers are never listed for search engines, and no page about a buyer is public.
 
 **Where.** Los Angeles County: its 88 cities, 304 ZIP code areas (the Census version, close to the postal one), 269
@@ -86,12 +88,15 @@ The CEO's decision of December 2026: buyers and sellers both show who they are, 
 - A buyer needs an ID check before the profile is published for the first time, a seller before sending an invite. Whoever was
   published before keeps going, and a photo ID that an admin approved for the badge counts as well. Everything else stays free.
 - It costs $19 once, a price the owner sets (`LIBER_ID_CHECK_PRICE`). Stripe takes the payment, then compares a driver's license,
-  state ID or passport with a selfie. A failed photo is tried again without paying again. After a refund the check doesn't count.
+  state ID or passport with a selfie. A failed photo is tried again without paying again. After a full refund the check no longer
+  counts and its badge ends. Homes verified with it stay verified until an admin takes that back.
 - Every name of the account, at least a first and a last one, has to stand on the ID. If not, the account can take the
-  name on the ID, unless papers were already sent under the other one. Then only we can change it.
+  name on the ID, unless papers were already sent under the other one. Then only we can change it. Whoever took the wrong ID
+  shows another one without paying again.
 - A passed check gives a buyer the identity badge, for a year. A seller can use it to verify a home, and the buyers they invite
-  read "ID verified".
-- Whoever has to do one reads so, with the price, before the work and not at the last button.
+  read "ID verified", also for a year. When the year is over only that goes: both can renew it, and nobody has to.
+- Whoever has to do one reads so, with the price, before the work and not at the last button, and before paying which name of the
+  account has to stand on the ID.
 - Until both of Stripe's keys are there, nobody pays and nobody is asked for a check.
 
 ## Plans for sellers
@@ -110,7 +115,8 @@ The CEO's wish of December 2026. Buyers never pay for a plan.
 - After a declined card the plan is kept for 14 days, and the seller is asked for another card. A full refund of this month ends it.
 - The ID check is part of every paid plan.
 - An invite that nobody answered in time does not count against the plan. The 25 a day hold for every plan.
-- When a plan ends, homes, invites and chats all stay. Only another home or invite needs room in the plan again.
+- When a plan ends, homes, invites and chats all stay. Only another home or invite needs room in the plan again. Whoever has no
+  room for one more home reads how many to archive, and which plan has room.
 - A plan is never sold as anything else: no badge, no better place in a list, no more about a buyer.
 - `/pricing` says all of this on one page. Without Stripe's keys there are no plans, no such page and no limits but the daily one.
 
@@ -134,7 +140,8 @@ gets one who does not pass.
   Beside a letter of intent the price of the letter decides. Sellers never learn the amount, or that a badge is missing.
 - A buyer who pays cash and has the funds badge is shown as "Cash buyer, verified funds". Without it the page says "Cash", which
   nobody has checked.
-- Sellers see the badge and its date, never the paper. The buyer is reminded 14 and 3 days before it ends.
+- Sellers see the badge and its date, never the paper. On the buyer's page and beside a letter a badge opens and says what LiberDoor has
+  seen and what the badge does not promise. The buyer is reminded 14 and 3 days before it ends.
 - Not offered: deposit made, deal completed, no contingencies. LiberDoor has no evidence for them.
 
 ## Searching
@@ -143,12 +150,14 @@ gets one who does not pass.
   fits when every wish they stated is met. What the seller did not say counts against nobody. Four more are about the buyer:
   how they pay, how soon, which badges they have, and whether the seller has invited them yet, to the chosen home or at all. What
   a kind of home does not have is not asked for: land has no bedrooms, a condo no lot.
-- With one of the seller's homes chosen, every card says how it fits. After the buyers who fit come close matches: they miss one
+- With one of the seller's homes chosen, every card says how it fits. What the home does not say yet stands once over the cards,
+  with how many of these buyers ask for it. After the buyers who fit come close matches: they miss one
   wish by a little, a tenth of the price for example, and say which and by how much. Another kind of home or a place far away is
   never close.
 - When nobody fits, LiberDoor names the one change that brings the most buyers, and an approved seller asks with one press to hear
-  of new ones.
-- Order: best match, newest, highest budget, recently active. Never by anything about the person.
+  of new ones. Below stand up to twelve buyers who want the place all the same, and each card says what doesn't fit.
+- Order: best match, newest, highest budget, recently active. Never by anything about the person. Whom the seller has invited to
+  the chosen home already comes last in the best match, and the number of buyers says how many they are.
 - The price shows how many budgets include it. Over the list stands what the buyers in it are like together, when they are five
   or more: the typical budget, how many can buy within three months, how many are new.
 - A search can be saved with an alert: off, daily from 8:00 in Los Angeles, or at once, which is at most every 15 minutes. Up to
@@ -168,8 +177,9 @@ gets one who does not pass.
 
 ## A buyer's page
 
-For approved sellers and admins. It says what the buyer published, how one of the seller's homes fits each wish, the misses
-first, and one way to go on: invite, or continue what is already open. At its end stand up to four similar buyers, chosen only
+For approved sellers and admins. It says what the buyer published, the money, the timing and their own words first, how one of the
+seller's homes fits the wishes, with the misses open and the rest folded, and one way to go on: invite, or continue what is
+already open. At its end stand up to four similar buyers, chosen only
 by what they look for: a place in common, the same kind of home and about the same budget, first the ones the chosen home fits.
 The rules of the search hold for them, and they count for the 500 a day.
 
@@ -203,7 +213,8 @@ A home in LiberDoor is private. It is not a listing: nobody finds it, and only i
   owner in the county's records, and the address on it is this home. "Jr" or "Sr" on only one of the two is a doubt and waits for an admin. Or by an admin, who sees a tax bill, mortgage statement or deed with the
   name and address, beside the checked ID. That is the way for a home the seller does not live in, a trust, a company or a record that is old.
   The first way never overrules what an admin has decided, and never decides between two people who claim one address.
-- Without Stripe's keys everybody goes the second way and sends a photo ID as well.
+- When a checked ID does not settle it, the seller hears that one paper does. Without Stripe's keys everybody goes the second way
+  and sends a photo ID as well.
 - One of the two papers can be refused alone, with a reason; the other one still counts. A paper can be taken back until it is
   sent for review, then only replaced. An ID can be used for several homes, and each home is reviewed by itself. Nothing is
   added to the papers after the approval.
@@ -220,7 +231,8 @@ A home in LiberDoor is private. It is not a listing: nobody finds it, and only i
   nobody was invited to and nobody has checked can be deleted for good, with its photos and papers.
 - Before anything ends, LiberDoor says how many invites, chats and photos that is, names each tour and letter of intent that ends
   with them, and waits for a yes to exactly that.
-- Every home shows what is open for it: invites, chats and letters, and whether it is the seller's turn.
+- Every home shows what is open for it: invites, chats and letters, and whether it is the seller's turn. A buyer who has asked for
+  a tour or has written last comes before more buyers. The menu says how many wait like that.
 - Beside the asking price an approved seller sees how many buyers fit at every price. That says what budgets allow, never what
   the home is worth.
 
@@ -276,8 +288,10 @@ These words stand, once and small, where an invite is sent and where it is answe
 - A report keeps the message with what was written right before it and up to two messages after it, at most seven in all, and
   says how many earlier ones there were. The reporter hears that it was looked at.
 - When a chat ends or is on hold, both can still read it, and it says why in words that give nothing away about the other
-  person. What somebody was writing stays there to copy. After a no or no reply the way on is there, too: the seller can invite
+  person. What somebody was writing stays there to copy. The other person hears when a chat goes on hold and when it goes on, in the
+  same words whatever the cause, and never whose it is. After a no or no reply the way on is there, too: the seller can invite
   again, the buyer can say that they are still interested.
+- When the last message has waited three days for an answer, the list says so quietly, and the bell says it once.
 - Limits: 20 messages a minute, 120 an hour in one chat, 500 a day. What was sent too fast waits a little and goes out by
   itself.
 - Messages can be switched off or opened to a list of people, and then both have to be on it. Without them an invite can only be
@@ -289,13 +303,14 @@ Next to the box: "Keep it about the home. No sensitive details or payments." And
 
 **Tours.** One side proposes up to three times within the next 60 days, from half an hour to two hours long; the other confirms
 one or answers with other times. Only the other side can confirm. Times are Los Angeles time, with the reader's own beside it
-when it differs. A confirmed tour can be added to a calendar, gets a reminder the day before, and from the calendar an hour
-before, and can be changed or cancelled by either; it stands until both agree on another time. The buyer gets the way there, and
-two tours at once get a hint. After it, both are asked how it was: the buyer can begin a letter or end the chat because the
-home is not for them, and either can say that it didn't happen and suggest other times. Both hear when all suggested times have
-passed without an answer, and when an agreed tour is on hold. On the way there the box offers "On my way", "Running late" and
-"I'm here". `/tours` shows all of one's own, the next one first; one that the other person called off
-stays there until its time is over.
+when it differs. Until somebody picks, the page says that nothing is confirmed, and whoever should pick is reminded once, a day
+before the first of the times. The seller can add how to get in, which then stands on the confirmed tour. A confirmed tour can
+be added to a calendar, gets a reminder the day before, and from the calendar an hour before, and can be changed or cancelled by
+either; it stands until both agree on another time. The buyer gets the way there, and two tours at once get a hint. After it,
+both are asked how it was: the buyer can begin a letter or end the chat because the home is not for them, and either can say
+that it didn't happen and suggest other times. Both hear when all suggested times have passed without an answer, and when an
+agreed tour is on hold. On the way there the box offers "On my way", "Running late" and "I'm here". `/tours` shows all of one's
+own, the next one first; one that the other person called off stays there until its time is over.
 
 ## Letters of intent (LOI)
 
@@ -309,8 +324,10 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
   and are private.
 - 48 hours to answer each version, with a reminder 24 and 4 hours before the end, or later when a hold was in the way. While
   nobody has answered, the author can correct it, which makes a new version, or take it back.
-- The first letter asks for the price, the way of paying, the days and who buys. Who pays what starts as the usual split. The
-  buyer can print or save a copy before submitting it, for an agent or a partner. It says that it is a draft.
+- The first letter asks for the price, the way of paying, the days and who buys. Who pays what starts as the usual split, name
+  and email come from the account, and whoever comes back goes on where they left. When the 48 hours would run out before their
+  tour is over, LiberDoor says so before it is submitted. The buyer can print or save a copy before submitting it, for an agent
+  or a partner. It says that it is a draft.
 - After a decline, a withdrawal or an expiry the buyer can start again with the last terms. After an expiry the seller can go on
   as well, and both can propose the same terms again in one step. It stays one exchange with all its versions. When the chat
   ends, the letter ends with it. While the chat is on hold, nobody can submit or agree, but both can decline or take back; the
@@ -320,15 +337,23 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
   it and is no change of its own. A sum the buyer typed stays as it is.
 - The usual terms of an earlier letter for another home can be taken over: days, who pays what, what stays, notes in one's own
   words. Never the price, the money, a commission, a warranty, names, companies, contacts or what the other person wrote.
+- The newest letter that can be answered stands in the chat as a card. The seller reads how far its price is from the asking price,
+  and each term that needs it explains itself on demand.
 - A seller with several letters for one home sees them side by side.
 - A letter with a loan names the lender and needs a pre-approval, both to submit it and to agree to it: a valid badge, or a
   paper that is still in review. One that was refused or withdrawn does not count. With cash the buyer can show proof of funds,
   which is offered and never asked for.
 - The deposit is 3 % of the price. At most 90 days to close.
 - Only the seller answers whether somebody died in the home, as the law asks.
-- When both agree, both can download the terms as a PDF, for whoever prepares the contract. The letter in it is the same for
-  both; its last page has one's own sums. The seller can then add who sells, with a contact, for whoever prepares the contract.
-  The buyer sees it and it stands in the PDF, but it is not part of the terms. The buyer can pause the profile right there.
+- When both agree, both can download the terms as a PDF, the same for both, for whoever prepares the contract, and their own sums
+  as a file of their own. The seller can then add who sells, with a contact. The buyer sees it and it stands in the PDF, but it is
+  not part of the terms. The page says what usually comes next, with the days and the deposit of this letter, and who else the
+  person is still talking to about the home, or about other homes. The buyer can pause the profile right there.
+- Contract, escrow and closing happen outside LiberDoor. Either of the two can say that there is a contract, that the sale closed
+  or that it fell through, and take it back; that it fell through only takes back who said it. The other one is told. LiberDoor does not check it and says so. When it fell through,
+  the chat goes on and the buyer can start again. When the seller says that the sale closed, the home goes to the archive as sold,
+  and what is open with other buyers ends: they read that the home is no longer available, never why. Who bought it keeps the
+  page of the home. When neither says anything, both are asked now and then, at most four times.
 
 **The money** is an estimate, labeled as one, and never decides who owes what.
 
@@ -349,15 +374,17 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 ## Notifications and mail
 
 - The bell shows how much is unread and the five newest; its page has everything, by day. The menu counts unread messages,
-  without muted and archived chats and the one that is open, invites that still wait for this buyer's answer, and an admin's
-  open decisions. What arrives while LiberDoor is open is announced once, in a short line, and appears by itself. Nothing old is
+  without muted and archived chats and the one that is open, invites that still wait for this buyer's answer, buyers who wait for
+  this seller's, and an admin's open decisions. What arrives while LiberDoor is open is announced once, in a short line, and appears by itself. Nothing old is
   announced again.
 - Every notification leads to the thing itself, also after that has ended. It is read when it is opened, when its page is opened
   in any other way, or with "Mark all read". Looking at the list marks nothing.
 - The bell says how things stand and not how they went: something newer about the same chat, home, badge, saved buyer or
   saved search takes the place of what nobody has read yet. An end is named ("Reply by Sat, Dec 26, 11:00 AM PT"), never how long there is.
 - A mail goes out only for what cannot wait, and not when it was already seen on LiberDoor, was switched off, is no longer true, or
-  nobody could act on it because the deal is on hold.
+  nobody could act on it because the deal is on hold. That a letter is on hold, and that it no longer is, does go out.
+- A published buyer without an invite for two weeks hears once how many sellers have looked and what is most likely to help. A buyer
+  whose last place LiberDoor has closed hears that sellers can't find them anymore, also by mail.
 - A seller hears when a buyer they have saved looks for something else or is back, at most once a day for each. When a chat with
   open or agreed terms ends, whoever did not end it gets a mail, unless the one about their tour says it already.
 - A mail says that something happened, and until when there is an answer to give or when a tour is, and nothing more: no names,
@@ -369,7 +396,8 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 
 - Logging in and signing up open over the page somebody is on and lead back to it. Whoever was logged out meanwhile is told so.
 - Signing up is one short form: buy, sell or both, the name with how others will see it, an e-mail address, and a password of at
-  least 12 characters. A buyer then starts in their profile, a seller at adding a home.
+  least 12 characters. A name of one word is asked about once and then taken. A buyer then starts in their profile, a seller at
+  adding a home.
 - The account belongs to its sign-in id, not to an e-mail address. Changing the address or signing up with an old one never
   moves anything from one person to another. The old and the new address both confirm a change.
 - A mail with an 8-digit code confirms a new account and lets somebody set a new password, in any browser. The link in it logs
@@ -378,9 +406,9 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - No answer reveals whether an address has an account; only its own mailbox hears of it.
 - `/account` has the name and how others see it, the address, the password, the other devices, which mails to get, blocked
   people and, for sellers, where their approval stands. Changing the address or the password needs the current password.
-- Closing an account takes one press and a yes. The person is logged out everywhere, nobody finds or can write to them, and what
-  was open ends. An admin brings it back when they ask. Erasing everything is a request to LiberDoor for now: how long papers and chats
-  are kept is still to be decided.
+- Closing an account takes one press and a yes, after reading what of theirs ends with it. The person is logged out everywhere, nobody
+  finds or can write to them, and what was open ends. Whoever talked with them can still read the chat. An admin brings it back when
+  they ask. Erasing everything is a request to LiberDoor for now: how long papers and chats are kept is still to be decided.
 - Signing up means agreeing to the terms of use and the privacy policy, which stand below the button and at `/terms` and `/privacy`.
 - A name that a review relied on is changed by LiberDoor, not by its owner.
 
@@ -388,10 +416,12 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 
 - Ownership of homes, buyers' papers, changed hidden profiles, reports, and sellers whose access somebody has decided about before
   wait in one list: urgent reports first, then the oldest. Every no has a reason, which the person reads.
+- A report about money, fraud, threats or discrimination reaches every admin at once, in the bell and by e-mail.
+- An admin can give a seller access without a verified home, after reading what nobody has checked.
 - A seller who was turned down can ask again, three times in seven days. One whose access is on hold cannot.
 - Admins find everybody by name, e-mail address, code or the address of one of their homes. They can hide a profile, put a seller's access on hold, end an invite
   or a chat, hide a message, and suspend and restore accounts, always with a reason.
-- Hiding a profile or holding a seller's access only pauses invites and chats. Suspending an account ends them for good;
+- Hiding a profile or holding a seller's access, also after an approval by mistake, only pauses invites and chats. Suspending an account ends them for good;
   everything else is as before when it is restored. A hidden profile comes back to the reviewers when its buyer has changed it,
   with what is new beside what stood there.
 - Admins give each other the role and take it away, but nobody their own, so one admin always stays. While there is another

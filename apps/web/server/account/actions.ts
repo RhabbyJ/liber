@@ -17,9 +17,9 @@ const opened = (sealed: string) => {
   return link;
 };
 
-export const submitSignUp = guestAction({
-  input: z.object({ email: input.email, name: input.fullName, next: input.next, password: input.newPassword, role: input.role }), name: "account.sign-up",
-}, ({ address, input: { next, ...who } }) => signUp(who, { address, next }));
+export const submitSignUp = guestAction({ input: input.signUp, name: "account.sign-up" }, ({ address, input: { email, name, next, password, role } }) => (
+  signUp({ email, name, password, role }, { address, next })
+));
 
 export const submitLogIn = guestAction({
   input: z.object({ email: input.email, next: input.next, password: input.password }), name: "account.log-in",

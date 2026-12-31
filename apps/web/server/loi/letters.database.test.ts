@@ -64,7 +64,9 @@ describe("a letter on hold", () => {
     // Nothing is left to do about terms both have agreed on.
     expect(open.find(({ id }) => id === agreed.letterId)).toMatchObject({ label: "Terms aligned", runsOut: null });
     expect(turns.SELLER).toBe(1);
-    expect((await letterCounts(deal.sellerId)).byHome.get(deal.propertyId)).toEqual({ onHold: 1, open: 3, yourTurn: 1 });
+    expect((await letterCounts(deal.sellerId)).byHome.get(deal.propertyId)).toEqual({
+      agreed: [{ conversationId: agreed.conversationId, id: agreed.letterId, state: "aligned" }], onHold: 1, open: 3, runsOut: before.deadline, yourTurn: 1,
+    });
     expect((await lettersOf(deal.sellerId, [deal.conversationId])).get(deal.conversationId)).toMatchObject({ deadline: null, label: "On hold", turn: null });
     expect((await myLetters(deal.buyerId)).open).toMatchObject([{ label: "On hold", runsOut: before.deadline, turn: null }]);
   }));
@@ -97,8 +99,8 @@ describe("terms both agreed on", () => {
 
     const { inviteId } = await tx.conversation.findUniqueOrThrow({ select: { inviteId: true }, where: { id: agreed.conversationId } });
     await endDeals(tx, { actorId: agreed.buyerId, inviteIds: [inviteId], reason: "CLOSED_BY_BUYER" });
-    expect(await stands()).toEqual({ agreedWith: [], counts: [1, 1, 1], open: ["Your turn to answer"], past: ["Terms aligned"] });
-    expect(await myLetters(agreed.buyerId)).toMatchObject({ open: [], past: [{ label: "Terms aligned" }], pastTotal: 1 });
+    expect(await stands()).toEqual({ agreedWith: [], counts: [1, 1, 1], open: ["Your turn to answer"], past: ["Ended after terms aligned"] });
+    expect(await myLetters(agreed.buyerId)).toMatchObject({ open: [], past: [{ label: "Ended after terms aligned" }], pastTotal: 1 });
     expect(await letterCounts(agreed.buyerId)).toMatchObject({ open: 0, total: 1 });
   }));
 });

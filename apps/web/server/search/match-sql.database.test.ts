@@ -76,8 +76,7 @@ describe("the rules in the database", () => {
       const { off: wantedOff, single, ...rules } = wanted(homes[pair.home]!, pair.buyer);
       expect(pair).toEqual(rules);
       if (close) expect(single).toBe(true);
-      // Nobody sorts those who miss more than a list shows.
-      if (close || !pair.missed) expect(off).toBeCloseTo(wantedOff, 9);
+      expect(off).toBeCloseTo(wantedOff, 9);
     }
     expect(together.filter(({ missed }) => missed === 0).length).toBeGreaterThan(100);
     expect(together.filter(({ close }) => close).length).toBeGreaterThan(100);

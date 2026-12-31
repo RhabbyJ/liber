@@ -14,7 +14,7 @@ import { isRequestSameOrigin, requestUrl } from "../../server/request-origin";
 export async function POST(request: NextRequest) {
   if (!isRequestSameOrigin(request)) return privateJson({ code: "FORBIDDEN", error: "This request came from another site." }, 403);
   const form = await request.formData().catch(() => null);
-  const next = safeInternalPath(form?.get("next"), "");
+  const next = safeInternalPath(form?.get("next"));
   await logOut().catch((error) => reportError("Logging out.", error));
   if (!next) await flash(form?.get("closed") ? "Your account is closed." : "You're logged out.");
   const response = NextResponse.redirect(requestUrl(request, next ? loginFor(next) : "/"), 303);

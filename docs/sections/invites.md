@@ -30,8 +30,8 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 - An invite is sent by hand: one seller, one buyer, one home, nothing automatic. `MANUAL_ONLY` stands once where it is sent and once
   where it is answered.
 - At most 25 in any 24 hours, counted from the invites under a lock for each seller, so withdrawn and declined ones count too. In
-  30 days as many as the plan has (`plans.md`), where one that ran out without an answer does not count. The form names the limit that
-  comes first, and when the next one is possible: also when the first waiting invite runs out. One open invite for each seller, buyer and home. Other numbers are the owner's decision.
+  30 days as many as the plan has (`plans.md`), where one that ran out without an answer does not count. The form names what is left in
+  the plan, or in the day once that stops them, and when the next one is possible: also when the first waiting invite runs out. One open invite for each seller, buyer and home. Other numbers are the owner's decision.
 - The database has the last word (`invite_refusal()` and the trigger `invite_admission`). `send.ts` turns its codes into words.
 - Nobody learns that they were blocked. For the seller it is the same answer as for a buyer who left or never existed.
 - When the time is up an invite counts as ended everywhere, also before the job has run. The job tells both, and reminds the buyer
@@ -42,6 +42,7 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 - For 30 days after a no, or after the time ran out, the buyer can say once that they are still interested. The seller is told, with
   the way to invite again, and the invite stays over. It is offered only while the seller could send it again, and why it is not is
   never said: it may be a block. Only that the buyer's own profile is not online is said, because they can change that.
+- After an end the buyer reads what goes on: other sellers can still find them, or that their profile is not online.
 - Twice is the same as once, for sending within ten minutes: Next.js asks again by itself when an answer got lost.
 - A list shows one of its parts, Waiting, In contact or Past. Without `?show=` it opens where something waits for this person.
 - The words a seller wrote last about a home are one press away for the next buyer. They are never filled in by themselves, and not
@@ -50,7 +51,8 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 - The buyer sees the home as it is today. Once the seller took it back or archived it, or it became another home, or one of the two
   blocked the other, or the seller's account was closed, only the facts the invite came with are left: no photos, no description, no
   pin on the map, no new address. `homeShown` (`server/deals/deals.ts`) decides that, for the photos themselves as well
-  (`app/api/property-images`).
+  (`app/api/property-images`). Whoever bought the home keeps seeing it, once its
+  seller has said that the sale closed; the buyer's own word is not enough.
 - A buyer can keep a note about each home, also after the end, and it stands beside the others when homes are compared. Nobody else
   ever gets it: no query for a seller, an admin, a report or a mail names `Invite."buyerNote"`. It is typed, saved and sent again
   the way a seller's note about a buyer is (`components/buyer/notes.ts`, `docs/sections/buyer-page.md`).

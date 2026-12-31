@@ -3,6 +3,7 @@
 import { prisma } from "@liber/db";
 import { buyerReportInput } from "@liber/validators";
 import { profileWords } from "../../lib/admin-profile";
+import { tellOfReport } from "../admin/reports";
 import { isApprovedSeller } from "../authz";
 import { action } from "../core/action";
 import { inTransaction } from "../core/db";
@@ -28,10 +29,11 @@ export const reportBuyer = action({ input: buyerReportInput, limit: REPORT, name
   await inTransaction(async (tx) => {
     const { userId, ...profile } = await tx.buyerProfile.findUniqueOrThrow({ select: { ...buyerSelect, userId: true }, where: { id: buyerProfileId } });
     // Once is enough: while the first one waits, a second one adds nothing.
-    await tx.messageReport.createMany({
+    const [report] = await tx.messageReport.createManyAndReturn({
       data: { buyerProfileId, category, details, evidenceContext: profileWords(buyerFacts(profile)), reportedUserId: userId, reporterUserId: user.id },
-      skipDuplicates: true,
+      select: { id: true }, skipDuplicates: true,
     });
+    if (report) await tellOfReport(tx, report.id);
     if (block) await blockPerson(tx, { blockedId: userId, blockerId: user.id });
   });
   return answer;

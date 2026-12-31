@@ -36,7 +36,8 @@ A seller pays every month for room for more homes and invites, until they cancel
 - A new price in `PLANS` is for new sellers. Whoever has a plan keeps their old price until they change the plan.
 - That a plan renews and how to cancel are said before paying, in the first mail and in the terms. Change them together. What it
   costs is on the page, at Stripe and on its receipt: our mails name no amounts.
-- The refusal and the page before it have to agree: what a page offers comes from the same `limitsOf`.
+- The refusal and the page before it have to agree: what a page offers comes from the same `limitsOf`. `components/plans/no-room.tsx`
+  is for a list that is full: the first plan with room for one home more, or how many to archive.
 - A discount code made in Stripe works for the plans and for the ID check alike. Limit how often it can be used, and for how many months.
 - `until` is not when a plan stops: a renewal that we hear of late takes nothing away for two days (`LATE`).
 

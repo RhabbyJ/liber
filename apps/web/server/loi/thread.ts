@@ -13,15 +13,15 @@ import { knownTo, stateSelect } from "./state";
  */
 const letterSelect = {
   ...stateSelect,
-  attempt: true, buyerUserId: true, closedAt: true, conversationId: true, currentRevisionId: true, id: true, inviteId: true, propertyId: true,
+  attempt: true, buyerUserId: true, closedAt: true, conversationId: true, currentRevisionId: true, id: true, inviteId: true, outcomeByUserId: true, propertyId: true,
   propertyIdentityVersion: true, propertySnapshot: true, sellerContact: true, sellerUserId: true,
   events: { orderBy: { createdAt: "desc" }, select: { metadata: true }, take: 1, where: { type: "WITHDRAWN" } },
   revisions: { orderBy: { sequence: "asc" }, select: { computedSummary: true, id: true, responseDeadline: true, sequence: true, submittedAt: true, submittedByRole: true, terms: true } },
 } as const satisfies Prisma.LoiNegotiationSelect;
 export type Letter = Prisma.LoiNegotiationGetPayload<{ select: typeof letterSelect }>;
 
-/** What became of a version. ANSWERED is a counter, REPLACED a correction by its author, STOPPED an end from outside the letter. */
-export type Ending = "AGREED" | "ANSWERED" | "DECLINED" | "EXPIRED" | "REPLACED" | "STOPPED" | "WITHDRAWN";
+/** What became of a version. ANSWERED is a counter, FELL what both had agreed on and nothing came of, REPLACED a correction by its author, STOPPED an end from outside the letter. */
+export type Ending = "AGREED" | "ANSWERED" | "DECLINED" | "EXPIRED" | "FELL" | "REPLACED" | "STOPPED" | "WITHDRAWN";
 export type Version = {
   author: LoiRole;
   deadline: Date;
@@ -82,10 +82,10 @@ function versionsOf(letters: Letter[], now = new Date()) {
   return versions;
 }
 
-function endOf({ closedAt, events, status }: Letter, deadline: Date, now: Date): Version["ended"] {
+function endOf({ closedAt, events, fellThroughAt, status }: Letter, deadline: Date, now: Date): Version["ended"] {
   const at = closedAt ?? deadline;
   switch (status) {
-    case "TERMS_ALIGNED": return { at, how: "AGREED" };
+    case "TERMS_ALIGNED": return fellThroughAt ? { at: fellThroughAt, how: "FELL" } : { at, how: "AGREED" };
     case "DECLINED": return { at, how: "DECLINED" };
     case "EXPIRED": return { at: deadline, how: "EXPIRED" };
     case "READ_ONLY": return { at, how: "STOPPED" };

@@ -56,7 +56,7 @@
   .place {
     flex: 1 9999 560px;
     max-width: 560px;
-    min-width: 248px;
+    min-width: 204px;
   }
 
   .filters {
@@ -73,7 +73,13 @@
 
 @media (min-width: 1008px) {
   .row {
-    padding: 10px 24px;
+    padding-block: 10px;
+  }
+
+  /* The list under it has a scrollbar, and both end at the same line. */
+  .bar {
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 }
 

@@ -246,8 +246,11 @@
   max-width: 100%;
 }
 
+/* Longer words make the line wider than the card. */
 .tour[data-by="me"] {
   align-self: flex-end;
+  display: grid;
+  justify-items: end;
 }
 
 /* How the chat began: the home, then the seller's words. */
@@ -306,13 +309,17 @@
 
 /* At the side, so that it does not lie on what one reads. */
 .latest {
-  animation: pop-in var(--dur) var(--ease-out);
+  animation: latest var(--dur) var(--ease-out);
   background: var(--surface);
   border-radius: 50%;
   bottom: 12px;
   box-shadow: var(--shadow-raised);
   position: absolute;
   right: 12px;
+}
+
+@keyframes latest {
+  from { opacity: 0; translate: 0 8px; }
 }
 
 .latest > :global(.count) {
@@ -324,6 +331,12 @@
 
 /* A finger marks the message whose menu it wants. There is no room beside a long one: the button lies on its corner. */
 @media (hover: none) {
+  /* Resting on a message opens its menu, which can copy all of it. */
+  .words {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
   .tools {
     bottom: calc(100% - 20px);
     left: auto;

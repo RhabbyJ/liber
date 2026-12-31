@@ -15,6 +15,7 @@ import { Alert } from "../ui/feedback";
 import { toast } from "../ui/toast";
 import { leaveAddress } from "./address";
 import { Earlier } from "./earlier";
+import { forgetLeft } from "./first-steps";
 import { PriceEditor } from "./edit-money";
 import { toFirstError } from "./edit-parts";
 import editStyles from "./edit.module.css";
@@ -41,7 +42,7 @@ export const whyNoSums = ({ price }: LoiTerms) => `Enter ${price ? "your down pa
  * different from the version before is marked while it is written, and what it does to their money stands beside it.
  */
 export function Editor({ draft, title, ...letter }: WriterProps & { draft: Draft; title: string }) {
-  const { about, aboutHome, conversationId, counter, homeId, letterId, own, sequence, state, writing: { base, carried, earlier, evidence } } = letter;
+  const { about, aboutHome, conversationId, counter, homeId, letterId, own, sequence, state, writing: { base, carried, earlier, evidence, tour } } = letter;
   const { other, role, version } = about;
   const { terms } = draft;
   const router = useRouter();
@@ -94,19 +95,20 @@ export function Editor({ draft, title, ...letter }: WriterProps & { draft: Draft
     const result = await draft.discard(() => call(discardLoi, form));
     // Without changes this button is gone and the form with it, so nobody would hear of its success.
     if (result.ok && base) leaveAddress();
+    if (result.ok && !base) forgetLeft();
     return result;
   }
 
   const access = { homeId, letterId, own, price: next.price, role };
   const parts = partsToWrite(base, next, role).map((part) => ({ ...part, more: part.more.filter((key) => key !== "price"), rows: part.rows.filter(({ key }) => key !== "price") }));
   const lines = { about, base, errors, onOpen: open, onTerms: draft.change, opened, terms };
-  const reviewButton = <button className="button block" onClick={review} type="button">{counter ? "Review counter" : "Review letter"}</button>;
+  const reviewButton = <button className="button block" onClick={review} type="button">{!base ? "Continue" : counter ? "Review counter" : "Review LOI"}</button>;
 
   return (
     <>
       <div className="detail-bar">
         {base
-          ? <button className="back-link" onClick={() => { if (!askAgain(rootRef.current, { once: true })) leave(() => leaveAddress()); }} type="button"><Icon name="chevron-left" size={20} />Back to the letter</button>
+          ? <button className="back-link" onClick={() => { if (!askAgain(rootRef.current, { once: true })) leave(() => leaveAddress()); }} type="button"><Icon name="chevron-left" size={20} />Back to the LOI</button>
           : <Link className="back-link" href={`/messages/${conversationId}`}><Icon name="chevron-left" size={20} />Chat with {other}</Link>}
         <SaveLine saving={draft.saving} />
       </div>
@@ -153,10 +155,10 @@ export function Editor({ draft, title, ...letter }: WriterProps & { draft: Draft
             {base ? null : <button className="button ghost block" onClick={() => { flushSync(() => open(null)); window.print(); }} type="button">Print or save a copy</button>}
             {base && !changes.length ? null : (
               <ConfirmButton
-                action={discard} cancel="Keep it" className="button ghost block" confirm="Discard" fields={{ letterId }} label={base ? "Discard changes" : "Discard this letter"}
-                onSuccess={base ? undefined : () => router.push(`/messages/${conversationId}`)} title={base ? "Discard your changes?" : "Discard this letter?"}
+                action={discard} cancel="Keep it" className="button ghost block" confirm="Discard" fields={{ letterId }} label={base ? "Discard changes" : "Discard this LOI"}
+                onSuccess={base ? undefined : () => router.push(`/messages/${conversationId}`)} title={base ? "Discard your changes?" : "Discard this LOI?"}
               >
-                <p>{base ? `Your letter goes back to ${version}.` : `Everything you wrote is deleted. ${other} never saw it.`}</p>
+                <p>{base ? `Your LOI goes back to ${version}.` : `Everything you wrote is deleted. ${other} never saw it.`}</p>
               </ConfirmButton>
             )}
           </section>
@@ -175,7 +177,7 @@ export function Editor({ draft, title, ...letter }: WriterProps & { draft: Draft
       {reviewing && sums ? (
         <Review
           base={base} compared={compared} correcting={state === "theirs"} draft={draft} letterId={letterId} onClose={() => setReviewing(false)} other={other} role={role}
-          sequence={sequence} submit={submit} sums={sums} terms={next}
+          sequence={sequence} submit={submit} sums={sums} terms={next} tour={tour}
         />
       ) : null}
     </>

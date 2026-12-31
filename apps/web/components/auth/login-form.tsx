@@ -6,6 +6,7 @@ import { submitLogIn } from "../../server/account/actions";
 import { ActionForm, SubmitButton } from "../ui/form";
 import { AuthLink } from "./auth-link";
 import { EmailField } from "./email-field";
+import { onEnter } from "./enter";
 import styles from "./fields.module.css";
 import { PasswordField } from "./password-field";
 import { refused } from "./refusal";
@@ -27,8 +28,8 @@ export function LoginForm({ next: page }: { next: string }) {
   const [hasEmail] = useState(() => Boolean(typed().email));
   return (
     <>
-      <ActionForm action={submitLogIn} className={styles.form} fields={{ next }} noValidate refused={refused}>
-        <EmailField starts={starts && !hasEmail} />
+      <ActionForm action={submitLogIn} attempt className={styles.form} fields={{ next }} noValidate onKeyDown={onEnter} refused={refused}>
+        <EmailField enterKeyHint="next" starts={starts && !hasEmail} />
         <PasswordField starts={starts && hasEmail} />
         <SubmitButton className="button lg block">Log in</SubmitButton>
       </ActionForm>

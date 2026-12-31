@@ -1,4 +1,5 @@
 import { firstName } from "../../lib/person";
+import { WAY_IN } from "../../lib/tour-times";
 import { currentPerson, onPersonChange } from "../../lib/whose-tab";
 import { toast } from "../ui/toast";
 import type { Outgoing } from "./arrange";
@@ -262,7 +263,8 @@ async function deliver(id: string, message: Outgoing): Promise<Problem | null> {
     try {
       const { line } = await during(id, () => request<{ line: Line }>(`/api/conversations/${id}/messages`, { body: { body: text, clientMessageId: clientId } }));
       changedHere(id);
-      if (receiveOwn(id, line)) await readThread(id).catch(() => undefined);
+      // How to get in also stands on the tour, which only the server puts there.
+      if (receiveOwn(id, line) || text.startsWith(WAY_IN)) await readThread(id).catch(() => undefined);
       return null;
     } catch (error) {
       const { passing, retryAfter } = error instanceof RequestError ? error : { passing: true, retryAfter: 0 };

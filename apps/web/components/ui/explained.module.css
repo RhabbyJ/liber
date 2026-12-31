@@ -1,0 +1,41 @@
+.root {
+  display: inline-block;
+}
+
+/* As high as a finger, without pushing the lines apart. */
+.word {
+  margin-block: -10px;
+  padding-block: 10px;
+  text-align: start;
+  text-decoration: underline dotted var(--line-control);
+  text-underline-offset: 4px;
+}
+
+/* A line under the words does not go on into a box of its own by itself. */
+.word > :global(.mark) {
+  text-decoration: inherit;
+}
+
+.panel {
+  display: grid;
+  gap: 8px;
+  line-height: 1.375rem;
+  padding: 14px 16px;
+  width: min(320px, 100vw - 32px);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .word:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+@media print {
+  .word {
+    text-decoration: none;
+  }
+}

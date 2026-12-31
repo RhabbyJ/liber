@@ -10,6 +10,13 @@ export const SELLER_REPLIES = [
   { label: "Talk about next steps", text: "Would you like to talk about what the next steps could be?", value: "SELLER_ASK_NEXT_STEPS" },
 ] as const;
 
+/** For either of the two once they have agreed on terms. */
+export const AGREED_REPLIES = [
+  { label: "Who prepares the agreement?", text: "Who should prepare the purchase agreement? I'd suggest we decide this week.", value: "AGREED_WHO_PREPARES" },
+  { label: "Which escrow company?", text: "Do you have an escrow company you'd like to use?", value: "AGREED_ESCROW" },
+  { label: "How is it going?", text: "How is it going on your side? Is there anything you need from me?", value: "AGREED_PROGRESS" },
+] as const;
+
 /** For either of the two on the way to a tour. Phone numbers are not exchanged here, so the chat is the only way. */
 export const TOUR_REPLIES = [
   { label: "On my way", text: "I'm on my way.", value: "ON_MY_WAY" },

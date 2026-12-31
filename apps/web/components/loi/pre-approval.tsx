@@ -53,7 +53,7 @@ export function ProofOfFunds({ funds: { covers, state: funds }, other, price }: 
   const stand = isShort
     ? <p>Your proof of funds covers homes up to {money(covers!)}, so {other} doesn&apos;t see “Verified funds” beside this price. If you want, add a statement for more.</p>
     : funds === "MISSING"
-    ? <p>If you want, show that you have the money. Once LiberDoor has checked it, {other} sees “Verified funds” beside your letter, never the document.</p>
+    ? <p>If you want, show that you have the money. Once LiberDoor has checked it, {other} sees “Verified funds” beside your LOI, never the document.</p>
     : <p className={styles.ready}><Icon name="check" size={20} />{funds === "CHECKED" ? `${other} sees “Verified funds” beside your letter.` : `Your proof of funds is waiting for review. Then ${other} sees “Verified funds” beside your letter.`}</p>;
   if (!asked && !isShort) return stand;
   return (

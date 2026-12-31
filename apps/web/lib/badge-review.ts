@@ -1,3 +1,8 @@
+import type { Badge } from "@liber/validators";
+
+/** A paper about money is enough for homes up to some price; a photo ID is not about that. */
+export const isAboutMoney = ({ badge }: { badge: Badge }) => badge !== "VERIFIED_IDENTITY";
+
 /** Whether a paper that is enough for homes up to `covers` speaks for this price too. Null: nobody said an amount, on either side. */
 export const isCovered = (covers: number | null, price: number | null) => covers === null || price === null || covers >= price;
 

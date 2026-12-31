@@ -90,7 +90,7 @@ function Asking({ answer, buyers, homeId, later, price, steps }: Omit<Props, "de
   const said = fit(typed);
   return (
     <div className={styles.asking}>
-      <Field hint={said && <span className={styles.said}>{isSaved ? <Link className="link" href={`/?home=${encodeURIComponent(homeId)}`}>{said}</Link> : said}</span>} label="Asking price" name="price">
+      <Field hint={said && <span className={styles.said}>{isSaved ? <Link className="link alone" href={`/?home=${encodeURIComponent(homeId)}`}>{said}</Link> : said}</span>} label="Asking price" name="price">
         <div className={styles.box}><NumberInput maxDigits={9} money onValue={(value) => { setTyped(value); hearLater(value, 800); }} value={typed} /></div>
       </Field>
       {answer ? (

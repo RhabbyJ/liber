@@ -247,6 +247,11 @@ enum MessageEvent {
   LOI_WITHDRAWN
   LOI_EXPIRED
   PRICE_CHANGED
+  LOI_CONTRACT
+  LOI_SALE_CLOSED
+  LOI_FELL_THROUGH
+  LOI_CORRECTED_OUTCOME
+  LOI_SELLER_NAMED
 }
 
 enum TourStatus {
@@ -1208,6 +1213,11 @@ model LoiNegotiation {
   closedAt                DateTime?
   // Once terms are aligned: how to reach the seller, for whoever prepares the agreement. Null until they say so.
   sellerContact           Json?
+  // What became of aligned terms, as one of the two said. LiberDoor does not check it. `outcomeByUserId`: who said the last of it.
+  contractAt              DateTime?
+  saleClosedAt            DateTime?
+  fellThroughAt           DateTime?
+  outcomeByUserId         String?              @db.Uuid
 
   currentRevision LoiRevision?  @relation("LoiCurrentRevision", fields: [currentRevisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   drafts          LoiDraft[]

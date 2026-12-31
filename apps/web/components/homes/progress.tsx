@@ -1,8 +1,6 @@
-import { describes } from "@liber/validators";
 import Link from "next/link";
-import { countOf } from "../../lib/format";
-import { TEST_HOME } from "../../lib/home-text";
-import { buyersHref, statusText, type HomeStep } from "../../lib/property-steps";
+import { foundText, isDescribed, TEST_HOME } from "../../lib/home-text";
+import { agreedText, buyersHref, statusText, type HomeStep } from "../../lib/property-steps";
 import type { HomePage } from "../../server/homes/page";
 import { Icon, type IconName } from "../icon";
 import { Status } from "../ui/feedback";
@@ -10,7 +8,7 @@ import { NextStep } from "./next-step";
 import styles from "./progress.module.css";
 import { Results, Talks } from "./talks";
 
-type Props = Pick<HomePage, "access" | "buyers" | "facts" | "missing" | "results" | "status" | "talks" | "watched"> & { quiet: boolean; step: HomeStep | null };
+type Props = Pick<HomePage, "access" | "buyers" | "facts" | "missing" | "results" | "status" | "talks" | "watched"> & { step: HomeStep | null };
 
 type Mark = { icon: IconName; text: string; tone: "bad" | "wait" };
 
@@ -21,21 +19,22 @@ const MARKS: Partial<Record<HomePage["status"]["kind"], Mark>> = {
 };
 
 /** What is done and what is missing until buyers can be invited, with the one thing to do next. */
-export function Progress({ access, buyers, facts, missing, quiet, results, status, step, talks, watched }: Props) {
+export function Progress({ access, buyers, facts, missing, results, status, step, talks, watched }: Props) {
   const { text, tone } = statusText(status);
+  const agreed = status.kind === "READY" && talks ? agreedText(talks.agreed) : null;
   const isTest = status.kind === "READY" && status.test;
   const parts: { done: boolean; id: string; label: string; mark?: Mark }[] = [
-    facts.address === null ? { done: false, id: "details", label: "Address" } : { done: described(facts), id: "details", label: "Details" },
+    facts.address === null ? { done: false, id: "details", label: "Address" } : { done: isDescribed(facts), id: "details", label: "Details" },
     { done: !missing.includes("price"), id: "price", label: "Price" },
     { done: !missing.includes("photos"), id: "photos", label: "Photos" },
     { done: status.kind === "READY" && !isTest, id: "ownership", label: "Ownership", mark: MARKS[status.kind] },
   ];
   const explained = explain({ access, status });
-  const found = buyers && fitText(buyers);
+  const found = buyers && foundText(facts, buyers);
   return (
     <div className={styles.progress}>
       <div className={styles.status}>
-        <Status tone={tone}>{text}</Status>
+        <Status tone={tone}>{agreed ?? text}</Status>
         {found ? <p className={`soft ${styles.explained}`}>{step?.href === buyersHref(facts.id) ? found : <Link className="link" href={buyersHref(facts.id)}>{found}</Link>}</p> : null}
         {watched ? <p className={`soft ${styles.explained}`}>We&apos;ll tell you about new buyers. <Link className="link" href="/saved/searches">Change</Link></p> : null}
         {explained ? <p className={`soft ${styles.explained}`}>{explained}</p> : null}
@@ -55,20 +54,9 @@ export function Progress({ access, buyers, facts, missing, quiet, results, statu
         ))}
       </ul>
       {missing.length ? <p className="meta">Buyers look at the price and photos first.</p> : null}
-      {step ? <NextStep quiet={quiet} step={step} /> : null}
+      {step ? <NextStep step={step} /> : null}
     </div>
   );
-}
-
-/** What nearly every buyer asks about first. */
-function described({ baths, beds, lotSize, squareFeet, type }: HomePage["facts"]) {
-  return describes(type).rooms ? beds !== null && baths !== null && squareFeet !== null : lotSize !== null;
-}
-
-/** That somebody wants this home is the reason for all the rest, so it stands there from the first day. */
-function fitText({ close, exact }: NonNullable<Props["buyers"]>) {
-  if (exact) return `${countOf(exact, "buyer")} ${exact === 1 ? "fits" : "fit"}`;
-  return close ? `No buyer fits yet, ${close} ${close === 1 ? "comes" : "come"} close` : "No buyer fits yet";
 }
 
 function explain({ access, status }: Pick<Props, "access" | "status">) {

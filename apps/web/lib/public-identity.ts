@@ -13,6 +13,11 @@ export function normalizeSignupName(value: string): string | null {
   return normalized.length <= 160 && normalized.split(" ").every((part) => signupNamePart.test(part)) ? normalized : null;
 }
 
+/** Most people have forgotten their last name here. Some have none. */
+export const isOneWord = (name: string) => !/\S\s+\S/u.test(name);
+/** Said once. Whoever sends the name again has no other. */
+export const ASK_LAST_NAME = "Add your last name, if you have one.";
+
 /** One for each that people see, also when it is made of several signs. */
 export function charactersOf(text: string) {
   return graphemes ? Array.from(graphemes.segment(text), ({ segment }) => segment) : Array.from(text);

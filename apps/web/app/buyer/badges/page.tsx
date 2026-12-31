@@ -6,6 +6,7 @@ import { AskBeforeLeaving, LiveWhenSaved } from "../../../components/homes/unsav
 import { Alert, Empty } from "../../../components/ui/feedback";
 import { Page } from "../../../components/ui/page";
 import { BadgeRow } from "../../../components/verification/badge-row";
+import { beginProfile } from "../../../lib/buyer-profile";
 import { checkPrice } from "../../../server/identity/price";
 import { verification } from "../../../server/buyer/verification";
 import { requireSessionRole } from "../../../server/session";
@@ -16,11 +17,11 @@ export const metadata: Metadata = { title: "Verification" };
 
 export default async function GetVerifiedPage() {
   const user = await requireSessionRole("BUYER", "/buyer/badges");
-  const profile = await prisma.buyerProfile.findUnique({ select: { financing: true, id: true, publishedAt: true }, where: { userId: user.id } });
+  const profile = await prisma.buyerProfile.findUnique({ select: { financing: true, hiddenAt: true, id: true, publishedAt: true, status: true }, where: { userId: user.id } });
   if (!profile) {
     return (
       <Page title="Verification" width="narrow">
-        <Empty actions={<Link className="button" href="/buyer/profile">Start my profile</Link>} icon="check-shield" title="First, your profile">
+        <Empty actions={<Link className="button" href="/buyer/profile">{beginProfile(profile)}</Link>} icon="check-shield" title="First, your profile">
           Sellers see your badges on it. It takes about two minutes.
         </Empty>
       </Page>
@@ -40,11 +41,11 @@ export default async function GetVerifiedPage() {
       width="narrow"
     >
       {!profile.publishedAt ? (
-        <Alert action={<Link className="button secondary sm" href="/buyer/profile">Finish my profile</Link>}>Sellers see your badges once your profile is published.</Alert>
+        <Alert action={<Link className="button secondary sm" href="/buyer/profile">{beginProfile(profile)}</Link>}>Sellers see your badges once your profile is published.</Alert>
       ) : null}
       <AskBeforeLeaving>
         {rows.map((standing) => (
-          <BadgeRow canTest={standing.type === "PRE_APPROVED" && testingMode()} key={standing.type} price={standing.type === "VERIFIED_IDENTITY" ? price : null} standing={standing} time={time} />
+          <BadgeRow canTest={standing.type === "PRE_APPROVED" && testingMode()} isFound={profile.status === "ACTIVE" && !profile.hiddenAt} key={standing.type} price={standing.type === "VERIFIED_IDENTITY" ? price : null} standing={standing} time={time} />
         ))}
         <LiveWhenSaved asOf={new Date().toISOString()} />
       </AskBeforeLeaving>

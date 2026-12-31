@@ -75,6 +75,7 @@
   display: flex;
   gap: 10px;
   grid-area: home;
+  min-height: 44px;
   min-width: 0;
 }
 
@@ -106,14 +107,10 @@
   grid-area: menu;
 }
 
-/* What cannot be taken back. */
-.menu .final {
-  color: var(--bad);
-}
-
 /* On a phone the next step is a strip under the name. */
 .step {
   border-top: 1px solid var(--line-soft);
+  display: flex;
   grid-area: step;
   margin: 8px -4px -8px;
 }
@@ -142,8 +139,32 @@
   font-weight: 650;
   height: 44px;
   justify-content: flex-start;
+  min-width: 0;
   padding-inline: 16px;
-  width: 100%;
+}
+
+.step > :global(.button):first-child {
+  flex: 1;
+}
+
+.step > :global(.button) > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Beside what comes next, the way to a letter: only its words, behind a line. */
+.step > :global(.button) + :global(.button) {
+  border-left: 1px solid var(--line-soft);
+  flex: none;
+}
+
+.step > :global(.button) + :global(.button) > :global(.icon),
+.step > :global(.button):not(:last-child) > .go {
+  display: none;
+}
+
+.step > [data-good] > :global(.icon):first-child {
+  color: var(--green);
 }
 
 .step > [data-turn] > :global(.icon):first-child {
@@ -190,18 +211,22 @@
 
   .step {
     border: 0;
-    display: block;
     flex: none;
+    gap: 8px;
     margin: 0 -16px 0 0;
   }
 
-  .step > :global(.button) {
+  .step > :global(.button),
+  .step > :global(.button) + :global(.button) {
     background: var(--surface);
     border: 1px solid var(--line-control);
     border-radius: var(--r-md);
     height: var(--h-sm);
     padding-inline: 14px;
-    width: auto;
+  }
+
+  .step > :global(.button) + :global(.button) > :global(.icon):first-child {
+    display: block;
   }
 
   .step > [data-turn] {

@@ -57,7 +57,7 @@ export function FinancingEditor({ about: { role }, errors, onTerms, terms }: Edi
       {role === "BUYER" ? (
         <Segments
           label="How you pay" onValue={(type) => choose(type as LoiFinancing["type"])}
-          options={[{ label: "Loan", value: "LOAN" }, { label: "Cash", value: "CASH" }, { label: "Loan from the seller", value: "SELLER" }]} value={financing.type}
+          options={[{ label: "Loan", value: "LOAN" }, { label: "Cash", value: "CASH" }, { label: "Seller loan", value: "SELLER" }]} value={financing.type}
         />
       ) : null}
       {financing.type === "LOAN" ? (

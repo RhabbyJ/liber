@@ -11,7 +11,6 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   `review-time.ts`: how long the last ones took, as a sentence for whoever has just sent something.
 - `server/verification/by-records.ts`: the decision about a home that nobody has to make.
 - `server/verification/jobs.ts`: ends badges, reminds buyers, tidies what nobody could decide, and clears up after testing mode.
-- `server/verification/document-access.ts`: whether private documents can be sent, opened and decided at all right now.
 - `app/api/documents/[documentId]/route.ts`: the only way to open one. `components/admin/paper-view.tsx` shows it in the page.
 - `server/uploads/render.ts`: makes the pictures that are kept of a paper. `render-stored.ts` does it for older ones.
 - `server/identity`: paid ID checks. `check.ts` holds the rules, `checked.ts` answers whose ID is checked, `price.ts` what one costs.
@@ -51,7 +50,8 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - A decision counts for the address as it was (`identityVersion`). After a change of the address the home is decided again, with
   another bill. The photo ID goes along, as a copy when somebody has looked at it already (`keepPhotoId`).
 - A reason about one paper leaves the other one standing, so only one has to be sent again (`wrongPaper`). That also holds when an
-  approval is taken back or the reason is changed.
+  approval is taken back or the reason is changed. The reasons on offer are about papers that were sent: with a checked ID there is one.
+- The seller gives their word for an address once (`isTheirs`). It stays ticked when a paper is needed after all.
 - An address is verified once, on whichever account; the database has a unique key for it. While two wait, each case names the
   other.
 - The case shows the owner that public records name for this address, and the name on the seller's ID check. There both only help:
@@ -63,14 +63,19 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - `IdentityCheck` has one open row for each account. It goes from unpaid to paid, to Stripe's check, and to verified.
 - What a message from Stripe or an address says is never believed: it only tells us to ask Stripe (`currentCheck`,
   `heardFromStripe`). The page asks as well, so nobody waits for a message that got lost.
-- Paid once is paid: an open payment page is used again, and a failed check goes on without another payment.
+- Paid once is paid: an open payment page is used again, and a failed check goes on without another payment. So does one whose ID has
+  another name: they take that name over, or show another ID (`anotherId`).
 - A check gives its badge once (`badgeGivenAt`). When an admin ends that badge, publishing again does not bring it back.
+- A full refund ends a check, also a passed one, and the badge it gave, and the person hears of it. A part of the money changes nothing.
+  Homes verified with it stay verified: an admin who wants that otherwise takes the approval back.
 - Whatever changes a name holds the account's row first, as the check does. Otherwise somebody could be verified and carry another name.
 - `requireIdentity()` stands in front of the first publishing and of every invite, on the server. Without Stripe's keys it lets everybody by.
-  `checkAhead()` says the same to the pages before, with the price, so that nobody meets it at the last button.
+  `checkAhead()` says the same to the pages before, with the price or that it is paid, so that nobody meets it at the last button.
 - Every paid plan includes the check (`includesCheck`), so nobody pays for it twice. A check made with a test key counts only while the site
   has one: `isLive`.
 - After a change of the name `compareAgain()` looks whether the checked ID still fits.
+- `verifyHomesOf()` goes through the seller's homes as soon as the ID is checked. A home that it does not settle needs one paper, and
+  the seller hears so (`HOME_NEEDS_PAPER`).
 - `ID_CHECKS=1 npm run dev` has them on this computer, with `scripts/local/stripe.mjs` in place of Stripe, and `ID_CHECKS=1 npm run journey`
   walks through them.
 
@@ -80,8 +85,9 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   document or its ID check.
 - A badge counts until the day its document says, which the admin copies from a pre-approval or a photo ID. Without one, and at
   most, a pre-approval and proof of funds count 90 days and a photo ID a year, from the first approval.
-- A badge about money counts for homes up to the price its document is enough for (`coversBudget`), which the reviewer reads:
-  a lender's letter may name a loan, a statement a down payment. On a profile that is compared with the buyer's highest price,
+- A badge about money counts for homes up to the price its document is enough for (`coversBudget`), which the reviewer reads and types,
+  for a pre-approval and a proof of funds alike (`isAboutMoney`): a lender's letter may name a loan, a statement a down payment. The field
+  starts empty. The buyer's own highest price stands beside it, so that it is not approved by a press. On a profile that is compared with the buyer's highest price,
   beside a letter with the price of the letter. Above it the badge is simply not there, on cards, pages, in filters and their
   numbers. `activeBadges()` asks for the price, so nobody forgets it. No seller ever learns the amount, or that a badge is
   missing. A badge without an amount counts at every price.

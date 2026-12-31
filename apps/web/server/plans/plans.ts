@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@liber/db";
-import { MAX_HOMES, PLANS, type PaidPlan, type Plan } from "@liber/validators";
-import { date } from "../../lib/format";
+import { MAX_HOMES, PLAN_DAYS, PLANS, type PaidPlan, type Plan } from "@liber/validators";
+import { countOf, date } from "../../lib/format";
 import { PLANS_PAGE } from "../../lib/plans-link";
 import { audit } from "../audit";
 import { inTransaction, type Tx } from "../core/db";
@@ -53,7 +53,7 @@ export function planText({ isUnpaid, plan, renews, until }: MyPlan) {
 }
 
 /** How many homes a seller can have, and invites in PLAN_DAYS. Without Stripe nobody can buy more, so there is nothing to run out of. */
-export async function limitsOf(client: Client, userId: string): Promise<{ homes: number; invites: number | null }> {
+export async function limitsOf(client: Client, userId: string): Promise<{ homes: number; invites: number | null; name?: string }> {
   return hasStripe() ? PLANS[(await planOf(client, userId)).plan] : { homes: MAX_HOMES, invites: null };
 }
 
@@ -70,7 +70,9 @@ export async function planPage(userId: string, plan: PaidPlan | undefined, next:
     await askAgain(userId);
     const mine = await runningOf(prisma, userId);
     if (mine) {
-      const now = plan && plan !== mine.plan && mine.renews && mine.status === "ACTIVE" ? await readSubscription(mine.id) : null;
+      const changes = plan && plan !== mine.plan;
+      if (changes && (!mine.renews || mine.status !== "ACTIVE")) return page(""); // it has to go on first, which our page says
+      const now = changes ? await readSubscription(mine.id) : null;
       return await managePage({ back: page("changed=yes"), customerId: mine.customerId, site, ...(now ? { to: { itemId: now.items.data[0]!.id, plan: plan!, subscriptionId: mine.id } } : {}) });
     }
     if (!plan) return page("changed=yes"); // it has ended meanwhile
@@ -145,19 +147,25 @@ async function write(now: Subscription, readAt: Date) {
     const until = status !== "UNPAID" ? at(now.cancel_at ?? now.current_period_end) : before?.status === "UNPAID" ? before.until : new Date(readAt.getTime() + GRACE);
     const data = { customerId: now.customer, isLive: isLive(), plan, readAt, renews, status, until, userId };
     await tx.sellerSubscription.upsert({ create: { ...data, createdAt: at(now.created), id: now.id }, select: { id: true }, update: data, where: { id: now.id } });
-    const say = { plan: PLANS[plan].name, subscriptionId: now.id, until: date(until) };
+    const { homes, invites } = PLANS.FREE;
+    const say = { at: readAt.getTime(), free: `${countOf(homes, "home")} and ${invites} invites in ${PLAN_DAYS} days`, plan: PLANS[plan].name, subscriptionId: now.id, until: date(until) };
     const note = (action: string, actorId: string | null) => audit(tx, { action, actorId, details: { plan }, target: { id: userId, type: "user" } });
     if (!before) {
       await note("plan.started", userId);
       await notify(tx, "PLAN_STARTED", userId, say);
-    } else if (status !== before.status) {
-      if (status === "UNPAID") await notify(tx, "PLAN_UNPAID", userId, { ...say, at: until.getTime() });
-      if (status === "ENDED") {
+    } else {
+      if (status !== "ENDED" && plan !== before.plan) await note("plan.changed", userId);
+      if (status === "UNPAID" && before.status !== "UNPAID") await notify(tx, "PLAN_UNPAID", userId, { ...say, at: until.getTime() });
+      // Changed, cancelled, kept after all, or paid after a card was declined.
+      if (status === "ACTIVE" && owner.status === "ACTIVE" && (plan !== before.plan || renews !== before.renews || before.status !== "ACTIVE")) {
+        await notify(tx, renews ? "PLAN_CHANGED" : "PLAN_ENDING", userId, say);
+      }
+      if (status === "ENDED" && before.status !== "ENDED") {
         await note("plan.ended", null);
         // Not to whoever has left, nor when another one has taken its place.
         if (owner.status === "ACTIVE" && !await tx.sellerSubscription.count({ where: running(userId) })) await notify(tx, "PLAN_ENDED", userId, say);
       }
-    } else if (plan !== before.plan) await note("plan.changed", userId);
+    }
     // Paid on two pages at once: the newest counts.
     return tx.sellerSubscription.findMany({ orderBy: { createdAt: "desc" }, select: { id: true }, skip: 1, where: running(userId) });
   });

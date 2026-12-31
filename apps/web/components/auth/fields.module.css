@@ -1,7 +1,16 @@
 .form {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* A line under every field is there from the beginning, for help or for what is wrong. One takes the place of the other, and nothing moves. */
+:is(.form, .steady) :global(.field) {
+  grid-template-rows: auto auto minmax(1.25rem, auto);
+}
+
+:is(.form, .steady) :global(.field:has(> .field-error) > .field-hint) {
+  display: none;
 }
 
 /* A question or offer inside a line of help, large enough for a thumb. */
@@ -45,11 +54,6 @@
 
 .rule {
   display: flex;
-}
-
-/* What is wrong with the password says it, too. */
-.password:has([aria-invalid]) + :global(.field-hint):has(> .rule:only-child) {
-  display: none;
 }
 
 /* A check stands there once it is true, never before. */

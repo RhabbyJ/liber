@@ -41,6 +41,6 @@ export function choices<const T extends readonly [string, ...string[]]>(values: 
 }
 
 /** One value of a list, or undefined for "no choice". */
-export function choice<const T extends readonly [string, ...string[]]>(values: T, message = "Choose one of the options.") {
-  return z.preprocess((value) => (value === "" ? undefined : value), z.enum(values, { error: message }).optional());
+export function choice<const T extends readonly [string, ...string[]]>(values: T) {
+  return z.preprocess((value) => (value === "" ? undefined : value), z.enum(values, { error: "Choose one of the options." }).optional());
 }

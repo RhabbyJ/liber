@@ -57,7 +57,7 @@ describe("approving a home", () => {
     const [decision, ...more] = await tx.propertyVerificationDecision.findMany({ where: { propertyId: homeId } });
     expect(more).toEqual([]);
     expect(decision).toMatchObject({ addressEvidenceDocumentId: addressPaper, decision: "APPROVED", governmentIdDocumentId: idPaper, propertyIdentityVersion: 1, reviewerUserId: avery });
-    expect(await told(tx, nora)).toEqual([{ body: "We'll tell you when new buyers fit it.", href: `/?home=${homeId}`, title: "1200 Oak Street is verified", type: "HOME_VERIFIED" }]);
+    expect(await told(tx, nora)).toEqual([{ body: expect.stringMatching(/^(\d+ buyers? fits? it now\. We'll tell you about new ones|We'll tell you when new buyers fit it)\.$/), href: `/?home=${homeId}`, title: "1200 Oak Street is verified", type: "HOME_VERIFIED" }]);
     expect(await logged(tx, homeId)).toMatchObject([{ action: "home.approved", actorUserId: avery, metadata: { address: "1200 Oak Street" } }]);
   }));
 

@@ -39,7 +39,7 @@ export function endingLines({ chats, invites, letters, photos, proof, tours }: E
   const isOne = chats + invites === 1;
   const things = [
     ...letters.map(({ name, state }) => ({ ends: LETTERS[state].ends, name: LETTERS[state].name(name) })),
-    ...tours.map(({ at, name }) => ({ ends: "is cancelled", name: `the tour with ${name} on ${dateTime(at)}` })),
+    ...tours.map(({ at, name }) => ({ ends: "is canceled", name: `the tour with ${name} on ${dateTime(at)}` })),
   ];
   const only = things.length === 1 ? `, and with ${isOne ? "it" : "them"} ${things[0]!.name}` : "";
   return [

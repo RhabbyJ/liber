@@ -21,6 +21,8 @@ export type Pin = {
   more: [below: number, count: number, places: number][];
   /** What its own places are called, the best known first. */
   names: string[];
+  /** Where its first place lies: the part of the county and the city, such as "Westside LA" and "Los Angeles". */
+  around: string[];
 };
 
 export type ShownPin = Pin & {

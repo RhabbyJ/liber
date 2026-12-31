@@ -1,5 +1,5 @@
 import { prisma } from "@liber/db";
-import type { CaseList } from "@liber/validators";
+import { saysOurMistake, type CaseList } from "@liber/validators";
 import { keptText } from "../../lib/admin-profile";
 import type { HomeFacts } from "../../lib/home-facts";
 import { countOf } from "../../lib/format";
@@ -64,7 +64,8 @@ export async function deskCases(list: CaseList, adminId: string): Promise<DeskCa
     SELLER: (id, { name }) => {
       const account = find(people, id);
       const [reason, homesAdded] = [account?.sellerAccess?.reason, account?._count.sellerProperties];
-      return { detail: reason ? `Asked again. Last time: ${reason}` : homesAdded ? `${countOf(homesAdded, "home")} added` : "No home yet", title: name, what: "Wants to sell" };
+      const detail = saysOurMistake(reason) ? "Approved by mistake, and on hold until somebody decides" : reason ? `Asked again. Last time: ${reason}` : homesAdded ? `${countOf(homesAdded, "home")} added` : "No home yet";
+      return { detail, title: name, what: "Wants to sell" };
     },
   };
   return cases.flatMap(({ id, kind, person: personId, since, urgent }) => {

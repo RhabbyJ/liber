@@ -44,7 +44,7 @@ everything that hangs on them. In the code, `server/deals/deals.ts` is the one p
   It opens the conversation in the same step.
 - **A conversation** numbers its lines without gaps, only its two people write, and nothing sent can be changed or removed.
 - **A letter of intent** needs an open deal. One is open at a time, the two sides take turns, and versions and events
-  cannot be changed.
+  cannot be changed. What became of agreed terms stands in dates of their own (`contractAt`, `saleClosedAt`, `fellThroughAt`).
 - **A report** is about one message or about one buyer's page, and keeps what was said there at that moment.
 - **A payment** is one ID check: the number of Stripe's page is unique (`IdentityCheck`). **A plan** has Stripe's number as its id (`SellerSubscription`).
 - **A home without a reviewer** is one that was verified by records: its decision has no `decidedByUserId` and names what was compared.
@@ -97,8 +97,8 @@ checkout of the commit that goes live:
    Then `node --env-file=<main checkout>/apps/web/.env.local scripts/readiness.mjs`: it names a setting that is missing and never
    prints one. Without `DIRECT_URL` step 3 would go through the pool, which is not made for migrations.
 2. `npx vercel deploy --prod --skip-domain` builds the new code without giving it the site's address, and prints its own.
-3. `node --env-file=<main checkout>/apps/web/.env.local node_modules/prisma/build/index.js migrate deploy`. Never copy that file to
-   a `.env`: every later Prisma command there would go to production. Prisma prints nothing while a file runs. Leave it alone.
+3. `node --env-file=<main checkout>/apps/web/.env.local node_modules/prisma/build/index.js migrate deploy`. Prisma prints nothing while
+   a file runs. Leave it alone. By itself it reads no `.env`: without this option it has no address to go to.
 4. `npx vercel promote <that address>`. Nothing is built again, so this takes seconds. Pushing to `main` afterwards deploys the
    same code once more.
 5. After a minute `node --env-file=<main checkout>/apps/web/.env.local scripts/readiness.mjs --database`: every migration applied

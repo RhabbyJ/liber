@@ -91,7 +91,7 @@ export function ChatRow({ chat, draft, now, open, outgoing, q = "", zone }: {
         </span>
       </Link>
       <Popover
-        align="end" className="menu" label="Chat" role="menu" rootClassName={styles.tools}
+        align="end" label="Chat" role="menu" rootClassName={styles.tools}
         trigger={(props) => <button {...props} aria-label={`More about the chat with ${person.name} about ${home.name}`} className="icon-button" data-row-menu=""><Icon name="more" size={20} /></button>}
       >
         {(close) => <ChatChanges chat={chat} close={close} open={open} />}

@@ -6,6 +6,7 @@ import type { SavedPhoto } from "../../lib/direct-upload";
 import { countOf } from "../../lib/format";
 import type { HomeFacts } from "../../lib/home-facts";
 import { moved, placeOf } from "../../lib/property-sorting";
+import { needsLogin } from "../../lib/refusals";
 import { HomePhotoView } from "../home/photo";
 import { Icon } from "../icon";
 import { useRefocus } from "../saved/use-refocus";
@@ -93,7 +94,7 @@ export function Photos({ home, saved, target }: { home: Pick<HomeFacts, "id" | "
       </div>
       <input accept={PHOTO_TYPES} aria-label="Add photos" hidden multiple onChange={(event) => { add(Array.from(event.target.files ?? [])); event.target.value = ""; }} ref={input} type="file" />
 
-      {["OTHER_PERSON", "SIGNED_OUT"].includes(uploads.paused?.code ?? "") ? <Refusal refusal={{ ...uploads.paused!, ok: false }} />
+      {uploads.paused && needsLogin(uploads.paused.code) ? <Refusal refusal={{ ...uploads.paused, ok: false }} />
         : uploads.paused ? <Alert action={<button className="button secondary sm" onClick={queue.resume} type="button">Go on</button>} live title={`${countOf(onTheirWay.length, "photo")} waiting.`} tone="wait">{uploads.paused.message}</Alert> : null}
       {notice ? <Alert live tone="wait">{notice}</Alert> : null}
       {failed.length ? <PhotoFailures failed={failed} onLast={toHeading} queue={queue} /> : null}

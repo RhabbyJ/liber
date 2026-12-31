@@ -43,17 +43,6 @@
   margin-top: 8px;
 }
 
-.jump > a {
-  position: relative;
-}
-
-/* Alone in its line, so a thumb gets more than the letters. */
-.jump > a::after {
-  content: "";
-  inset: -11px -8px;
-  position: absolute;
-}
-
 .body {
   min-width: 0;
 }

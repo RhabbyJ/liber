@@ -16,7 +16,6 @@ export function cleanEmail(value: string) {
 
 /** What is missing before this can be a new password, or null when it is fine. */
 export function passwordProblem(password: string) {
-  if (!password) return "Choose a password.";
   if ([...password].length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
   // Not a number: 72 bytes are 24 letters in Korean.
   if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) return "That's too long. Use fewer characters.";

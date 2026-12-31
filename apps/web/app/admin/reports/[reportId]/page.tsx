@@ -43,7 +43,7 @@ export default async function ReportPage({ params, searchParams }: Route) {
   const { found, me } = await read(reportId);
   const href = hrefOf(reportId);
   const [frame, waiting] = await Promise.all([openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id)]);
-  const { category, chat, details, earlier, hidden, page, reported, reporter, seen, since } = found;
+  const { category, chat, details, earlier, facts, hidden, page, reported, reporter, seen, since } = found;
   const [name, other] = [firstName(reported), firstName(reporter)];
 
   return (
@@ -81,6 +81,7 @@ export default async function ReportPage({ params, searchParams }: Route) {
               <h2>About</h2>
               <PersonLine known={{ open: 0, reports: 0, suspendedBefore: reported.suspendedBefore }} person={reported}>{reported.side}, joined {date(reported.since)}</PersonLine>
               {reported.suspended ? <Status tone="bad">Suspended</Status> : reported.closed ? <Status tone="wait">Closed by them</Status> : null}
+              <ul className={`soft ${styles.facts}`}>{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
             </section>
             <section className="section">
               <h2>Reported by</h2>

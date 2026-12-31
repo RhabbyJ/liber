@@ -50,12 +50,12 @@ export default async function PersonDetailPage({ params, searchParams }: Route) 
   const [frame, waiting, latest] = await Promise.all([
     openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id), history({ before: "", kind: "", person: userId }, me.id, LATEST),
   ]);
-  const { admin, buyer, deals, email, known, mine, person, reports, seller, signIn, suspended } = found;
+  const { admin, buyer, deals, email, idCheck, known, mine, person, reports, seller, signIn, suspended } = found;
   const name = firstName(person);
   const here = { href, label: person.name };
   /** What can be changed at the moment: nothing about oneself, and nothing of a suspended account but the account itself. */
   const active = !suspended && !mine;
-  const waits = active && (seller?.access.status === "PENDING" || Boolean(buyer?.hidden?.changedAt));
+  const waits = active && Boolean(seller?.since || buyer?.hidden?.changedAt);
 
   return (
     <Page width="wide">
@@ -85,7 +85,7 @@ export default async function PersonDetailPage({ params, searchParams }: Route) 
         ) : null}
         <div className="split">
           <div className={styles.parts}>
-            {seller ? <SellerPart active={active} person={person} seller={seller} /> : null}
+            {seller ? <SellerPart active={active} hasId={idCheck?.isDone ?? false} person={person} seller={seller} suspended={suspended !== null} /> : null}
             {buyer ? <BuyerPart active={active} buyer={buyer} person={person} suspended={suspended !== null} /> : null}
             <DealsPart deals={deals} me={me.id} person={person} />
             <ReportsPart person={person} reports={reports} />

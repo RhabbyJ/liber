@@ -1,6 +1,7 @@
 import { fileProblem, ruleFor, type UploadPurpose } from "@liber/validators";
 import { deadline } from "./deadline";
 import type { HomePhoto } from "./home-facts";
+import { passes } from "./refusals";
 import { currentPerson, PERSON_HEADER } from "./whose-tab";
 
 /** A photo as its owner sorts it: photos show from the lowest number to the highest. */
@@ -78,9 +79,8 @@ async function ask<T>(address: string, body: unknown, signal?: AbortSignal): Pro
   if (signal?.aborted) throw cancelled();
   if (!response || !answer) throw lostConnection();
   if (response.ok) return answer as T;
-  throw new UploadError(answer.error ?? "This file could not be sent. Try again.", {
-    again: ["FAILED", "RATE_LIMITED", "SIGNED_OUT", "UNAVAILABLE", "UPLOAD_GONE", "UPLOAD_MISSING"].includes(answer.code ?? "FAILED"), code: answer.code,
-  });
+  const { code = "FAILED", error = "This file could not be sent. Try again." } = answer;
+  throw new UploadError(error, { again: passes(code) || ["SIGNED_OUT", "UPLOAD_GONE", "UPLOAD_MISSING"].includes(code), code });
 }
 
 /** XMLHttpRequest, because fetch() cannot tell how much has been sent. */

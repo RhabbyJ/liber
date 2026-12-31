@@ -153,7 +153,7 @@ describe("answering", () => {
     expect((await buying.answer(conversationId, second, { answer: "cancel" })).status).toBe(200);
     expect((await told(tx, sellerId)).at(-1)).toBe("TOUR_CANCELLED");
     expect((await selling.open(conversationId)).json.lines.at(-1)).toMatchObject({ by: "them", event: "TOUR_CANCELLED", ref: second });
-    expect(await inList()).toBe("Maya cancelled the tour.");
+    expect(await inList()).toBe("Maya canceled the tour.");
   }));
 
   it("nothing can be answered after the end", () => undone(async (tx) => {
@@ -183,6 +183,24 @@ describe("answering", () => {
     expect((await browserOf(sellerId).tours(other.conversationId)).json.busy).toEqual([]);
   }));
 });
+
+it("a tour both agreed on carries what the seller wrote last about how to get in", () => undone(async (tx) => {
+  const { buyerId, buying, conversationId, selling } = await openDeal(tx);
+  const wayIn = async () => (await buying.open(conversationId)).json.tours[0]!.wayIn;
+  await selling.say(conversationId, "How to get in: Park on the street.");
+  const { json: { id } } = await buying.propose(conversationId, [ten]);
+  expect(await wayIn()).toBeUndefined();
+  await selling.answer(conversationId, id, yes(ten));
+  expect(await wayIn()).toBe("Park on the street.");
+  await selling.say(conversationId, "How to get in: The gate is open. Ring at the blue door.");
+  await buying.say(conversationId, "How to get in: is there a ramp?");
+  await selling.say(conversationId, "Yes, there is.");
+  expect(await wayIn()).toBe("The gate is open. Ring at the blue door.");
+  expect((await buying.list()).json.rows[0]!.tours[0]!.wayIn).toBe("The gate is open. Ring at the blue door.");
+  // It is one of the seller's messages, and goes with it.
+  await tx.message.updateMany({ data: { moderationStatus: "REDACTED" }, where: { body: { contains: "blue door" }, conversationId, senderUserId: { not: buyerId } } });
+  expect(await wayIn()).toBe("Park on the street.");
+}));
 
 describe("the calendar file", () => {
   it("is for the two people of an agreed tour, and has the address", () => undone(async (tx) => {

@@ -26,11 +26,11 @@ export const CROWD = 5;
 
 /** What one search found, as the server sends it. */
 export type SearchAnswer = {
-  /** When nothing fits: the filter that keeps most buyers away, and how many come without it. */
-  advice: { drop: keyof SearchQuery; more: number } | null;
+  /** When nothing fits: the filter that keeps most buyers away, and how many come without it. When that is the price: what they pay at most, or at least. */
+  advice: { drop: keyof SearchQuery; from?: number; more: number; upTo?: number } | null;
   /** Buyers who fit, whatever piece of the map is shown. */
   all: number;
-  /** Full cards for approved sellers and admins, previews for everybody else. The first `fits` of them fit, the others are close. */
+  /** Full cards for approved sellers and admins, previews for everybody else. The first `fits` of them fit, the last `others` only want the place, and those between are close. */
   cards: BuyerCardFacts[] | null;
   /** Buyers who miss by one thing, and not by much. */
   close: number;
@@ -43,6 +43,10 @@ export type SearchAnswer = {
   gone: ("area" | "home")[];
   /** The places the chosen home lies in, by slug. */
   homeIn: string[];
+  /** How many of those who fit were invited to the chosen home already. They come last. */
+  invited: number;
+  /** Nobody fits the home or the filters: so many of the cards are of people who want the place and miss more than a little. */
+  others: number;
   page: number;
   /** Null when only another page, order, area or piece of the map was asked for: the pins stay the same then. */
   pins: Pin[] | null;
@@ -54,6 +58,9 @@ export type SearchAnswer = {
   /** Whose answer it is, null for a guest: a page made for somebody else has to start anew. */
   viewer: string | null;
 };
+
+/** How many buyers its list has, on all pages. */
+export const listed = ({ close, others, total }: Pick<SearchAnswer, "close" | "others" | "total">) => total + close + others;
 
 /** An answer, or in plain words why there is none. */
 export type SearchResult = { answer: SearchAnswer; ok: true } | { message: string; ok: false };

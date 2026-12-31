@@ -1,6 +1,6 @@
 import { prisma } from "@liber/db";
 import { countOf, dateTime } from "../../lib/format";
-import { IN_SETTINGS, mailHealth, type Trouble } from "../notify/health";
+import { IN_SETTINGS, type Trouble } from "../notify/health";
 import type { Job } from "./job";
 import { JOBS } from "./list";
 import { CUT_OFF, CUT_OFF_SECONDS } from "./runner";
@@ -82,10 +82,4 @@ export function jobTroubles(jobs: JobHealth[], now = new Date()): Trouble[] {
     ...(failed.length ? [failed.length === 1 ? `"${failed[0].name}" failed.` : `${countOf(failed.length, "job")} failed.`] : []),
     ...(late.length ? [late.length === 1 ? `"${late[0].name}" is late.` : `${countOf(late.length, "job")} are late.`] : []),
   ].map((text) => ({ text }));
-}
-
-/** What is wrong with the jobs and the mail right now, for the first page of the admins. The health page says what to do about it. */
-export async function troubles(): Promise<{ href: string; text: string }[]> {
-  const [jobs, mail] = await Promise.all([jobHealth(), mailHealth()]);
-  return [...jobTroubles(jobs), ...mail.troubles].map(({ text }) => ({ href: "/admin/health", text }));
 }

@@ -13,7 +13,7 @@ import { AreaPicture } from "../buyer/area-picture";
 import { Badges } from "../buyer/badges";
 import { hideBuyer, useMarks } from "../buyer/marks";
 import { SaveButton } from "../buyer/save-button";
-import { newsWord, sizeCounts, wantText } from "../buyer/words";
+import { newsWord, sizeCounts, wantText, type AskedArea } from "../buyer/words";
 import { Icon } from "../icon";
 import { Avatar } from "../ui/avatar";
 import { Counts } from "../ui/fact-list";
@@ -27,7 +27,9 @@ import styles from "./buyer-card.module.css";
  * where in one line, and who. The whole card opens the buyer; the heart and the menu lie on top of it. `href` may name the home
  * the card compares with (`?home=…`), and the invite then starts with that home.
  */
-export function BuyerCard({ card, href, selling = true }: {
+export function BuyerCard({ asked, card, href, selling = true }: {
+  /** The place that was searched, so that the card can say why somebody is there who named a larger one. */
+  asked?: AskedArea | null;
   card: BuyerCardFacts;
   href: string;
   /** False for an admin who only looks: there is nothing to invite with. */
@@ -51,14 +53,16 @@ export function BuyerCard({ card, href, selling = true }: {
         <Badges badges={badges} financing={card.financing} />
       </CardPicture>
       <div className={styles.body}>
-        <CardWishes wishes={wishes} />
+        <CardWishes asked={asked} wishes={wishes} />
         {showsFit ? <span className={styles.fit} data-fits={fit.fits ? "" : undefined} data-mild={fit.mild ? "" : undefined}><Icon name={fit.fits ? "check" : fit.mild ? "minus" : "info"} size={18} />{fit.text}</span> : null}
         <div className={styles.person}>
           <Avatar person={person} size={30} />
-          <PanelLink className={`${styles.open} ${styles.name}`} href={href}>
-            {person.name}<span className="visually-hidden">, {budgetText(wishes)}</span>
-          </PanelLink>
-          {timeline ? <span className={styles.when}><Icon name="clock" size={16} />{labelOf(TIMELINES, timeline)}</span> : null}
+          <div className={styles.who}>
+            <PanelLink className={`${styles.open} ${styles.name}`} href={href}>
+              {person.name}<span className="visually-hidden">, {budgetText(wishes)}</span>
+            </PanelLink>
+            {timeline ? <span className={styles.when}><Icon name="clock" size={16} />{labelOf(TIMELINES, timeline)}</span> : null}
+          </div>
         </div>
         {note ? <p className={styles.note}><Icon name="pencil" size={16} /><span><span className="visually-hidden">Your note: </span>{note}</span></p> : null}
         {deal ? <Invited deal={deal} isHere={isHere} more={invited.length - 1} /> : null}
@@ -68,7 +72,6 @@ export function BuyerCard({ card, href, selling = true }: {
         <div className={styles.menu}>
           <Popover
             align="end"
-            className="menu"
             label={`More about ${name}`}
             role="menu"
             trigger={(props) => <button {...props} aria-label={`More about ${name}`} className="icon-button"><Icon name="more" size={22} /></button>}
@@ -96,12 +99,12 @@ export function CardPicture({ areas, children }: { areas: PreviewFacts["wishes"]
 }
 
 /** What somebody wants, written like a home on Zillow: the money first, then the counts, then what and where. */
-export function CardWishes({ wishes }: { wishes: PreviewFacts["wishes"] }) {
+export function CardWishes({ asked, wishes }: { asked?: AskedArea | null; wishes: PreviewFacts["wishes"] }) {
   return (
     <>
       <strong className={styles.budget}>{budgetText(wishes)}</strong>
       <Counts parts={sizeCounts(wishes)} />
-      <span className={styles.want}>{wantText(wishes)}</span>
+      <span className={styles.want}>{wantText(wishes, asked)}</span>
     </>
   );
 }

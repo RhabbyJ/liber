@@ -56,6 +56,8 @@ export function Part<T>({ action, asks, before, children, id, saved, target, tit
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [asked, setAsked] = useState<Question | null>(null);
   const agreed = useRef(false);
+  /** Sent by a button elsewhere on the page, on the way to another part. */
+  const inPassing = useRef(false);
   const part = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const was = useRef<HTMLInputElement>(null);
@@ -97,6 +99,7 @@ export function Part<T>({ action, asks, before, children, id, saved, target, tit
   function onSubmit(event: FormEvent) {
     const form = formOf(part.current);
     if (!form || event.target !== form || sending) return; // of a dialog in here, or an Enter too many
+    inPassing.current = !agreed.current && !(event.nativeEvent as SubmitEvent).submitter;
     const question = agreed.current ? null : asks?.(new FormData(form));
     agreed.current = false;
     if (question) {
@@ -111,7 +114,7 @@ export function Part<T>({ action, asks, before, children, id, saved, target, tit
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className={`section ${styles.part}`} id={id} onSubmitCapture={onSubmit} ref={part}>
+    <section aria-labelledby={`${id}-title`} className={`section ${styles.part}`} data-typed={dirty ? "" : undefined} id={id} onSubmitCapture={onSubmit} ref={part}>
       <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>{title}</h2>
       {before}
       {/* Without "off" some browsers put back what stood here when somebody left, and it would look like a change of theirs. */}
@@ -129,7 +132,7 @@ export function Part<T>({ action, asks, before, children, id, saved, target, tit
           baseline.current = sent.current;
           const field = document.activeElement?.closest<HTMLElement>("[data-field]")?.dataset.field;
           focused.current = field ?? null;
-          if (!field) heading.current?.focus({ preventScroll: true }); // "Save" goes away
+          if (!field && !inPassing.current) heading.current?.focus({ preventScroll: true }); // "Save" goes away
           setChanges((count) => count + 1);
         }}
         onUnsure={() => { isUnsure.current = true; }}

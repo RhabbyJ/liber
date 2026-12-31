@@ -3,8 +3,8 @@ import type { SavedPhoto } from "../../lib/direct-upload";
 import type { HomeFacts } from "../../lib/home-facts";
 import type { MissingPart } from "../../lib/property-steps";
 import { hasRole, type SellerStatus, type SessionUser } from "../authz";
+import { checkAhead, type CheckAhead } from "../identity/check";
 import { checkedId } from "../identity/checked";
-import { checkPrice } from "../identity/price";
 import { hasStripe } from "../payments/stripe";
 import { countMatches } from "../search/matches";
 import { isWatched } from "../search/saved-searches";
@@ -27,10 +27,14 @@ export type HomePage = {
   /** Who fits it, as in the list of homes. */
   buyers: { close: number; exact: number } | null;
   facts: HomeFacts;
+  /** The ID check this seller still has ahead. Null when they need none. */
+  idCheck: CheckAhead;
   /** The facts come from public records and the seller has not looked at them yet. */
   fromRecords: boolean;
   missing: MissingPart[];
   ownership: {
+    /** The seller has said that this home is theirs to sell. It holds until they change the address. */
+    isTheirs: boolean;
     /** The home this seller sent an ID for before. */
     knownId: string | null;
     papers: { address: Paper | null; photoId: Paper | null };
@@ -43,8 +47,6 @@ export type HomePage = {
     way: "ID" | "MATCH" | "PAPERS";
   };
   photos: SavedPhoto[];
-  /** What an ID check costs this seller, as text. Null while nobody is asked for one. */
-  price: string | null;
   results: InviteResults;
   status: HomeStatus;
   talks: HomeTalks | null;
@@ -65,7 +67,7 @@ export async function homePage(user: SessionUser, homeId: string): Promise<HomeP
   const home = await prisma.sellerProperty.findFirst({ select: pageSelect, where: { id: homeId, ownerUserId: user.id } });
   if (!home) return null;
   const version = home.identityVersion;
-  const [statuses, talks, results, papers, undecided, known, matches, watched, checked] = await Promise.all([
+  const [statuses, talks, results, papers, undecided, known, matches, watched, checked, idCheck] = await Promise.all([
     homeStatuses(user.id, [homeId]),
     homeTalks(user.id),
     inviteResults(user.id, homeId),
@@ -75,6 +77,7 @@ export async function homePage(user: SessionUser, homeId: string): Promise<HomeP
     home.addressLine1 === null || home.archivedAt ? null : countMatches(user, [homeId]),
     user.sellerStatus === "APPROVED" && !home.archivedAt && isWatched(user.id, homeId),
     checkedId(prisma, user.id),
+    checkAhead(user.id),
   ]);
   const status = statuses.get(homeId);
   if (!status) return null;
@@ -87,15 +90,15 @@ export async function homePage(user: SessionUser, homeId: string): Promise<HomeP
     address: { city: home.city ?? "", street: home.addressLine1 ?? "", unit: home.addressLine2 ?? "", zip: home.zip ?? "" },
     buyers: matches?.get(homeId) ?? null,
     facts,
+    idCheck,
     fromRecords: home.providerPropertyId !== null,
     missing: missingParts(facts),
     ownership: {
-      knownId: known?.home ?? null, papers: { address: paper(papers.address), photoId: paper(papers.photoId) },
+      isTheirs: home.authorityAttestedIdentityVersion === version, knownId: known?.home ?? null, papers: { address: paper(papers.address), photoId: paper(papers.photoId) },
       review, toSend: papersToSend(papers, checked !== null),
       way: !hasStripe() || review === "PENDING" ? "PAPERS" : !checked ? "ID" : review === "NOT_SUBMITTED" && home.authorityAttestedIdentityVersion !== version ? "MATCH" : "PAPERS",
     },
     photos: home.images.filter(({ propertyIdentityVersion }) => propertyIdentityVersion === version).map(savedPhoto),
-    price: checkPrice(),
     results,
     status,
     talks: talks.get(homeId) ?? null,

@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Tx } from "../core/db";
 import { dayKey } from "../../lib/format";
+import { suspendSeller } from "../admin/accounts";
+import { reportedPage } from "../admin/fixtures.test-helper";
+import { personPage } from "../admin/person";
 import { acceptDeal, endDeals, lockMyDeal } from "../deals/deals";
 import { buyer, home, invite, person, seller, undone, waitingDeal, write } from "../test/database";
 import { isStillTrue, type STILL_TRUE } from "./wanted";
@@ -81,10 +84,32 @@ async function letter(tx: Tx, { sentHoursAgo = 1 } = {}) {
   return { ...deal, id };
 }
 
+/** A letter in a chat that is on hold, or was: the other way round is over. */
+const letterOnHold = (held: boolean): Case => async (tx) => {
+  const { id, profileId, sellerId } = await letter(tx);
+  const set = (isHeld: boolean) => tx.buyerProfile.update({ data: { hiddenAt: isHeld ? new Date() : null }, where: { id: profileId } });
+  await set(held);
+  return { over: () => set(!held), subjectId: id, userId: sellerId };
+};
+
 const shut: Case = async (tx) => {
   const userId = await person(tx, ["BUYER"]);
   await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date() }, where: { id: userId } });
   return { over: () => tx.user.update({ data: { status: "ACTIVE", suspendedAt: null }, where: { id: userId } }), userId };
+};
+
+const idCheck = (status: "FAILED" | "OTHER_NAME" | "PAID"): Case => async (tx) => {
+  const userId = await person(tx, ["BUYER"]);
+  const seen = status === "OTHER_NAME" ? { expiresAt: inHours(24), nameOnId: "MAYA RIVERA", verifiedAt: new Date() } : {};
+  const { id } = await tx.identityCheck.create({ data: { amountCents: 1_900, paidAt: new Date(), status, userId, ...seen } });
+  return { over: () => tx.identityCheck.update({ data: { status: "PROCESSING" }, where: { id } }), subjectId: `${id}:1`, userId };
+};
+type Subscription = Partial<Parameters<Tx["sellerSubscription"]["create"]>[0]["data"]>;
+const plan = (before: Subscription, after: Subscription): Case => async (tx) => {
+  const [userId, id] = [await seller(tx), `sub_${randomUUID()}`];
+  const active = { createdAt: new Date(), customerId: "cus", id, isLive: false, plan: "PLUS", readAt: new Date(), renews: true, status: "ACTIVE", until: inHours(24), userId } as const;
+  await tx.sellerSubscription.create({ data: { ...active, ...before } as never });
+  return { over: () => tx.sellerSubscription.update({ data: after as never, where: { id } }), subjectId: `${id}:1`, userId };
 };
 
 const CASES: Record<keyof typeof STILL_TRUE, Case> = {
@@ -99,8 +124,20 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
     await tx.sellerAccess.upsert({ create: { reviewedAt: new Date(), status: "PENDING", userId: waiting }, update: { reviewedAt: new Date(), status: "PENDING" }, where: { userId: waiting } });
     return { over: () => tx.user.update({ data: { roles: ["BUYER"] }, where: { id: userId } }), subjectId: dayKey(new Date()), userId };
   },
+  ADMIN_REPORT: async (tx) => {
+    const [userId, reportId] = [await person(tx, ["ADMIN"]), await reportedPage(tx, { ...await buyer(tx), sellerId: await seller(tx) })];
+    const decided = { resolution: "x", reviewedAt: new Date(), reviewedByUserId: userId, status: "DISMISSED" } as const;
+    return { over: () => tx.messageReport.update({ data: decided, where: { id: reportId } }), subjectId: reportId, userId };
+  },
   BADGE_EXPIRING: badge({ expiresAt: inHours(-1) }),
   BADGE_GRANTED: badge({ endedAt: new Date(), status: "REVOKED" }),
+  HOME_NEEDS_PAPER: async (tx) => {
+    const userId = await seller(tx);
+    const id = await home(tx, userId);
+    const set = (ownershipVerificationStatus: "NOT_SUBMITTED" | "PENDING") => tx.sellerProperty.update({ data: { ownershipVerificationStatus }, where: { id } });
+    const { identityVersion } = await set("NOT_SUBMITTED");
+    return { over: () => set("PENDING"), subjectId: `${id}:${identityVersion}`, userId };
+  },
   HOME_VERIFIED: async (tx) => {
     const userId = await seller(tx);
     const id = await home(tx, userId);
@@ -108,11 +145,9 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
     // Another address is another home, which nobody has verified yet.
     return { over: () => tx.sellerProperty.update({ data: { addressLine1: "2 Other Street" }, where: { id } }), subjectId: `${id}:${identityVersion}:decision`, userId };
   },
-  ID_CHECK_FAILED: async (tx) => {
-    const userId = await person(tx, ["BUYER"]);
-    const { id } = await tx.identityCheck.create({ data: { amountCents: 1_900, paidAt: new Date(), problem: "document_expired", status: "FAILED", userId } });
-    return { over: () => tx.identityCheck.update({ data: { status: "PROCESSING" }, where: { id } }), subjectId: `${id}:1`, userId };
-  },
+  ID_CHECK_FAILED: idCheck("FAILED"),
+  ID_CHECK_WAITS: idCheck("PAID"),
+  ID_OTHER_NAME: idCheck("OTHER_NAME"),
   INVITE_ACCEPTED: async (tx) => {
     const deal = await openDeal(tx);
     return { over: () => end(tx, deal), subjectId: deal.inviteId, userId: deal.sellerId };
@@ -124,6 +159,13 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
   INVITE_REMINDER: async (tx) => {
     const deal = await waitingDeal(tx);
     return { over: () => end(tx, deal, "WITHDRAWN"), subjectId: `${deal.inviteId}:24`, userId: deal.buyerId };
+  },
+  LETTER_HELD: letterOnHold(true),
+  LETTER_RESUMED: letterOnHold(false),
+  LOI_CHECK_IN: async (tx) => {
+    const { buyerId, id } = await letter(tx);
+    await tx.loiNegotiation.update({ data: { closedAt: new Date(), closedReason: "TERMS_ALIGNED", status: "TERMS_ALIGNED" }, where: { id } });
+    return { over: () => tx.loiNegotiation.update({ data: { contractAt: new Date(), outcomeByUserId: buyerId }, where: { id } }), subjectId: `${id}:1`, userId: buyerId };
   },
   LOI_EXPIRING: async (tx) => {
     const { id, inviteId, sellerId } = await letter(tx);
@@ -139,17 +181,19 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
     const me = { conversationId_userId: { conversationId, userId: sellerId } };
     return { over: () => tx.conversationParticipant.update({ data: { lastReadSeq: seq }, where: me }), subjectId: conversationId, userId: sellerId };
   },
-  PLAN_UNPAID: async (tx) => {
-    const [userId, id] = [await seller(tx), `sub_${randomUUID()}`];
-    await tx.sellerSubscription.create({ data: { createdAt: new Date(), customerId: "cus", id, isLive: false, plan: "PLUS", readAt: new Date(), renews: true, status: "UNPAID", until: inHours(24), userId } });
-    return { over: () => tx.sellerSubscription.update({ data: { status: "ACTIVE" }, where: { id } }), subjectId: `${id}:1`, userId };
-  },
+  PLAN_CHANGED: plan({}, { renews: false }),
+  PLAN_ENDING: plan({ renews: false }, { renews: true }),
+  PLAN_UNPAID: plan({ status: "UNPAID" }, { status: "ACTIVE" }),
   PRICE_CHANGED: async (tx) => {
     const deal = await waitingDeal(tx);
     return { over: () => end(tx, deal, "WITHDRAWN"), subjectId: `${deal.inviteId}:2`, userId: deal.buyerId };
   },
   PROFILE_AWAY: away("ACTIVE"),
   PROFILE_HIDDEN: profile(new Date(), null),
+  PROFILE_OFFLINE: async (tx) => {
+    const { profileId, userId } = await buyer(tx, "Maya Rivera", { status: "DRAFT" });
+    return { over: () => tx.buyerProfile.update({ data: { status: "ACTIVE" }, where: { id: profileId } }), subjectId: `${profileId}:1798311600000`, userId };
+  },
   PROFILE_PAUSED: away("PAUSED"),
   PROFILE_RESTORED: profile(null, new Date()),
   PROFILE_UNFINISHED: async (tx) => {
@@ -186,6 +230,7 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
   },
   TOUR_PROPOSED: tour("PROPOSED", (tx, id) => tx.tour.update({ data: { slots: [inHours(-2), inHours(-1)] }, where: { id } })),
   TOUR_REMINDER: tour("CONFIRMED", (tx, id) => tx.tour.update({ data: { startsAt: inHours(-1) }, where: { id } })),
+  TOUR_WAITING: tour("PROPOSED", (tx, id, { buyerId }) => tx.tour.update({ data: { decidedAt: new Date(), decidedByUserId: buyerId, status: "DECLINED" }, where: { id } })),
 };
 
 describe("a mail that waited is only sent while it is true", () => {
@@ -212,6 +257,13 @@ describe("a mail that waited is only sent while it is true", () => {
     expect([await waits(sellerId, `${id}:1`), await waits(buyerId, `${id}:1`), await waits(sellerId, `${id}:2`)]).toEqual([true, false, false]);
     const late = await letter(tx, { sentHoursAgo: 49 }); // the job that expires letters has not come to it yet
     expect(await waits(late.sellerId, `${late.id}:1`)).toBe(false);
+  }));
+
+  it("a seller's access that is taken back as our mistake is on hold too, although it waits for us", () => undone(async (tx) => {
+    const [avery, userId] = [await person(tx, ["ADMIN"]), await seller(tx)];
+    await suspendSeller(avery, { reason: "MISTAKE", seen: (await personPage(userId, avery))!.seller!.seen, userId });
+    expect(await tx.sellerAccess.findUnique({ select: { status: true }, where: { userId } })).toEqual({ status: "PENDING" });
+    expect(await isStillTrue(tx, { kind: "SELLER_SUSPENDED", subjectId: "", userId })).toBe(true);
   }));
 
   it("an unread message: not to somebody who muted the conversation, nor about one's own words", () => undone(async (tx) => {

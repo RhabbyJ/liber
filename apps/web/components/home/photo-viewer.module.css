@@ -12,13 +12,21 @@
 }
 
 .viewer[open] {
+  animation: viewer-in var(--dur) var(--ease);
+}
+
+@keyframes viewer-in {
+  from { opacity: 0; }
+}
+
+.viewer:is([open], [data-leaving]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 64px minmax(0, 1fr) auto;
 }
 
 @media print {
-  .viewer[open] {
+  .viewer:is([open], [data-leaving]) {
     display: none;
   }
 }
@@ -168,7 +176,7 @@
 }
 
 @media (max-width: 1007px) and (max-height: 500px) {
-  .viewer[open] {
+  .viewer:is([open], [data-leaving]) {
     grid-template-rows: 48px minmax(0, 1fr) auto;
   }
 

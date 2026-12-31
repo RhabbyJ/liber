@@ -54,7 +54,7 @@ function Rows({ letters, side, within = false }: { letters: ListedLetter[]; side
 }
 
 function Row({ letter, side, within }: { letter: ListedLetter; side: LetterList["side"]; within: boolean }) {
-  const { badges, beside, cash, glance, home, href, other, price } = letter;
+  const { badges, beside, cash, glance, home, href, other, price, unproven } = letter;
   const selling = side === "SELLER";
   return (
     <div className={`row ${styles.row}`}>
@@ -69,6 +69,7 @@ function Row({ letter, side, within }: { letter: ListedLetter; side: LetterList[
       <div className={styles.terms}>
         <strong>{price === null ? "No price yet" : exactMoney(price)}</strong>
         <Counts className="meta" parts={glanceLine(glance)} />
+        {unproven ? <span className="meta">{unproven}</span> : null}
         {cash === null ? null : <span className="meta">{[`${SUM_LABEL[side]} ${signed(cash * 100)}`, ...beside].join(", ")}</span>}
       </div>
       <Standing className={styles.state} letter={letter} />

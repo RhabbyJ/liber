@@ -10,7 +10,7 @@ import { useMouse } from "./use-start";
 /** After a code, or on the page of the link from the mail (`link`, see sealLink). */
 export function NewPasswordForm({ email, link }: { email: string; link?: string }) {
   return (
-    <ActionForm action={submitNewPassword} className={styles.form} fields={link ? { link } : undefined} noValidate refused={refused}>
+    <ActionForm action={submitNewPassword} attempt className={styles.form} fields={link ? { link } : undefined} noValidate refused={refused}>
       <SavedAs email={email} />
       <PasswordField fresh label="New password" starts={useMouse()} />
       <SubmitButton className="button lg block">Save and continue</SubmitButton>

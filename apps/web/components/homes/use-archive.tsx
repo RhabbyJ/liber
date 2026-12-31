@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { listOf } from "../../lib/format";
 import { agreedTo, endingLines, type Ending } from "../../lib/property-ending";
-import { homeHref } from "../../lib/property-steps";
+import { homeHref, lettersHref } from "../../lib/property-steps";
 import { archiveHome, returnHome } from "../../server/homes/actions";
 import { call } from "../ui/call";
 import { Dialog, DialogBody, DialogFoot } from "../ui/dialog";
@@ -15,6 +17,7 @@ import { Ends } from "./address-dialog";
 export function useArchive({ homeId, name, onDone }: { homeId: string; name: string; onDone?: () => void }) {
   const [ending, setEnding] = useState<Ending | null>(null);
   const [busy, send] = useSending();
+  const agreed = ending?.letters.filter(({ state }) => state === "aligned").map((letter) => letter.name) ?? [];
 
   async function bringBack() {
     const result = await call(returnHome, { homeId });
@@ -55,6 +58,7 @@ export function useArchive({ homeId, name, onDone }: { homeId: string; name: str
         <ActionForm action={agree} fields={{ agreed: agreedTo(ending), homeId }} onSuccess={({ data }) => goOn(data?.ask)}>
           <DialogBody>
             <Ends lines={endingLines(ending)} />
+            {agreed.length ? <p>Did {listOf(agreed, "or")} buy it? <Link className="link" href={lettersHref(homeId)}>Say so on the LOI</Link> instead. Then your buyer keeps the page of the home, and it goes to your archive as sold.</p> : null}
             <p>You can bring the home back later. What ended stays ended.</p>
           </DialogBody>
           <DialogFoot>

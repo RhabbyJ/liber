@@ -6,13 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ActionResult } from "../../lib/action-result";
 import { endTime } from "../../lib/format";
-import { noneLeftText } from "../../lib/invite-next";
+import { leftText, noneLeftText } from "../../lib/invite-next";
 import { firstName } from "../../lib/person";
+import { plansFrom } from "../../lib/plans-link";
 import { homeHref } from "../../lib/property-steps";
 import { inviteBuyer, readNewInvite } from "../../server/invites/actions";
 import type { HomeChoice, NewInvite } from "../../server/invites/compose";
 import { rememberHome } from "../buyer/last-home";
-import { PlansLink } from "../plans/plans-link";
 import { call } from "../ui/call";
 import { Alert } from "../ui/feedback";
 import { ActionForm, Refusal, useFormPending } from "../ui/form";
@@ -51,9 +51,11 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
   const preview = chosen ? { home: chosen.home, idVerified, lines: chosen.lines, message: inviteText({ ...draft, name }), seller } : null;
   const until = useNoneLeft(limit);
   const line = until ? `None left until ${endTime(until)}` : !chosen ? "Choose a home first."
-    : idCheck ? `Verify your ID before your first invite${idCheck.price ? `, for ${idCheck.price}` : ""}. What you wrote stays here.`
-    : limit.left < limit.most ? `${limit.left || 1} of ${limit.most} invites left in ${limit.days === 1 ? "24 hours" : `${limit.days} days`}` : "";
+    : idCheck ? `Verify your ID before your first invite${idCheck.price ? `, for ${idCheck.price} once` : ""}. What you wrote stays here.`
+    : leftText({ ...limit, left: limit.left || 1 });
   const ready = Boolean(chosen && !until);
+  /** More room is what helps then, not a button that cannot be pressed. */
+  const plans = until && limit.days > 1 ? plansFrom(`/seller/invite/${buyer.id}${chosenId ? `?home=${chosenId}` : ""}`) : null;
   const verify = idCheck && ready ? verifyHref(buyer.id, chosenId) : null;
 
   // The buyer's page that comes after the form may stand on another home. Sent or not, it goes on with the one chosen here.
@@ -106,7 +108,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
       onSuccess={({ link }) => goOn(link!.href)}
       refused={(refusal) => <Refusing buyerId={buyer.id} home={homes.find(({ home }) => home.id === chosenId)} onRefused={readAgain} refusal={refusal} />}
     >
-      {until ? <Alert action={limit.days > 1 ? <PlansLink /> : null} tone="wait">{noneLeftText(limit)}</Alert> : null}
+      {until ? <Alert tone="wait">{noneLeftText(limit)}</Alert> : null}
       <div className="split">
         <div className="stack loose">
           <HomeChoices buyerId={buyer.id} chosen={chosen?.home.id ?? null} homes={homes} missing={missing} name={name} onChoose={choose} />
@@ -121,17 +123,17 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
             </div>
           ) : null}
           <div className={styles.send}>
-            {line ? <p className="meta" id={railLine}>{line}</p> : null}
-            <Send lineId={line ? railLine : undefined} ready={ready} sent={Boolean(sent)} verify={verify} />
+            <p className="meta" id={railLine}>{line}</p>
+            <Send lineId={railLine} plans={plans} ready={ready} sent={Boolean(sent)} verify={verify} />
           </div>
           <p className={`meta ${styles.hours}`}>{name} has {INVITE_HOURS} hours to reply.</p>
           <p className="fine">{MANUAL_ONLY}</p>
         </div>
       </div>
       <div className={`action-bar ${styles.bar}`}>
-        {line ? <p className="meta" id={barLine}>{line}</p> : null}
+        <p className="meta" id={barLine}>{line}</p>
         {preview ? <button aria-haspopup="dialog" className="button secondary" onClick={() => setLooking(true)} type="button">Preview</button> : null}
-        <Send lineId={line ? barLine : undefined} ready={ready} sent={Boolean(sent)} verify={verify} />
+        <Send lineId={barLine} plans={plans} ready={ready} sent={Boolean(sent)} verify={verify} />
       </div>
       {preview ? <PreviewDialog {...preview} name={name} onClose={() => setLooking(false)} open={looking} /> : null}
     </ActionForm>
@@ -146,9 +148,10 @@ function useNoneLeft({ nextAt }: NewInvite["limit"]) {
 
 const verifyHref = (buyerId: string, homeId: string | null | undefined) => `/account/identity?next=${encodeURIComponent(`/seller/invite/${buyerId}${homeId ? `?home=${homeId}` : ""}`)}`;
 
-/** `verify`: where to go instead, for whoever has to show their ID first. The draft is kept until they are back. */
-function Send({ lineId, ready, sent, verify }: { lineId?: string; ready: boolean; sent: boolean; verify: string | null }) {
+/** `plans`: where there is room for more, once none is left. `verify`: where to go instead, for whoever has to show their ID first. The draft is kept until they are back. */
+function Send({ lineId, plans, ready, sent, verify }: { lineId: string; plans: string | null; ready: boolean; sent: boolean; verify: string | null }) {
   const busy = useFormPending() || sent;
+  if (plans && !sent) return <a aria-describedby={lineId} className="button block" href={plans}>See plans</a>;
   // A whole new page: from an overlay the check would open behind the form.
   if (verify) return <a aria-describedby={lineId} className="button block" href={verify}>Verify my ID</a>;
   return (

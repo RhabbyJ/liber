@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { COUNTY_BOX } from "./map-county";
-import { goalOf } from "./map-goal";
+import { furtherGoal, goalOf } from "./map-goal";
 import type { Pin } from "./map-pins";
 import { fit, fitClear, project, type LngLat, type Rect } from "./map-projection";
 
-const pin = (slug: string, at: LngLat, more: Partial<Pin> = {}): Pin => ({ areas: [slug], at, count: 5, from: 0, into: 0, more: [], names: [slug], ...more });
+const pin = (slug: string, at: LngLat, more: Partial<Pin> = {}): Pin => ({ areas: [slug], at, count: 5, from: 0, into: 0, more: [], names: [slug], around: [], ...more });
 const STUDIO_CITY: LngLat = [-118.396, 34.139];
 const pins = [
   pin("san-fernando-valley", [-118.5, 34.22]), pin("studio-city", [-118.39, 34.14], { from: 10, into: 0 }), pin("pasadena", [-118.139, 34.16]),
@@ -34,7 +34,19 @@ describe("what the map shows first", () => {
     expect([alone.alone, alone.box, alone.numbers!(12)]).toEqual([true, [...STUDIO_CITY, ...STUDIO_CITY], []]);
     // Also when nobody fits, an answer is an answer.
     for (const homeIn of [["studio-city"], []]) expect(goalOf({ ...nothing, home, homeIn })).toMatchObject({ alone: false, key: alone.key });
-    expect(goalOf({ ...nothing, home: { at: null, id: "no-address" } })!.key).toBe("county");
+  });
+
+  it("is what lies around a home whose address has no place on the map", () => {
+    const nowhere = { at: null, id: "no-address" };
+    const around = (homeIn: string[] | null | undefined) => goalOf({ ...nothing, home: nowhere, homeIn });
+    expect(around(["studio-city", "san-fernando-valley", "los-angeles-county"])).toMatchObject({ box: [-118.5, 34.14, -118.39, 34.22], key: "no-address" });
+    expect(around(null)).toBeNull();
+    for (const homeIn of [undefined, [], ["los-angeles-county"], ["91604"]]) expect(around(homeIn)!.key).toBe("county");
+  });
+
+  it("goes out from a piece of the map until these numbers are in it", () => {
+    expect(furtherGoal([-118.3, 34.2, -118.2, 34.3], [[-118.5, 34.22], [-118.25, 34.05]]).box).toEqual([-118.5, 34.05, -118.2, 34.3]);
+    expect(furtherGoal([-118.3, 34.2, -118.2, 34.3], []).box).toEqual([-118.3, 34.2, -118.2, 34.3]);
   });
 
   it("is a chosen place or a piece of the map before the home, and the county for a place that does not exist", () => {

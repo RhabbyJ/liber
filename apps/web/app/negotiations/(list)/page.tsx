@@ -35,12 +35,12 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
   // The next time runs out here; the page then says so by itself.
   const until = open.flatMap(({ deadline, runsOut }) => deadline ?? runsOut ?? []).sort()[0];
   return (
-    <Page back={filtered ? { href: hrefOf("seller"), label: "All LOIs" } : undefined} tabs={tabs} title={TITLE} width="wide">
+    <Page back={filtered ? { href: hrefOf("seller"), label: "All LOIs" } : undefined} tabs={tabs} title={`${TITLE} (LOI)`} width="wide">
       <LiveRefresh asOf={new Date().toISOString()} until={until} />
       {sides.length ? <Letters list={list} moreHref={past < MOST ? hrefOf(side, { home: filtered ? homeId : undefined, past: past + STEP }) : null} /> : (
-        <Empty actions={<Link className="button" href="/messages">Open messages</Link>} icon="doc" title="No letters yet">
+        <Empty actions={<Link className="button" href="/messages">Open messages</Link>} icon="doc" title="No LOIs yet">
           {hasRole(user, "SELLER")
-            ? "When a buyer sends you their terms for your home, the letter shows up here. With more than one, you see them side by side."
+            ? "When a buyer sends you their terms for your home, the LOI shows up here. With more than one, you see them side by side."
             : "Once you talk with a seller, you can send them your price and terms on one page."}
         </Empty>
       )}

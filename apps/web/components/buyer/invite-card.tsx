@@ -57,7 +57,9 @@ export function InviteCard({ buyerProfileId, name }: Buyer) {
       ) : null}
       <Offer name={name} offer={offer} />
       <div className={styles.action}><Action buyerProfileId={buyerProfileId} homeId={home?.facts.id} name={name} offer={offer} /></div>
-      {offer.kind === "invite" && !offer.before ? <p className={`meta ${styles.action}`}>{name} has {INVITE_HOURS} hours to reply.</p> : null}
+      {offer.kind !== "invite" ? null
+        : page.idCheck ? <p className="meta">Your first invite needs an ID check{page.idCheck.price ? `, ${page.idCheck.price} once` : ""}.</p>
+          : offer.before ? null : <p className={`meta ${styles.action}`}>{name} has {INVITE_HOURS} hours to reply.</p>}
       {others.length ? (
         <div className={styles.others}>
           <span className="meta">Your other homes</span>

@@ -4,11 +4,12 @@ import { hasSomething, MESSAGE_MAX } from "@liber/validators";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { firstName } from "../../lib/person";
+import { touch } from "../../lib/touch";
 import { Icon } from "../icon";
 import { StartLoi } from "../loi/start-loi";
 import { Popover } from "../ui/popover";
 import type { Chat } from "./chat";
-import { isBusy, touch } from "./focus";
+import { isBusy } from "./focus";
 import styles from "./foot.module.css";
 import { readyLines, timesWords } from "./next-step";
 import { keepDraft, onOtherBox, send, showDraft, wordsFor } from "./outbox";
@@ -101,7 +102,7 @@ export function Composer({ chat, now, onTimes, reply = false }: { chat: Chat; no
       ) : null}
       <form className={styles.writer} method="dialog" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <Popover
-          className="menu" label="Add" role="menu" rootClassName={styles.add}
+          label="Add" role="menu" rootClassName={styles.add}
           trigger={(props) => (
             <button {...props} aria-label={letter || mayStartLetter ? "Add a tour, a letter or a quick reply" : "Add a tour or a quick reply"} className="icon-button"><Icon name="plus" size={24} /></button>
           )}

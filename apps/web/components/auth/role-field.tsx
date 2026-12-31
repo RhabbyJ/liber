@@ -16,12 +16,13 @@ const NEXT: Record<SignupRole, string> = {
 };
 
 /** The one question of a sign-up. It is asked once. */
-export function RoleField({ defaultValue }: { defaultValue?: SignupRole }) {
+export function RoleField({ defaultValue, forBuyers = false }: { defaultValue?: SignupRole; /** They pressed somebody on the list. */ forBuyers?: boolean }) {
   const [chosen, setChosen] = useState(defaultValue);
 
   // On the page before.
   useEffect(() => {
     const before = typed().role;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot know it, and the first picture has to be the server's
     if (before && before.asked === defaultValue) setChosen(before.chosen);
   }, [defaultValue]);
 
@@ -31,7 +32,7 @@ export function RoleField({ defaultValue }: { defaultValue?: SignupRole }) {
   }
 
   return (
-    <Field group hint={chosen ? NEXT[chosen] : LIBER} label="How will you use LiberDoor?" name="role">
+    <Field group hint={forBuyers && chosen === "seller" ? "Only sellers open buyers. Do you want to buy? Choose that." : chosen ? NEXT[chosen] : LIBER} label="How will you use LiberDoor?" name="role">
       <Segments block onValue={(value) => choose(value as SignupRole)} options={ROLES} value={chosen ?? ""} />
     </Field>
   );

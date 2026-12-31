@@ -1,5 +1,5 @@
 // Words of the admin pages that are worked out in the browser too.
-import { countOf, dayKey, listOf, TIME_ZONE } from "./format";
+import { countOf, listOf, TIME_ZONE } from "./format";
 
 /** How long something has been waiting: "12 min", "31 hours", "4 days". */
 export function waited(since: Date | string, now = new Date()) {
@@ -36,15 +36,9 @@ export const knownText = ({ open, reports, suspendedBefore }: { open: number; re
   [...(suspendedBefore ? ["Suspended before"] : []), ...(reports ? [countOf(reports, "report")] : []), ...(open ? [reports > 1 ? `${open} not decided` : "not decided"] : [])].join(", ");
 
 /** "Robin Reed and Alex Kim", "Robin Reed, Alex Kim, Jo Lee and 8 others" */
-export const some = (names: string[], most = 3) => listOf(names.length > most + 1 ? [...names.slice(0, most), `${names.length - most} others`] : names);
+export const some = (names: string[]) => listOf(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} others`] : names);
 
 const monthDay = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: TIME_ZONE });
 
-/** "Dec 17 to 24", "Nov 26 to Dec 3" */
-export function weekName({ from, to }: { from: string; to: string }) {
-  const last = monthDay.format(new Date(to));
-  return `${monthDay.format(new Date(from))} to ${dayKey(from).slice(0, 7) === dayKey(to).slice(0, 7) ? last.split(" ")[1] : last}`;
-}
-
 /** "Dec 24", for the head of a column: "Week ending", "Dec 17", "Dec 24". */
-export const weekEnd = ({ to }: { to: string }) => monthDay.format(new Date(to));
+export const weekEnd = (at: string) => monthDay.format(new Date(at));

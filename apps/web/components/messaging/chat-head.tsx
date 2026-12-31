@@ -5,14 +5,16 @@ import type { Ref } from "react";
 import { priceText } from "../../lib/home-text";
 import { useLive } from "../../lib/live";
 import { useDisconnected } from "../../lib/online";
+import { firstName } from "../../lib/person";
 import { HomePhotoView } from "../home/photo";
 import { Icon } from "../icon";
+import { StartLoi } from "../loi/start-loi";
 import { Avatar } from "../ui/avatar";
 import { ToastList } from "../ui/toast";
 import type { Chat } from "./chat";
 import styles from "./chat-head.module.css";
 import { ChatMenu } from "./chat-menu";
-import { nextStep, stateNow, timesWords } from "./next-step";
+import { nextSteps, stateNow, timesWords } from "./next-step";
 import { newsBeside, useMessages } from "./state";
 import { goToList, useOpenId } from "./where";
 
@@ -64,42 +66,51 @@ export function ChatHead({ chat, name, now, onDetails, onReport, onTimes, onTour
   );
 }
 
-/** The one thing to do next. What the box at the bottom says already is not repeated here. */
+/** What leads to the letter, by whose turn it is. Null once it has come to nothing and the reader can't begin again. */
+function letterWords({ letter, person, role }: Chat) {
+  const { deadline, label, over, state, tone, turn } = letter!;
+  if (turn === "you") return deadline ? "Answer LOI" : "Finish LOI";
+  if (turn === "them") return `LOI: waiting for ${firstName(person)}`;
+  if (tone === "good") return label;
+  if (!over) return "View LOI";
+  return state === "expired" ? "Propose the LOI again" : role === "BUYER" ? "Start a new LOI" : null;
+}
+
+/**
+ * The one thing to do next, and for a buyer who is in contact the way to a letter of intent. What the box at the bottom says
+ * already is not repeated here.
+ */
 function Step({ chat, now, onTimes, onTour, zone }: { chat: Chat; now: Date; zone: string } & Pick<Doors, "onTimes" | "onTour">) {
-  const step = nextStep(chat, now, zone);
+  const [step, other] = nextSteps(chat, now, zone);
+  const { letter, mayStartLetter } = chat;
+  const isOpen = stateNow(chat.state, now).kind === "open";
   const go = <Icon className={styles.go} name="chevron-right" size={20} />;
-  if (!step || step.kind === "toured") {
-    if (stateNow(chat.state, now).kind !== "open") return null;
-    return (
-      // After a tour the line above the box to write in leads on.
-      <div className={styles.step} data-optional={step ? "later" : "first"}>
-        <button className="button sm" onClick={onTimes} type="button">
-          <Icon name="calendar" size={18} />{timesWords(chat, now)}{go}
+  const toLetter = (words: string) => (
+    <Link className="button sm" data-good={letter!.tone === "good" ? "" : undefined} data-turn={letter!.turn === "you" ? "" : undefined} href={letter!.href}>
+      <Icon name="doc" size={18} /><span>{words}</span>{go}
+    </Link>
+  );
+  // While a chat is on hold, its letter can be read all the same.
+  if (!isOpen) return step?.kind === "hold" && letter ? <div className={styles.step}>{toLetter("View LOI")}</div> : null;
+
+  const aboutLetter = step?.kind === "letter" ? letterWords(chat) : null;
+  if (aboutLetter) return <div className={styles.step}>{toLetter(aboutLetter)}</div>;
+  const isTour = step?.kind === "pick" || step?.kind === "sent" || step?.kind === "tour";
+  // Beside a tour there is still the way to a letter somebody has to answer, that both agreed on, or that came to nothing.
+  const beside = isTour && other?.kind === "letter" && letter?.turn !== "them" ? letterWords(chat) : null;
+  /** Terms both agreed on are what everything is about now, and the tour is a part of it. */
+  const isAgreed = beside && letter!.tone === "good";
+  return (
+    // After a tour the line above the box to write in leads on.
+    <div className={styles.step} data-optional={isTour ? undefined : step?.kind === "toured" ? "later" : "first"}>
+      {isAgreed ? toLetter(beside) : null}
+      {isTour ? (
+        <button className="button sm" data-turn={step.kind === "pick" ? "" : undefined} onClick={onTour} type="button">
+          <Icon name="calendar" size={18} /><span>{step.kind === "sent" ? "Tour suggested" : step.text}</span>{go}
         </button>
-      </div>
-    );
-  }
-  switch (step.kind) {
-    case "letter": {
-      const { deadline, href, turn } = chat.letter!;
-      return (
-        <div className={styles.step}>
-          <Link className="button sm" data-turn={turn === "you" ? "" : undefined} href={href}>
-            <Icon name="doc" size={18} />{turn !== "you" ? "View LOI" : deadline ? "Answer LOI" : "Finish LOI"}{go}
-          </Link>
-        </div>
-      );
-    }
-    case "pick":
-    case "sent":
-    case "tour":
-      return (
-        <div className={styles.step}>
-          <button className="button sm" data-turn={step.kind === "pick" ? "" : undefined} onClick={onTour} type="button">
-            <Icon name="calendar" size={18} />{step.text}{go}
-          </button>
-        </div>
-      );
-    default: return null;
-  }
+      ) : <button className="button sm" onClick={onTimes} type="button"><Icon name="calendar" size={18} /><span>{timesWords(chat, now)}</span>{go}</button>}
+      {beside && !isAgreed ? toLetter(beside) : null}
+      {mayStartLetter && step?.kind !== "toured" ? <StartLoi className="button sm" conversationId={chat.id}><Icon name="doc" size={18} /><span>Write a letter of intent</span></StartLoi> : null}
+    </div>
+  );
 }

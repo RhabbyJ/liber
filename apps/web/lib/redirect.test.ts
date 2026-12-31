@@ -47,48 +47,48 @@ describe("safeInternalPath", () => {
     expect(safeInternalPath("/buyer/profile#documents")).toBe("/buyer/profile#documents");
   });
 
-  it("falls back for non-internal or malformed paths", () => {
+  it("answers nothing for non-internal or malformed paths", () => {
     const encodedBackslash = new URL("https://liber.test/login?next=/%5Cevil.com").searchParams.get("next");
 
-    expect(safeInternalPath(null)).toBe("/");
-    expect(safeInternalPath("https://evil.com")).toBe("/");
-    expect(safeInternalPath("//evil.com")).toBe("/");
-    expect(safeInternalPath(encodedBackslash)).toBe("/");
-    expect(safeInternalPath("/\\evil.com")).toBe("/");
-    expect(safeInternalPath("/https://evil.com")).toBe("/");
-    expect(safeInternalPath("/../admin")).toBe("/");
-    expect(safeInternalPath("/buyer/../admin")).toBe("/");
-    expect(safeInternalPath("/login?next=/../admin")).toBe("/");
-    expect(safeInternalPath("/search?discount=100%")).toBe("/");
+    expect(safeInternalPath(null)).toBe("");
+    expect(safeInternalPath("https://evil.com")).toBe("");
+    expect(safeInternalPath("//evil.com")).toBe("");
+    expect(safeInternalPath(encodedBackslash)).toBe("");
+    expect(safeInternalPath("/\\evil.com")).toBe("");
+    expect(safeInternalPath("/https://evil.com")).toBe("");
+    expect(safeInternalPath("/../admin")).toBe("");
+    expect(safeInternalPath("/buyer/../admin")).toBe("");
+    expect(safeInternalPath("/login?next=/../admin")).toBe("");
+    expect(safeInternalPath("/search?discount=100%")).toBe("");
   });
 
   it("rejects characters URL parsing strips or reads as a slash", () => {
     // Regression: "/\t/evil.example" passed and `new URL` resolved it to https://evil.example/.
     expect(new URL("/\t/evil.example", SITE).origin).toBe("https://evil.example");
 
-    expect(safeInternalPath("/\t/evil.example")).toBe("/");
-    expect(safeInternalPath("/\n/evil.example")).toBe("/");
-    expect(safeInternalPath("/\r/evil.example")).toBe("/");
-    expect(safeInternalPath(nextParam("/%09/evil.example"))).toBe("/");
-    expect(safeInternalPath(nextParam("/%0A/evil.example"))).toBe("/");
-    expect(safeInternalPath(nextParam("/%0D/evil.example"))).toBe("/");
+    expect(safeInternalPath("/\t/evil.example")).toBe("");
+    expect(safeInternalPath("/\n/evil.example")).toBe("");
+    expect(safeInternalPath("/\r/evil.example")).toBe("");
+    expect(safeInternalPath(nextParam("/%09/evil.example"))).toBe("");
+    expect(safeInternalPath(nextParam("/%0A/evil.example"))).toBe("");
+    expect(safeInternalPath(nextParam("/%0D/evil.example"))).toBe("");
   });
 
   it("rejects values that turn hostile after one more percent-decode", () => {
-    expect(safeInternalPath("/%09/evil.example")).toBe("/");
-    expect(safeInternalPath("/%2F/evil.example")).toBe("/");
-    expect(safeInternalPath("/%5Cevil.example")).toBe("/");
-    expect(safeInternalPath("/buyer/%2e%2e/admin")).toBe("/");
+    expect(safeInternalPath("/%09/evil.example")).toBe("");
+    expect(safeInternalPath("/%2F/evil.example")).toBe("");
+    expect(safeInternalPath("/%5Cevil.example")).toBe("");
+    expect(safeInternalPath("/buyer/%2e%2e/admin")).toBe("");
   });
 
   it("rejects dot segments that collapse into a protocol-relative path", () => {
     expect(new URL("/.//evil.example", SITE).pathname).toBe("//evil.example");
-    expect(safeInternalPath("/.//evil.example")).toBe("/");
+    expect(safeInternalPath("/.//evil.example")).toBe("");
   });
 
-  it("falls back for every hostile next value", () => {
+  it("answers nothing for every hostile next value", () => {
     for (const value of HOSTILE_NEXT_VALUES) {
-      expect(safeInternalPath(value, "/fallback"), JSON.stringify(value)).toBe("/fallback");
+      expect(safeInternalPath(value), JSON.stringify(value)).toBe("");
     }
   });
 
@@ -99,11 +99,11 @@ describe("safeInternalPath", () => {
     for (let depth = 0; depth < 3; depth += 1) {
       candidates = candidates.flatMap((prefix) => pieces.map((piece) => prefix + piece));
       for (const candidate of candidates) {
-        const result = safeInternalPath(candidate, "/fallback");
+        const result = safeInternalPath(candidate);
         if (
           new URL(result, SITE).origin !== SITE
           || result.startsWith("//")
-          || safeInternalPath(result, "/fallback") !== result
+          || safeInternalPath(result) !== result
         ) {
           failures.push(`${JSON.stringify(candidate)} -> ${JSON.stringify(result)}`);
         }
@@ -126,14 +126,9 @@ describe("safeInternalPath", () => {
       "/buyer/./profile",
       "/seller/invite/abc?draft=1#property",
     ]) {
-      const result = safeInternalPath(value, "/fallback");
-      expect(result).not.toBe("/fallback");
-      expect(safeInternalPath(result, "/fallback")).toBe(result);
+      const result = safeInternalPath(value);
+      expect(result).not.toBe("");
+      expect(safeInternalPath(result)).toBe(result);
     }
-  });
-
-  it("supports a custom fallback", () => {
-    expect(safeInternalPath("//evil.com", "")).toBe("");
-    expect(safeInternalPath("/\t/evil.example", "")).toBe("");
   });
 });

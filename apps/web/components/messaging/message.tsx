@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { homeCounts, priceText, TEST_HOME } from "../../lib/home-text";
 import { firstName } from "../../lib/person";
+import { needsLogin } from "../../lib/refusals";
 import { HomePhotoView } from "../home/photo";
 import { Icon } from "../icon";
 import { Counts } from "../ui/fact-list";
@@ -16,6 +17,7 @@ import { copyText } from "./copy";
 import { discard, sawFailed, sendAgain } from "./outbox";
 import { isPassing } from "./request";
 import styles from "./thread-lines.module.css";
+import { useHold } from "./use-hold";
 
 // What somebody wrote: one message, the invite a chat began with, and what could not be sent.
 
@@ -74,23 +76,25 @@ function useBriefly(is: boolean) {
   return is && !over;
 }
 
-/** The first letters of a text decide in which direction it runs, so nothing else stands in the same element. */
+/** A finger that rests on them opens the menu. The first letters of a text decide in which direction it runs, so nothing else stands in the same element. */
 function Words({ by, id, removed, text }: { by: string; id: string; removed?: boolean; text: string }) {
-  return <div className={styles.words} id={id} data-removed={flag(removed)}><span className="visually-hidden">{by}: </span><p dir="auto">{text}</p></div>;
+  const box = useRef<HTMLDivElement>(null);
+  const hold = useHold(() => box.current?.parentElement?.querySelector<HTMLElement>("[data-message-menu]")?.click());
+  return <div {...hold} className={styles.words} id={id} data-removed={flag(removed)} ref={box}><span className="visually-hidden">{by}: </span><p dir="auto">{text}</p></div>;
 }
 
 /** `about` is the id of the words it belongs to: all of them have the same name. */
 function MessageMenu({ about, align, onDelete, onReport, reachable, text }: { about: string; align: "end" | "start"; onDelete?: () => void; onReport?: () => void; reachable: boolean; text: string }) {
   return (
     <Popover
-      align={align} className="menu" label="Message" role="menu" rootClassName={styles.tools}
+      align={align} label="Message" role="menu" rootClassName={styles.tools}
       trigger={(props) => <button {...props} aria-describedby={about} aria-label="Message menu" className="icon-button" data-message-menu="" tabIndex={reachable ? 0 : -1}><Icon name="more" size={18} /></button>}
     >
       {(close) => (
         <>
           <button className="menu-item" onClick={() => { close(); void copyText(text); }} role="menuitem" type="button">Copy text</button>
           {onReport ? <button className="menu-item" onClick={() => { close(); onReport(); }} role="menuitem" type="button">Report</button> : null}
-          {onDelete ? <button className="menu-item" onClick={() => { close(); onDelete(); }} role="menuitem" type="button">Delete</button> : null}
+          {onDelete ? <button className="menu-item final" onClick={() => { close(); onDelete(); }} role="menuitem" type="button">Delete</button> : null}
         </>
       )}
     </Popover>
@@ -114,8 +118,8 @@ export function NotSent({ chatId, failed }: { chatId: string; failed: Outgoing[]
   return (
     <li className={styles.failed} role="alert">
       <span>{["Not sent.", problem.message].filter(Boolean).join(" ")}</span>
-      <WayOut code={problem.code} />
-      {["OTHER_PERSON", "SIGNED_OUT"].includes(problem.code) ? null : isPassing(problem)
+      <WayOut code={problem.code} here />
+      {needsLogin(problem.code) ? null : isPassing(problem)
         ? <button className="link" onClick={() => sendAgain(chatId)} type="button">Try again</button>
         : <button className="link" onClick={() => void copyText(failed.map(({ text }) => text).join("\n\n"))} type="button">Copy{all}</button>}
       <button className="link" onClick={() => discard(chatId)} type="button">Delete{all}</button>

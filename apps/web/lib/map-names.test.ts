@@ -3,7 +3,7 @@ import { layOut, sizeOf, type Name } from "./map-names";
 import { pinsAt, shortCount, type Pin } from "./map-pins";
 import { project, type LngLat } from "./map-projection";
 
-const pin = (name: string, at: LngLat, count: number, more: Partial<Pin> = {}): Pin => ({ areas: [name.toLowerCase().replaceAll(" ", "-")], at, count, from: 0, into: 0, more: [], names: [name], ...more });
+const pin = (name: string, at: LngLat, count: number, more: Partial<Pin> = {}): Pin => ({ areas: [name.toLowerCase().replaceAll(" ", "-")], at, count, from: 0, into: 0, more: [], names: [name], around: [], ...more });
 /** Seven pixels a letter, as in the map's type. */
 const widthOf = (name: string) => name.length * 7;
 const lay = (pins: Pin[], zoom: number, home: Parameters<typeof layOut>[0]["home"] = null) => {
@@ -27,6 +27,22 @@ describe("the names beside the numbers", () => {
     ];
     expect(lay(pins, 10).texts).toEqual(["Los Angeles", "Pasadena +2", "90021"]);
     expect(lay(pins, 11).texts).toEqual(["Los Angeles", "Pasadena", "Altadena", "91001", "Sierra Madre", "90021"]);
+  });
+
+  it("call a number for many places after the region most of them lie in, unless most of its buyers want the first place", () => {
+    const near = Array.from({ length: 6 }, (_, index) => pin(`Place ${index}`, beside(index * 4, 0), 2, { from: 11, into: 0, around: [index < 4 ? "Westside LA" : "Central LA", "Los Angeles"] }));
+    const group = (own: number, more: Partial<Pin> = {}) => [pin("Mar Vista", PASADENA, own, { more: [[11, 20, 7]], around: ["Westside LA", "Los Angeles"], ...more }), ...near];
+    const far = (name: string) => pin(name, beside(900, 0), 30);
+    expect(lay(group(6), 10).texts).toEqual(["Westside LA"]);
+    expect(lay(group(6), 11).texts[0]).toBe("Mar Vista");
+    expect(lay(group(12), 10).texts).toEqual(["Mar Vista +6"]);
+    expect(lay([...group(6), far("Westside LA")], 10).texts).toEqual(["Westside LA", "Los Angeles"]);
+    expect(lay([...group(6), far("Westside LA"), far("Los Angeles")], 10).texts).toContain("Mar Vista +6");
+    // Four of nine are too few for the region, but not for the city. And four more places are not many.
+    const others = [7, 8].map((index) => pin(`Place ${index}`, beside(0, index), 1, { from: 11, into: 0 }));
+    expect(lay([...group(6, { around: ["Los Angeles"] }), ...others], 10).texts).toEqual(["Los Angeles"]);
+    expect(lay([...group(6, { around: [] }), ...others, ...others, ...others], 10).texts).toEqual(["Mar Vista +12"]);
+    expect(lay(group(6).slice(0, 5), 10).texts).toEqual(["Mar Vista +4"]);
   });
 
   it("count ZIP codes where a number stands for nothing else", () => {

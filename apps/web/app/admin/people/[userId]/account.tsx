@@ -13,9 +13,9 @@ import { rolesText } from "../../../../server/admin/people";
 import type { PersonPage } from "../../../../server/admin/person";
 import { testingMode } from "../../../../server/testing-mode";
 
-/** The account itself: its name, its roles, and the way to shut it. `me` is the admin who looks at it. */
+/** The account itself: its name, its roles, what was paid, and the way to shut it. `me` is the admin who looks at it. */
 export function AccountPart({ found, me }: { found: PersonPage; me: string }) {
-  const { admin, adminFromTesting, joinedAt, lastActiveAt, lostMail, mine, name: ownName, person, roles, suspended, unfinished } = found;
+  const { admin, adminFromTesting, idCheck, joinedAt, lastActiveAt, lostMail, mine, name: ownName, person, roles, seller, suspended, unfinished } = found;
   const [name, fields] = [firstName(person), { userId: person.id }];
   const isMe = person.id === me;
   return (
@@ -25,7 +25,11 @@ export function AccountPart({ found, me }: { found: PersonPage; me: string }) {
         <div><dt>Roles</dt><dd>{rolesText(roles)}</dd></div>
         <div><dt>Joined</dt><dd>{date(joinedAt)}</dd></div>
         <div><dt>Last here</dt><dd>{lastActiveAt ? <Ago at={lastActiveAt} /> : "Not yet"}</dd></div>
+        {seller?.plan ? <div><dt>Plan</dt><dd>{seller.plan}</dd></div> : null}
+        {idCheck ? <div><dt>ID check</dt><dd>{idCheck.text}</dd></div> : null}
+        {idCheck?.payment ? <div><dt>Paid for it</dt><dd><a className="link" href={idCheck.payment.href} rel="noreferrer" target="_blank">{idCheck.payment.text}</a></dd></div> : null}
       </dl>
+      {idCheck?.more ? <p className="meta">{idCheck.more}</p> : null}
       {lostMail ? (
         <p className="meta">
           An email could not be sent, <Ago at={lostMail.at} sentence />: “{lostMail.subject}”. {lostMail.reason} <Link className="link" href="/admin/health">Health</Link>

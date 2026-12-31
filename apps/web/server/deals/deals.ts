@@ -16,6 +16,8 @@ import { personSelect, publicPerson } from "../people";
  */
 export type Deal = {
   acceptedAt: Date | null;
+  /** It ended because the home was sold to this buyer. */
+  bought: boolean;
   buyerId: string;
   buyerProfileId: string;
   conversationId: string;
@@ -35,6 +37,8 @@ export type Deal = {
   propertyId: string;
   sellerId: string;
   sentAt: Date;
+  /** It ended because its seller sold the home to somebody else. Only for the seller: the buyer reads that it is gone. */
+  soldElsewhere: boolean;
   viewedAt: Date | null;
 };
 export type MyDeal = Deal & { otherId: string; role: DealRole };
@@ -44,18 +48,29 @@ type EndReason =
 
 type Reader = Pick<typeof prisma, "$queryRaw">;
 
+/** The home went to this buyer, as its seller said when they put it away. The buyer's own word is not enough. About a row `deal` of app_private.deals. */
+const boughtIt = Prisma.sql`(deal.end_reason = 'HOME_ARCHIVED' AND EXISTS (
+  SELECT 1 FROM public."LoiNegotiation" letter WHERE letter."conversationId" = deal.conversation_id AND letter."saleClosedAt" IS NOT NULL AND letter."outcomeByUserId" = deal.seller_id))`;
+
+/** The seller said that the sale to another buyer has closed, which put the home away and ended this deal in the same moment, see server/loi/outcome.ts. */
+const soldElsewhere = Prisma.sql`(deal.end_reason = 'HOME_ARCHIVED' AND EXISTS (
+  SELECT 1 FROM public."LoiNegotiation" letter WHERE letter."propertyId" = deal.property_id AND letter."conversationId" <> deal.conversation_id AND letter."outcomeByUserId" = deal.seller_id
+    AND letter."saleClosedAt" BETWEEN invite."endedAt" - interval '1 minute' AND invite."endedAt" + interval '1 minute'))`;
+
 /**
- * While a deal goes on its buyer sees the home, and afterwards as long as nobody took it back: not once either of the two has
- * blocked the other or the seller's account is closed. About a row `deal` of app_private.deals. Its photos follow the same rule.
+ * While a deal goes on its buyer sees the home, and afterwards as long as nobody took it back or put it away, or when it is
+ * theirs: not once either of the two has blocked the other or the seller's account is closed. About a row `deal` of
+ * app_private.deals. Its photos follow the same rule.
  */
-export const homeShown = Prisma.sql`(deal.phase <> 'ENDED' OR (deal.end_reason IN ('DECLINED', 'EXPIRED', 'CLOSED_BY_BUYER')
+export const homeShown = Prisma.sql`(deal.phase <> 'ENDED' OR ((${boughtIt} OR (deal.end_reason IN ('DECLINED', 'EXPIRED', 'CLOSED_BY_BUYER')
+    AND EXISTS (SELECT 1 FROM public."SellerProperty" home WHERE home.id = deal.property_id AND home."archivedAt" IS NULL)))
   AND EXISTS (SELECT 1 FROM public."User" seller WHERE seller.id = deal.seller_id AND seller.status = 'ACTIVE')
   AND NOT EXISTS (SELECT 1 FROM public."UserBlock" block WHERE (block."blockerUserId", block."blockedUserId") IN ((deal.seller_id, deal.buyer_id), (deal.buyer_id, deal.seller_id)))))`;
 
 const select = Prisma.sql`
   SELECT deal.invite_id AS "inviteId", deal.conversation_id::text AS "conversationId", deal.phase, deal.hold,
     deal.end_reason AS "endReason", deal.seller_id::text AS "sellerId", deal.buyer_id::text AS "buyerId",
-    deal.buyer_profile_id AS "buyerProfileId", deal.property_id AS "propertyId", invite."propertyIdentityVersion" AS "homeVersion", ${homeShown} AS "homeShown",
+    deal.buyer_profile_id AS "buyerProfileId", deal.property_id AS "propertyId", invite."propertyIdentityVersion" AS "homeVersion", ${homeShown} AS "homeShown", ${boughtIt} AS bought, ${soldElsewhere} AS "soldElsewhere",
     invite."sentAt", invite."viewedAt", invite."acceptedAt", invite."expiresAt",
     CASE WHEN invite."stillInterestedAt" IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM public."Invite" later
@@ -85,12 +100,17 @@ export async function findMyDeal(client: Reader, viewerId: string, id: { convers
   return deal;
 }
 
-/** Holds the invite and its conversation still until the transaction ends, then reads the deal as it is now. */
-export async function lockMyDeal(tx: Tx, viewerId: string, id: { conversationId: string } | { inviteId: string }) {
-  const { inviteId } = await findMyDeal(tx, viewerId, id);
+/** Holds these invites and their conversations still until the transaction ends, in the order in which app_private.end_invites takes them. */
+export async function lockDeals(tx: Tx, inviteIds: string[]) {
   await tx.$queryRaw`
     SELECT 1 FROM public."Invite" invite JOIN public."Conversation" conversation ON conversation."inviteId" = invite.id
-    WHERE invite.id = ${inviteId} FOR NO KEY UPDATE OF invite, conversation`;
+    WHERE invite.id = ANY (${inviteIds}::text[]) ORDER BY invite.id FOR NO KEY UPDATE OF invite, conversation`;
+}
+
+/** Holds one of the viewer's own deals still, then reads it as it is now. */
+export async function lockMyDeal(tx: Tx, viewerId: string, id: { conversationId: string } | { inviteId: string }) {
+  const { inviteId } = await findMyDeal(tx, viewerId, id);
+  await lockDeals(tx, [inviteId]);
   return findMyDeal(tx, viewerId, { inviteId });
 }
 
@@ -114,7 +134,7 @@ export function dealState(deal: MyDeal): DealState {
 }
 
 /** To the other person a block reads like any ending: "declined" or "withdrawn" before a reply, "ended" after it. */
-function endFor({ acceptedAt, endedById, endReason, otherId, role }: MyDeal): DealEnd {
+function endFor({ acceptedAt, bought, endedById, endReason, otherId, role, soldElsewhere }: MyDeal): DealEnd {
   const buying = role === "BUYER";
   switch (endReason) {
     case "DECLINED": return buying ? "DECLINED_BY_YOU" : "DECLINED";
@@ -123,11 +143,12 @@ function endFor({ acceptedAt, endedById, endReason, otherId, role }: MyDeal): De
     case "CLOSED_BY_BUYER": return buying ? "ENDED_BY_YOU" : "ENDED_BY_OTHER";
     case "CLOSED_BY_SELLER": return buying ? "ENDED_BY_OTHER" : "ENDED_BY_YOU";
     case "HOME_CHANGED": return buying ? "HOME_GONE" : "HOME_CHANGED_BY_YOU";
-    case "HOME_ARCHIVED": return buying ? "HOME_GONE" : "HOME_ARCHIVED_BY_YOU";
+    case "HOME_ARCHIVED": return bought ? "SOLD" : buying ? "HOME_GONE" : soldElsewhere ? "HOME_SOLD_BY_YOU" : "HOME_ARCHIVED_BY_YOU";
     case "BLOCKED":
       if (endedById && endedById !== otherId) return "BLOCKED_BY_YOU";
       return acceptedAt ? "ENDED_BY_OTHER" : buying ? "WITHDRAWN" : "DECLINED";
-    default: return "ENDED";
+    // Whoever closes their account ends it themselves. An admin who does it is neither of the two.
+    default: return endedById === otherId ? "LEFT" : "ENDED";
   }
 }
 
@@ -228,7 +249,8 @@ async function tellEnded(tx: Tx, deal: Deal, names: Names, actorId: string | nul
     }
     const viewer = mine(deal, viewerId);
     const state = dealState(viewer);
-    if (state.kind !== "ended") continue;
+    // Whoever bought the home has just been told that the sale has closed.
+    if (state.kind !== "ended" || state.reason === "SOLD") continue;
     const who = viewer.role === "BUYER" ? names.seller : names.buyer;
     if (state.reason === "DECLINED") await notify(tx, "INVITE_DECLINED", viewerId, names);
     else if (state.reason === "WITHDRAWN") await notify(tx, "INVITE_WITHDRAWN", viewerId, names);
@@ -236,7 +258,7 @@ async function tellEnded(tx: Tx, deal: Deal, names: Names, actorId: string | nul
     else {
       const type = state.reason === "HOME_GONE" ? "HOME_GONE" : "DEAL_ENDED";
       if (type === "HOME_GONE") await notify(tx, type, viewerId, names);
-      else await notify(tx, type, viewerId, { ...names, who: state.reason === "ENDED_BY_OTHER" ? who : null });
+      else await notify(tx, type, viewerId, { ...names, left: state.reason === "LEFT", who: state.reason === "ENDED_BY_OTHER" || state.reason === "LEFT" ? who : null });
       const { conversationId, inviteId } = names;
       if (letter && !tour) await queueMail(tx, { eventKey: `${type}:${inviteId}`, href: `/messages/${conversationId}`, kind: "LETTER_OVER", subjectId: inviteId, userId: viewerId });
     }

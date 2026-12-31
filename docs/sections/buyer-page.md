@@ -16,8 +16,8 @@ finds the ones opened lately, and puts two to four of them side by side.
   since the page was loaded, and `notes.ts` what was typed and has not arrived, also in a buyer's own notes about homes.
 - `/buyers/<id>/current` answers with the page as it is now, and `CurrentPage` holds the newest answer for everything on it. A 404
   means that the buyer is gone for this seller.
-- `components/buyer`: `buyer-page.tsx` puts the page together, `buyer-view.tsx` is the part buyers see of themselves as well, and
-  `invite-offer.ts` decides what the invite card offers.
+- `components/buyer`: `buyer-page.tsx` puts the page together, `buyer-view.tsx` is the part buyers see of themselves as well,
+  `fit.tsx` compares the home, and `invite-offer.ts` decides what the invite card offers.
 - `components/saved`: the lists, the comparison (`compare-rows.ts`: what differs) and their addresses (`saved-address.ts`).
 - `lib/match.ts` compares a home with the wishes, `components/home/match-list.tsx` shows it, and `lib/search-trail.ts` knows the
   list a buyer was opened from.
@@ -49,7 +49,12 @@ finds the ones opened lately, and puts two to four of them side by side.
   of one seller, what a home does not say counts against it too. Fit is about the home, never the person.
 - The invite card offers exactly one thing: add a home, finish it, open the chat, invite, or it says why not now. The comparison
   says once for all of them what the home needs first, and has no "Invite" until then.
+- Under the button stands that the first invite needs an ID check, and its price, as long as the seller has none (`checkAhead()`).
+- First comes what decides: the budget, money and timing, the buyer's own words. Then how the home fits: what misses, or what the
+  home does not say, stands open, and the wishes that fit are folded into one line.
 - Every wish is said once. With a home, the comparison says it, and "What else Maya looks for" has only what that leaves out.
+- The short code stands beside a name only where it tells two people apart: in the comparison, on the list of who is gone, in the
+  details of a chat, and in one's own account.
 - News: the buyer changed a wish, or came back from a pause, after this seller last opened them. Both move `criteriaChangedAt`.
   Each visit keeps the highest price and the places as they were on the screen, so the page can say "Since your last visit: up to
   $900,000, was $850,000 · Altadena is new" and a card "Was up to $850K". Of everything else it only says "Updated". Opening them

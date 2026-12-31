@@ -16,7 +16,7 @@ export function startLetter(viewerId: string, conversationId: string): Promise<s
     if (!featureOn("LOI", buyerId, sellerId)) throw notFound();
     const known = await tx.loiNegotiation.findFirst({ orderBy: { attempt: "desc" }, select: { id: true }, where: { AND: [knownTo(viewerId), { conversationId }] } });
     if (known) return known.id;
-    if (role === "SELLER") throw conflict("The buyer writes the first letter of intent. You can answer it with a counter.");
+    if (role === "SELLER") throw conflict("The buyer writes the first letter of intent (LOI). You can answer it with a counter.");
     requireOpen(deal);
 
     const { _max: { attempt } } = await tx.loiNegotiation.aggregate({ _max: { attempt: true }, where: { conversationId } });

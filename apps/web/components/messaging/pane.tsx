@@ -3,6 +3,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useOnline } from "../../lib/online";
 import { firstName } from "../../lib/person";
+import { needsLogin } from "../../lib/refusals";
 import { Shows } from "../shell/shows";
 import { Dialog, DialogBody } from "../ui/dialog";
 import { Empty, Skeleton } from "../ui/feedback";
@@ -97,7 +98,7 @@ function OpenChat({ brought, first, id }: Props & { brought?: Brought }) {
   // Without a network the page says so, and this comes by itself once there is one again.
   const failed = problem && isOnline && !view ? (
     <Alone
-      action={["OTHER_PERSON", "SIGNED_OUT"].includes(problem.code) ? <WayOut code={problem.code} /> : (
+      action={needsLogin(problem.code) ? <WayOut code={problem.code} here /> : (
         <button className="button secondary" onClick={() => { publish({ problems: without(known().problems, id) }); void readThread(id).catch(() => undefined); }} type="button">Try again</button>
       )}
       heading={shown ? "h2" : "h1"}
@@ -128,7 +129,7 @@ function OpenChat({ brought, first, id }: Props & { brought?: Brought }) {
             more={part?.more ?? false} now={now} onReport={setReported} onTimes={times} outgoing={visit ? NOBODY : outgoing} tours={about?.tours ?? {}} zone={zone}
           />
         ) : failed ?? <LinesSkeleton />}
-        {failed ? null : <Foot chat={shown} now={now} onTimes={times} thread={view} zone={zone} />}
+        {failed ? null : <Foot chat={shown} now={now} onTimes={times} thread={view} tours={about?.tours ?? {}} zone={zone} />}
       </div>
       <aside aria-label="Details" className={styles.side}><Details chat={shown} now={now} onTimes={times} onTour={() => setDialog("tour")} /></aside>
       <Dialog onClose={() => setDialog(null)} open={dialog === "details"} title="Details">

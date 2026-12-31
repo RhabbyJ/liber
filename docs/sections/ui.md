@@ -22,15 +22,20 @@ The shared look and the shared parts. What the owner likes and rejects is in `do
 | One message about the page or a form | `<Alert tone>`; nothing to show: `<Empty>`; loading: `loading.tsx` with `<PageSkeleton>` or `<Skeleton>`, `<Skeleton card>` for a white card. React can show it for 300 ms although the page is ready, so everything stands where it will be. It covers every page below its folder: the one of a list lives in `(list)/` with its page, or whoever opens a detail from elsewhere sees the list first |
 | A state | `<Status tone>`: the dot has the color, the word is ink. Something that was checked: `.mark`, the `verified` icon (a green shield) and a word in ink |
 | A form | `<ActionForm>` with `<Field>`, `<Input>`, `<Textarea>`, `<Select>`, `<NumberInput>`, `<Segments>`, `<Chips>`, `<SubmitButton>`, and `<LeaveButton>` for "Cancel" beside it |
+| One question at a time | `<StepsCard>` with `<Question>` and `useQuestion()` from `steps.tsx`: the whole screen on a phone, a card from a tablet on |
 | Something sent without a form | `call(action, fields)` with `useSending()`: the page can be left meanwhile |
 | A refusal without a place on the page | `toastRefusal(refusal)`, which offers to log in when the session has ended, and "Load page" when the page is outdated |
 | A page that somebody else can change | `useFreshPage({ asOf })` from `lib/fresh-page.ts`: read again on live hints, after Back and when an overlay closes |
 | A page that is dear to read again, or a note on many pages, that changes only with a notice | `<NewsRefresh asOf>`: read again once when the bell has something newer |
 | Something of one's own has changed on the page below | `useRefreshBelow()` from `overlay.tsx`, never `router.refresh()` (see below) |
 | A page that says everything another one would say | `<Shows pages>`: notices that lead there are read as well |
-| A question or a small task over the page | `<Dialog>` with `<DialogBody>` and `<DialogFoot>`: a sheet on phones. Without `onClose` it has to be answered |
+| A question or a small task over the page | `<Dialog>` with `<DialogBody>` and `<DialogFoot>`: a sheet on phones, which stays above the keyboard and which a finger pulls down. Without `onClose` it has to be answered |
 | Something that cannot be undone | `<ConfirmButton>`: says what will happen and to whom. The red button in it is a `<DangerButton>`: a press in its first half second was meant for what stood there before, and does nothing |
-| A menu or a panel beside a button | `<Popover role="menu">`, `<Popover>`. A press on a link in it closes it |
+| A menu or a panel beside a button | `<Popover role="menu">` with `.menu-item`, `.final` for what ends or deletes something, or `<Popover>`. A press on a link in it closes it, and so does another page |
+| A part of your own that comes and goes | `useSoftLeave(ref)` (see below) |
+| A link that stands alone, not in a sentence | `.link.alone`: 44 px for a finger |
+| A price or a range | `<Slider>`, `<RangeSlider>`, always with a `<NumberInput>` for the exact amount |
+| A way past a long list for the keyboard | `<SkipTo id>` |
 | Double clicks | nothing to do: `lib/second-click.ts` leaves the second half out, on whatever the first one brought there and on switches. A button that is there anew after every press, but may be pressed quickly, says `data-again=""` |
 | A press or a letter before the scripts are there | nothing to do: `lib/early.ts` does it again (see below) |
 | "It worked" | `toast("Saved")`, with an undo where there is one. Somebody goes on with the same thing: `dropToast(about)`, because the old undo is out of date |
@@ -45,7 +50,8 @@ The shared look and the shared parts. What the owner likes and rejects is in `do
 
 `<ActionForm>` keeps what was typed when the server refuses, puts each message beside its field, focuses the first wrong one,
 shows the success as a toast, and then does `onSuccess`, also when the answer brings a page without the form. `onRefused` hears
-every refusal; one that comes after the person has left is said as a toast. `call()` answers in the same shape when the
+every refusal; one that comes after the person has left is said as a toast, except from a form with `attempt`, for logging in and
+the like, because they have given that try up. `call()` answers in the same shape when the
 connection is lost, the session has ended or the site was updated meanwhile. A link to the login that leads back is
 `loginFor(path)`, inside a message `<LogInLink>`.
 
@@ -91,7 +97,10 @@ takes that press back: it would send half a sentence. No part needs a cure of it
   lies on white: in a card or a dialog `.rows` have a line around them instead of a shadow.
 - Sizes and line heights are in rem, so that they grow together when somebody has chosen larger letters in the browser. A box
   with text in it has a `min-height`, not a height.
-- On phones the main action stays at the bottom (`.action-bar`) and panels become sheets.
+- On phones the main action stays at the bottom and panels become sheets. A page with an `.action-bar` has no tabs there, and with a
+  `<DetailBar>` the logo scrolls away: both follow from the bar alone (`shell.css`). A bar that is not needed yet has `hidden`.
+- `--inset` is the way from the edge of a card that fills the page to what is on it, `--gutter` that from the edge of the window. The
+  bar at the top and the chat list begin at the gutter, too.
 - On a phone on its side (below 1008 wide and 500 high) at most one bar stays in view: the top bar scrolls away with the page, the
   navigation goes where there is an `.action-bar`, and the map and an open chat get the whole window.
 - Messages (`toast`) stand at the bottom, above whatever `.action-bar` or `[data-floating]` button would be under them, however
@@ -111,6 +120,15 @@ apart again is split at `\s`, and a test compares the `plainSpaces()` of it.
 
 A browser that translates the page puts elements of its own in the place of our words, and React would fail at them.
 `lib/translated-page.ts` puts the words back just before React touches them.
+
+## What closes
+
+React takes a part off the page at once, and that is right: the keyboard is back where it was, and Back, the next press and the next
+dialog find a page without it. So nothing waits for a motion to end. `components/ui/leave.ts` shows what has gone once more for 0.16
+seconds, as a picture that nobody can press, reach or hear, and `.leaving` in `ui.css` says how it goes. Dialogs, overlays, popovers
+and toasts do that by themselves. A part of your own calls `useSoftLeave(ref)`; with `inPlace` the picture stays in the part's own
+box, and its module says how it goes (`[data-leaving]`). The picture is no `dialog[open]`. Whoever asks for a part `inPlace` by its name
+adds `:not([data-leaving])`.
 
 ## Easy to get wrong
 
@@ -161,5 +179,7 @@ A browser that translates the page puts elements of its own in the place of our 
 - A `className` for a shared part never sets what the part's own module sets with the same weight: the file that was loaded last
   would decide, and that differs from page to page. Two classes, or `:where()` in the part. Every step of a walk looks for this.
 - Every selector in a CSS Module needs a class of that module. A bare `[data-old]` stops the whole site.
+- Keyframes belong to the file they stand in. A module that names those of `ui.css` gets none, and nothing says so.
+- An edge that turns red with a mistake is drawn with `--edge`, which the field sets for whatever stands in it.
 - Icons come from `components/icon.tsx` in one stroke width. A new one is drawn for the same 24 px grid.
 - Photos in `public/images/homes` are made for LiberDoor and show no real address.

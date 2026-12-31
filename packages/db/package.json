@@ -4,10 +4,6 @@
   "type": "module",
   "main": "src/client.ts",
   "types": "src/client.ts",
-  "scripts": {
-    "db:generate": "prisma generate --schema prisma/schema.prisma",
-    "db:validate": "prisma validate --schema prisma/schema.prisma"
-  },
   "dependencies": {
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",

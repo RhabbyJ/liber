@@ -15,7 +15,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
   const [{ next }, user] = await Promise.all([searchParams, getSessionUser().catch(() => null)]);
   return (
     <AuthPage description="We'll email you a code to choose a new one." title="Forgot your password?">
-      <ForgotForm email={user?.email} next={safeInternalPath(next, "")} />
+      <ForgotForm email={user?.email} next={safeInternalPath(next)} />
     </AuthPage>
   );
 }

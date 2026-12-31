@@ -2,21 +2,25 @@ import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, rgb, setLineWidth, setStrokingColor, setTextRenderingMode, TextRenderingMode, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
-import { isText, sellerRows } from "../../components/loi/fields";
+import { isText, openWords, sellerRows } from "../../components/loi/fields";
 import { glanceLine } from "../../components/loi/glance";
-import { signed, type Sums } from "../../components/loi/sums";
+import { signed } from "../../components/loi/sums";
+import { isAgreed } from "../../components/loi/types";
 import { WORDMARK_BOX, WORDMARK_DOORS, WORDMARK_LETTERS } from "../../lib/brand";
-import { date, exactMoney, listOf, plainSpaces } from "../../lib/format";
+import { date, exactMoney, plainSpaces } from "../../lib/format";
 import { placeText } from "../../lib/home-text";
-import { AppError } from "../core/errors";
+import { AppError, notFound } from "../core/errors";
 import { readExchange, type LetterView, type ShownVersion } from "./read";
 
-/** The terms both agreed on, on paper. Made when somebody asks for it, for them alone, and never stored. */
-export async function alignedPdf(viewerId: string, letterId: string) {
+/**
+ * The terms both agreed on, on paper: the same for both, to pass on. Or what they come to for whoever asks, which is a file
+ * of its own, so that nobody passes it on by mistake. Made when somebody asks for it and never stored.
+ */
+export async function alignedPdf(viewerId: string, letterId: string, part: "costs" | "letter" = "letter") {
   const letter = await readExchange(viewerId, letterId);
-  if (letter.state !== "aligned" || !letter.shown) throw new AppError("NOT_ALIGNED", "The PDF is ready once you both agree on the terms.", { status: 409 });
+  if (!isAgreed(letter.state) || !letter.shown) throw new AppError("NOT_ALIGNED", "The PDF is ready once you both agree on the terms.", { status: 409 });
   const home = letter.home.name.normalize("NFKD").replace(/[^\w -]+/g, "").trim();
-  return { bytes: await letterPdf(letter, letter.shown), name: `LiberDoor LOI ${home}.pdf` };
+  return part === "costs" ? { bytes: await costsPdf(letter, letter.shown), name: `Only for you, ${home}.pdf` } : { bytes: await letterPdf(letter, letter.shown), name: `LiberDoor LOI ${home}.pdf` };
 }
 
 // US letter, in points.
@@ -35,22 +39,26 @@ const SOFT = fromHex(0x4f4f59);
 const LINE = fromHex(0xdfdfe5);
 const GREEN = fromHex(0x5bb43f);
 
-/** The letter itself is the same for both. What it comes to is on a last page of its own, only in the copy of the person it belongs to. */
-export async function letterPdf(letter: LetterView, shown: ShownVersion) {
-  const { home, letterId, role, seller } = letter;
-  const { by, ended, glance, number, open, parts, price, sentAt, sums } = shown;
+async function newDocument(title: string, subject: string, at: Date) {
   const document = await PDFDocument.create();
   document.registerFontkit(fontkit);
   const font = await document.embedFont(await fontFile(), { customName: "LiberDejaVuSans", features: { liga: false }, subset: true });
-  const agreed = new Date(ended!.at);
-  document.setTitle(`Letter of intent, ${home.name}`);
-  document.setSubject("Not an offer, a contract or a signature");
+  document.setTitle(title);
+  document.setSubject(subject);
   for (const set of [document.setAuthor, document.setCreator, document.setProducer]) set.call(document, "LiberDoor");
-  document.setCreationDate(agreed);
-  document.setModificationDate(agreed);
+  document.setCreationDate(at);
+  document.setModificationDate(at);
+  return { document, paper: paperOf(document, font) };
+}
+
+/** The same for both, whoever asks for it. */
+export async function letterPdf(letter: LetterView, shown: ShownVersion) {
+  const { home, letterId, outcome, role, seller } = letter;
+  const { by, glance, number, open, parts, price, sentAt } = shown;
+  const agreed = new Date(outcome!.agreedAt);
+  const { document, paper } = await newDocument(`Letter of intent, ${home.name}`, "Not an offer, a contract or a signature", agreed);
 
   const author = (by === "you") === (role === "BUYER") ? "buyer" : "seller";
-  const paper = paperOf(document, font);
   paper.write("Terms aligned", { bold: true, size: 22 });
   paper.write(home.address ? `${home.name}, ${placeText(home)}` : home.name, { bold: true, gap: 6, size: 11 });
   paper.write(`Version ${number} of this letter of intent, submitted by the ${author} on ${date(sentAt)} and agreed to by the ${author === "buyer" ? "seller" : "buyer"} on ${date(agreed)}.`, { color: SOFT, gap: 2 });
@@ -63,34 +71,34 @@ export async function letterPdf(letter: LetterView, shown: ShownVersion) {
     paper.heading(title);
     paper.rows(lines);
   }
-  if (seller) {
-    paper.heading("The seller");
-    paper.rows(sellerRows(seller));
-    paper.write("Added by the seller after both had agreed. It is not part of the terms.", { color: SOFT, gap: 6, size: 9 });
-  }
+  paper.heading("The seller");
+  if (seller) paper.rows(sellerRows(seller));
+  paper.write(seller ? "Added by the seller after both had agreed. It is not part of the terms." : "The seller has not added a legal name yet.", { color: SOFT, gap: seller ? 6 : 0, size: seller ? 9 : 10 });
   if (open.length) {
     paper.heading("Not discussed yet");
-    paper.write(`${open[0]!.charAt(0).toUpperCase()}${listOf(open).slice(1)}.`);
+    for (const words of openWords(open, "The seller")) paper.write(words);
   }
   paper.write(`Letter ${letterId}`, { color: SOFT, gap: 24, size: 8 });
   if (paper.unprintable()) paper.write("Some characters of this letter can't be printed and show as □ here. The letter on LiberDoor has them.", { color: SOFT, gap: 2, size: 8 });
   const pages = document.getPages();
   pages.forEach((page, index) => paper.foot(page, "Not an offer, a contract or a signature", `${index + 1} of ${pages.length}`));
-
-  estimate(paper, sums);
   return document.save();
 }
 
-function estimate(paper: ReturnType<typeof paperOf>, { after, beside, label, lines, notes, total }: Sums) {
-  if (total === null) return;
-  const page = paper.turn();
-  paper.write(label, { bold: true, size: 16 });
-  paper.write("Only your copy has this page. Leave it out when you pass the letter on.", { color: SOFT, gap: 4 });
+/** What the letter comes to for one of the two. The other one's never leaves the server for them. */
+export async function costsPdf({ home, outcome }: LetterView, { price, sums: { after, beside, label, lines, notes, total } }: ShownVersion) {
+  // The very first letters had no sums.
+  if (total === null) throw notFound();
+  const { document, paper } = await newDocument(`${label}, ${home.name}`, "Only for you", new Date(outcome!.agreedAt));
+  paper.write(label, { bold: true, size: 22 });
+  paper.write(home.address ? `${home.name}, ${placeText(home)}` : home.name, { bold: true, gap: 6, size: 11 });
+  paper.write(`At ${exactMoney(price)}. Nobody else has this page.`, { color: SOFT, gap: 2 });
   paper.write("", { gap: 4 });
   paper.sums(lines.map(({ cents, label: name, note }) => (cents === null ? { amount: "Not known", label: name } : { amount: signed(cents), label: name, note })), { amount: signed(total), label });
   const next = beside.map((words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`);
   for (const words of [...next, ...after, ...notes, "These are estimates, not a closing statement."]) paper.write(words, { color: SOFT, gap: 4 });
-  paper.foot(page, "Only for you", "");
+  for (const page of document.getPages()) paper.foot(page, "Only for you", "");
+  return document.save();
 }
 
 type Style = { bold?: boolean; color?: RGB; size?: number };
@@ -180,7 +188,6 @@ function paperOf(document: PDFDocument, font: PDFFont) {
       amount(total.amount, { bold: true });
       y -= 12;
     },
-    turn,
     unprintable: () => missing,
     write,
   };

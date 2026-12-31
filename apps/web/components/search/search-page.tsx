@@ -7,9 +7,11 @@ import { COUNTY, loadAreas, type Area } from "../../lib/areas";
 import { keepSearch } from "../../lib/last-search";
 import { loginFor } from "../../lib/login-link";
 import { COUNTY_BOX } from "../../lib/map-county";
-import { SHOWN_A_DAY } from "../../lib/search-answer";
+import { besideStreet } from "../../lib/format";
+import { listed, SHOWN_A_DAY } from "../../lib/search-answer";
 import { factsOf, given, visibleTo, withChange, type Said } from "../../lib/search-facts";
-import { HOME_KEYS, searchTitle } from "../../lib/search-words";
+import { fitsHomeText, HOME_KEYS, isFiltered, searchTitle } from "../../lib/search-words";
+import type { SellerStep } from "../../server/buyers/seller-step";
 import type { MyHome } from "../../server/homes/mine";
 import type { SavedMarks } from "../../server/search/saved-searches";
 import { rememberHome } from "../buyer/last-home";
@@ -21,6 +23,7 @@ import { Join, Results } from "./results";
 import { SearchProvider, type Search } from "./search-context";
 import styles from "./search-page.module.css";
 import { SignUpLink } from "./sign-up-link";
+import { SkipTo } from "./skip-to";
 import { Toolbar } from "./toolbar";
 import { hrefOf, useAddress } from "./use-address";
 import { useAnswers, type FirstAnswer, type Viewer } from "./use-answers";
@@ -29,15 +32,21 @@ import { useAnswers, type FirstAnswer, type Viewer } from "./use-answers";
 const NOTHING_SAID = Object.fromEntries(HOME_KEYS.map((key) => [key, null])) as Partial<SearchQuery>;
 
 /** The map of who wants to buy where, and the buyers themselves: one search, shown twice. */
-export function SearchPage({ area: chosen, first, footer, homes, note, saved, viewer }: {
+export function SearchPage({ area: chosen, buying, first, fitting, footer, homes, note, saved, step, viewer }: {
   /** The place the address asks for, so that its name and its outline do not wait for the list of all places. */
   area: Area | null;
+  /** Only buys: these are people like them, and what they are here for comes first. */
+  buying: boolean;
   first: FirstAnswer;
+  /** One of the seller's homes that can invite, and how many buyers it has. */
+  fitting: { close: number; exact: number; homeId: string } | null;
   footer: ReactNode;
   homes: MyHome[];
   /** What this person has to know first: why they see less than others, or what to do next. */
   note: ReactNode;
   saved: SavedMarks;
+  /** What is missing until a seller may open buyers. */
+  step: SellerStep | null;
   viewer: Viewer;
 }) {
   const { address: { onMap, query: asked, text, unread }, edit, go, here, turn } = useAddress();
@@ -78,7 +87,7 @@ export function SearchPage({ area: chosen, first, footer, homes, note, saved, vi
     change({ ...(id ? { ...NOTHING_SAID, area: null, map: null } : {}), home: id });
   }, [change]);
 
-  const title = searchTitle(query, { area, home });
+  const title = searchTitle(query, { area, buying, home });
   useEffect(() => { if (here) document.title = text ? `${title} · LiberDoor` : "LiberDoor: home buyers in Los Angeles County"; }, [here, text, title]);
   // The list belongs to its answer until the next one is there.
   const [shownText, setShownText] = useState(text);
@@ -87,25 +96,28 @@ export function SearchPage({ area: chosen, first, footer, homes, note, saved, vi
   const [account, setAccount] = useState(viewer.id);
   if (viewer.id && viewer.id !== account) setAccount(viewer.id);
 
-  const search = useMemo((): Search => ({ answer, area, bars, change, current, edit, facts, failed, fading, home, homes, query, retry, say, turn, viewer, waiting }),
-    [answer, area, bars, change, current, edit, facts, failed, fading, home, homes, query, retry, say, turn, viewer, waiting]);
+  const search = useMemo((): Search => ({ answer, area, bars, change, current, edit, facts, failed, fading, home, homes, query, retry, say, step, turn, viewer, waiting }),
+    [answer, area, bars, change, current, edit, facts, failed, fading, home, homes, query, retry, say, step, turn, viewer, waiting]);
   const guest = viewer.id === null;
+  const own = fitting && (fitting.exact || fitting.close) ? homes.find(({ id }) => id === fitting.homeId) : null;
   const href = hrefOf({ onMap, text });
   return (
     <SearchProvider value={search}>
+      <SkipTo id="map">Skip to map</SkipTo>
       <div className={styles.page} data-fixed-page="" data-view={onMap ? "map" : "list"}>
         <Toolbar onArea={onArea} onHome={onHome} saved={saved}>
-          <button aria-label={onMap ? "Show list" : "Show map"} className={`button ${styles.switch}`} data-floating="" onClick={() => go(() => ({ onMap: !onMap }))} type="button">
+          <button aria-label={onMap ? "Show list" : "Show map"} className={`button secondary ${styles.switch}`} data-floating="" onClick={() => go(() => ({ onMap: !onMap }))} type="button">
             <Icon name={onMap ? "list" : "map"} size={20} />{onMap ? "List" : "Map"}
           </button>
         </Toolbar>
         <div className={styles.list}>
           <Results
             end={<>{guest && answer && !failed ? <Join answer={answer} href={href} /> : null}{footer}</>}
+            first={buying ? note : null}
             href={href}
             intro={guest ? (
               <>
-                Buyers say what they want, and sellers invite them privately.{" "}
+                People who want to buy, each with a profile. Sellers invite them privately.{" "}
                 <span className={styles.links}>
                   <Link className="link" href="/how-it-works">How it works</Link>
                   <span className={styles.buying}> · <SignUpLink className="link" href={href} role="buyer">Looking for a home?</SignUpLink></span>
@@ -114,10 +126,13 @@ export function SearchPage({ area: chosen, first, footer, homes, note, saved, vi
             ) : null}
             notes={<>
               {account && guest ? <Alert action={<PanelLink className="button secondary sm" href={loginFor(href)}>Log in</PanelLink>} live title="You're logged out." tone="wait" /> : null}
-              {note}
+              {buying ? null : note}
+              {own && !home && !query.area && !isFiltered(query) ? (
+                <p className="soft">{besideStreet(fitsHomeText(fitting!, own))} <button className="link" onClick={() => onHome(own.id)} type="button">See them</button></p>
+              ) : null}
               {missing?.length ? <Alert live>{missing.includes("home") ? "We can't find this home among yours." : "We don't know this place, so you see the whole county."}</Alert> : null}
               {unread.length ? <Alert>We didn&apos;t understand part of this link.</Alert> : null}
-              {failed && answer && (answer.total || answer.close) ? <Alert action={<button className="button secondary sm" onClick={retry} type="button">Try again</button>} live tone="bad">{failed} These are the buyers from before.</Alert> : null}
+              {failed && answer && listed(answer) ? <Alert action={<button className="button secondary sm" onClick={retry} type="button">Try again</button>} live tone="bad">{failed} These are the buyers from before.</Alert> : null}
               {answer?.spent ? <Alert live tone="wait" title={`You've seen ${SHOWN_A_DAY} buyers today.`}>More tomorrow. You can still open everybody from today.</Alert> : null}
             </>}
             saved={saved}

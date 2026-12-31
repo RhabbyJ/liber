@@ -20,6 +20,7 @@ describe("notification read receipts", () => {
       recent: [{ actionLabel: "Open", body: "", createdAt: "2026-12-24T10:00:00Z", href: "/messages", id: "n1", read: false, title: "T", type: "message" }],
       unreadConversations: 1,
       unreadNotifications: 3,
+      waitingBuyers: 0,
       waitingInvites: 0,
     });
   });

@@ -85,6 +85,16 @@ describe("signing up", () => {
     expect(await here(waiting)).toBeNull();
   }));
 
+  it("asks once for a last name, and takes a person at their word who has none", () => undone(async (tx) => {
+    const here = browser();
+    expect(await here(() => signUp({ email: "maya@liber", name: "Maya" }))).toMatchObject({
+      errors: { email: "That doesn't look like an email address.", name: "Add your last name, if you have one." }, ok: false,
+    });
+    expect(await who(tx)).toBeNull();
+    expect(await here(() => signUp({ askedName: "yes", name: "Maya" }))).toBe("/signup/verify");
+    expect(await who(tx)).toMatchObject({ name: "Maya" });
+  }));
+
   it("costs nobody a mail while they look for a password that has not leaked", () => undone(async () => {
     const here = browser();
     for (let times = 0; times < 9; times += 1) expect(await here(() => signUp({ password: "password password" }))).toMatchObject({ errors: { password: expect.stringContaining("leaked") } });
@@ -159,7 +169,7 @@ describe("an address that has an account", () => {
     // The rest of the page changes nothing either.
     await later(tx);
     expect(await stranger(sendAgain)).toMatchObject({ ok: true });
-    expect(await stranger(() => enterCode("12345678"))).toMatchObject({ code: "INVALID", errors: { code: expect.stringContaining("isn't right") } });
+    expect(await stranger(() => enterCode("12345678"))).toMatchObject({ code: "INVALID", errors: { code: expect.stringContaining("Wrong or old code") } });
     expect(mailTo(EMAIL)).toBeUndefined();
     expect(await stranger(isConfirmedElsewhere)).toBe(false);
     expect(await stranger(goOn)).toMatchObject({ ok: true });

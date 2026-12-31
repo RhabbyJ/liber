@@ -10,7 +10,7 @@ const answer = (status: number, body: unknown) => {
 };
 
 beforeEach(() => {
-  for (const name of ["LIBER_SUPPORT_EMAIL", "NEXT_PUBLIC_SITE_URL", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "SITE_URL"]) vi.stubEnv(name, undefined);
+  for (const name of ["LIBER_SUPPORT_EMAIL", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "SITE_URL"]) vi.stubEnv(name, undefined);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -43,7 +43,6 @@ describe("who sends the mail", () => {
     vi.stubEnv("RESEND_API_KEY", "test-key");
     vi.stubEnv("RESEND_FROM_EMAIL", RESEND.from);
     vi.stubEnv("SITE_URL", address);
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://liber.example");
     expect(mailSender()).toEqual({ kind: "MISSING", missing: ["SITE_URL"] });
   });
 

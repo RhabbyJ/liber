@@ -2,7 +2,7 @@ import { LOI_RATES } from "@liber/validators/src/loi-money";
 import {
   bpsOf, centsOf, changedKeys, LOI_LONGEST, LOI_MAX_CLOSING_DAYS, sameValue, type LoiAmount, type LoiContact, type LoiCost, type LoiFinancing, type LoiKey, type LoiPayer, type LoiPossession, type LoiRole, type LoiSeller, type LoiTerms,
 } from "@liber/validators/src/loi-terms";
-import { countOf, exactMoney, inSentence, shortMoney } from "../../lib/format";
+import { countOf, exactMoney, inSentence, listOf, shortMoney } from "../../lib/format";
 
 /**
  * Every line a letter can have: what it is called, how it reads, whose word it is, and how it is changed. The page, the
@@ -10,6 +10,8 @@ import { countOf, exactMoney, inSentence, shortMoney } from "../../lib/format";
  * packages/validators/src/loi-terms.ts. The order is the order of the letter.
  */
 type LoiField = {
+  /** What it means, for whoever reads or changes it. Only where the label does not say. */
+  about?: Hint;
   /** Only this side may change it. Most lines are open to both. */
   by?: LoiRole | ((terms: LoiTerms) => LoiRole | null);
   edit: LoiEdit;
@@ -27,13 +29,13 @@ type LoiField = {
 type LoiWords = { note?: string; value: string };
 export type LoiSection = "buyer" | "costs" | "dates" | "home" | "money" | "terms";
 type Hint = string | ((role: LoiRole) => string);
-/** What changes a line. `hint` is only for things the label does not explain. */
+/** What changes a line. `hint` is for whoever changes it, after what the line is about. */
 export type LoiEdit =
-  | { hint?: Hint; kind: "cost"; payers: LoiPayer[] }
+  | { hint?: string; kind: "cost"; payers: LoiPayer[] }
   /** `none`: it can also have no days at all. */
-  | { hint?: Hint; kind: "days"; max?: number; none?: boolean; tooMany?: string; usual: number[] }
-  | { hint?: Hint; kind: "text"; max: number; placeholder?: string; rows?: number }
-  | { hint?: Hint; kind: "agent" | "agentFee" | "city" | "company" | "contact" | "credit" | "death" | "down" | "financing" | "fixed" | "items" | "itemsCharge" | "lender" | "possession" | "price" | "ula" | "warranty" };
+  | { hint?: string; kind: "days"; max?: number; none?: boolean; tooMany?: string; usual: number[] }
+  | { hint?: string; kind: "text"; max: number; placeholder?: string; rows?: number }
+  | { hint?: string; kind: "agent" | "agentFee" | "city" | "company" | "contact" | "credit" | "death" | "down" | "financing" | "fixed" | "items" | "itemsCharge" | "lender" | "possession" | "price" | "ula" | "warranty" };
 
 export const LOI_SECTIONS: { key: LoiSection; title: string }[] = [
   { key: "money", title: "Price and money" },
@@ -150,6 +152,10 @@ function agentFee({ agentFee: fee, price }: LoiTerms): LoiWords | null {
 }
 
 const CITY = { NO: "No", UNSURE: "Not sure", YES: "Yes" };
+/** "$75,000 below asking". In dollars. */
+export const toAsking = (price: number, asking: number, words = { at: "Your asking price", to: "asking" }) =>
+  (price === asking ? words.at : `${exactMoney(Math.abs(price - asking))} ${price > asking ? "above" : "below"} ${words.to}`);
+
 /** How a buyer pays is up to them, except for a loan the seller gives: about that both have a say. */
 const whoeverLends = (terms: LoiTerms) => (terms.financing.type === "SELLER" ? null : "BUYER");
 /** For something the buyer gets time for. */
@@ -164,80 +170,79 @@ export const LOI_FIELDS: Record<LoiKey, LoiField> = {
     by: whoeverLends, edit: { kind: "down" }, label: "Down payment", section: "money", when: (terms) => terms.financing.type !== "CASH", words: (terms) => share(terms.down, terms.price),
   },
   deposit: {
-    edit: { hint: "The same in every LOI. It goes to the escrow company soon after the contract, and counts toward the price.", kind: "fixed" }, label: "Deposit", section: "money",
+    about: "The same in every LOI. It goes to the escrow company soon after the contract, and counts toward the price.", edit: { kind: "fixed" }, label: "Deposit", section: "money",
     words: (terms) => share(terms.deposit, terms.price),
   },
   credit: {
-    edit: { hint: "Money the seller gives the buyer at closing, for example instead of a repair.", kind: "credit" }, label: "Seller credit", open: true, section: "money",
+    about: "Money the seller gives the buyer at closing, for example instead of a repair.", edit: { kind: "credit" }, label: "Seller credit", open: true, section: "money",
     words: ({ credit }) => (credit ? { note: credit.note || undefined, value: credit.cents ? dollars(credit.cents) : "No amount yet" } : null),
   },
   lender: { by: "BUYER", edit: { kind: "lender" }, label: "Lender", section: "money", when: (terms) => terms.financing.type === "LOAN", words: ({ lender }) => contact(lender) },
 
   closingDays: {
-    edit: {
-      hint: "Days from the contract to the day the home changes hands.", kind: "days", max: LOI_MAX_CLOSING_DAYS, tooMany: `Closing can be ${LOI_MAX_CLOSING_DAYS} days away at most.`, usual: [21, 30, 45, 60],
-    }, label: "Closing", section: "dates",
+    about: "Days from the contract to the day the home changes hands.",
+    edit: { kind: "days", max: LOI_MAX_CLOSING_DAYS, tooMany: `Closing can be ${LOI_MAX_CLOSING_DAYS} days away at most.`, usual: [21, 30, 45, 60] }, label: "Closing", section: "dates",
     words: ({ closingDays }) => (closingDays ? { value: `${countOf(closingDays, "day")} after the contract` } : null),
   },
   inspectionDays: {
-    edit: { hint: timeTo("have the home inspected, and to step back"), kind: "days", none: true, usual: [7, 10, 17] }, label: "Inspection contingency", section: "dates", words: (terms) => days(terms.inspectionDays),
+    about: timeTo("have the home inspected, and to step back"), edit: { kind: "days", none: true, usual: [7, 10, 17] }, label: "Inspection contingency", section: "dates", words: (terms) => days(terms.inspectionDays),
   },
   appraisalDays: {
-    edit: { hint: timeTo("step back if the home is appraised below the price"), kind: "days", none: true, usual: [10, 17, 21] }, label: "Appraisal contingency", section: "dates", words: (terms) => days(terms.appraisalDays),
+    about: timeTo("step back if the home is appraised below the price"), edit: { kind: "days", none: true, usual: [10, 17, 21] }, label: "Appraisal contingency", section: "dates", words: (terms) => days(terms.appraisalDays),
   },
   loanDays: {
-    edit: { hint: timeTo("get the loan approved, and to step back if it is not"), kind: "days", none: true, usual: [14, 17, 21] }, label: "Loan contingency", section: "dates",
+    about: timeTo("get the loan approved, and to step back if it is not"), edit: { kind: "days", none: true, usual: [14, 17, 21] }, label: "Loan contingency", section: "dates",
     when: (terms) => terms.financing.type !== "CASH", words: (terms) => days(terms.loanDays),
   },
   disclosureDays: {
-    edit: { hint: timeTo("read what the seller has to disclose"), kind: "days", none: true, usual: [5, 7, 10] }, label: "Review of disclosures", section: "dates", words: (terms) => days(terms.disclosureDays),
+    about: timeTo("read what the seller has to disclose"), edit: { kind: "days", none: true, usual: [5, 7, 10] }, label: "Review of disclosures", section: "dates", words: (terms) => days(terms.disclosureDays),
   },
   titleDays: {
-    edit: { hint: timeTo("read who owns the home and what is owed on it"), kind: "days", none: true, usual: [5, 7, 10] }, label: "Review of the title report", section: "dates", words: (terms) => days(terms.titleDays),
+    about: timeTo("read who owns the home and what is owed on it"), edit: { kind: "days", none: true, usual: [5, 7, 10] }, label: "Review of the title report", section: "dates", words: (terms) => days(terms.titleDays),
   },
-  possession: { edit: { kind: "possession" }, label: "Possession", section: "dates", words: possession },
+  possession: { about: "When the buyer gets the keys.", edit: { kind: "possession" }, label: "Possession", section: "dates", words: possession },
 
   escrow: {
-    edit: { hint: "The escrow company holds the money and the papers until the closing. In Los Angeles County each side usually pays its own fee.", kind: "cost", payers: ["SPLIT", "BUYER", "SELLER"] }, label: "Escrow fee", section: "costs",
+    about: "The escrow company holds the money and the papers until the closing. In Los Angeles County each side usually pays its own fee.", edit: { kind: "cost", payers: ["SPLIT", "BUYER", "SELLER"] }, label: "Escrow fee", section: "costs",
     words: ({ escrow }) => cost("escrow", escrow),
   },
   title: {
-    edit: { hint: "One policy that protects the buyer against old claims on the home. Sellers usually pay for it in Los Angeles County.", kind: "cost", payers: ANYONE }, label: "Title insurance", section: "costs", words: ({ title }) => cost("title", title),
+    about: "One policy that protects the buyer against old claims on the home. Sellers usually pay for it in Los Angeles County.", edit: { kind: "cost", payers: ANYONE }, label: "Title insurance", section: "costs", words: ({ title }) => cost("title", title),
   },
   transferTax: {
-    edit: { hint: "A tax on the sale. Sellers usually pay it in Los Angeles County. Where a city adds its own, enter both together.", kind: "cost", payers: ANYONE_OR_NONE }, label: "Transfer tax", open: true, section: "costs", words: ({ transferTax }) => cost("transferTax", transferTax),
+    about: "A tax on the sale. Sellers usually pay it in Los Angeles County.", edit: { hint: "Where a city adds its own, enter both together.", kind: "cost", payers: ANYONE_OR_NONE }, label: "Transfer tax", open: true, section: "costs", words: ({ transferTax }) => cost("transferTax", transferTax),
   },
   city: {
-    edit: { kind: "city" }, label: "Inside the City of Los Angeles", name: "whether the home is inside the City of Los Angeles", open: true, section: "costs", words: ({ city }) => (city ? { value: CITY[city] } : null),
+    about: "The city has a transfer tax of its own, so the costs depend on it.", edit: { kind: "city" }, label: "Inside the City of Los Angeles", name: "whether the home is inside the City of Los Angeles", open: true, section: "costs", words: ({ city }) => (city ? { value: CITY[city] } : null),
   },
   ulaCents: {
-    edit: { hint: `The city takes it from the seller of a home above ${shortMoney(LOI_RATES.ula.low.above / 100)}. Leave it empty to go by the city's rates.`, kind: "ula" }, label: "Measure ULA", name: "Measure ULA", section: "costs",
+    about: `The city takes it from the seller of a home above ${shortMoney(LOI_RATES.ula.low.above / 100)}.`, edit: { hint: "Leave it empty to go by the city's rates.", kind: "ula" }, label: "Measure ULA", name: "Measure ULA", section: "costs",
     when: ({ city, ulaCents }) => city === "YES" || ulaCents !== null, words: ({ ulaCents }) => (ulaCents === null ? null : { note: "Quoted: seller pays", value: dollars(ulaCents) }),
   },
   retrofit: {
-    edit: { hint: "What the law asks for before a sale, such as smoke and carbon monoxide alarms. Sellers usually pay.", kind: "cost", payers: ANYONE_OR_NONE }, label: "Required safety fixes", open: true, section: "costs", words: ({ retrofit }) => cost("retrofit", retrofit),
+    about: "What the law asks for before a sale, such as smoke and carbon monoxide alarms. Sellers usually pay.", edit: { kind: "cost", payers: ANYONE_OR_NONE }, label: "Required safety fixes", open: true, section: "costs", words: ({ retrofit }) => cost("retrofit", retrofit),
   },
-  hoaDocuments: { edit: { hint: "What the owners' association charges for its rules, budget and minutes, which the buyer gets to read.", kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA documents", open: true, section: "costs", words: (terms) => cost("hoaDocuments", terms.hoaDocuments) },
-  hoaCertificate: { edit: { hint: "What the owners' association charges for saying in writing what is still owed on the home.", kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA certificate", open: true, section: "costs", words: (terms) => cost("hoaCertificate", terms.hoaCertificate) },
-  hoaTransfer: { edit: { hint: "What the owners' association charges for putting the new owner on its books.", kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA transfer fee", open: true, section: "costs", words: (terms) => cost("hoaTransfer", terms.hoaTransfer) },
-  warranty: { edit: { hint: "A plan that pays for repairs of appliances and systems in the first year.", kind: "warranty" }, label: "Home warranty", open: true, section: "costs", words: warranty },
+  hoaDocuments: { about: "What the owners' association charges for its rules, budget and minutes, which the buyer gets to read.", edit: { kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA documents", open: true, section: "costs", words: (terms) => cost("hoaDocuments", terms.hoaDocuments) },
+  hoaCertificate: { about: "What the owners' association charges for saying in writing what is still owed on the home.", edit: { kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA certificate", open: true, section: "costs", words: (terms) => cost("hoaCertificate", terms.hoaCertificate) },
+  hoaTransfer: { about: "What the owners' association charges for putting the new owner on its books.", edit: { kind: "cost", payers: ANYONE_OR_NONE }, label: "HOA transfer fee", open: true, section: "costs", words: (terms) => cost("hoaTransfer", terms.hoaTransfer) },
+  warranty: { about: "A plan that pays for repairs of appliances and systems in the first year.", edit: { kind: "warranty" }, label: "Home warranty", open: true, section: "costs", words: warranty },
   agentFee: { edit: { kind: "agentFee" }, label: "Buyer's agent commission", section: "costs", when: ({ agent }) => agent !== null, words: agentFee },
   escrowCompany: { edit: { kind: "company" }, label: "Escrow company", open: true, section: "costs", words: (terms) => contact(terms.escrowCompany) },
   titleCompany: { by: "BUYER", edit: { kind: "company" }, label: "Title company", open: true, section: "costs", words: (terms) => contact(terms.titleCompany) },
   costsNote: { edit: { kind: "text", max: LOI_LONGEST.costsNote }, label: "Note on costs", section: "costs", words: ({ costsNote }) => text(costsNote) },
 
   included: { edit: { kind: "items" }, label: "Stays in the home", name: "what stays in the home", open: true, section: "home", words: ({ included }) => (included.length ? { value: included.map((item, index) => (index ? inSentence(item) : item)).join(", ") } : null) },
-  itemsCharge: { edit: { hint: "What the buyer pays the seller for it, on top of the price.", kind: "itemsCharge" }, label: "Charge for what stays", name: "the charge for what stays", section: "home", when: ({ included }) => included.length > 0, words: ({ itemsCharge }) => (itemsCharge ? cost("itemsCharge", itemsCharge) : null) },
+  itemsCharge: { about: "What the buyer pays the seller for it, on top of the price.", edit: { kind: "itemsCharge" }, label: "Charge for what stays", name: "the charge for what stays", section: "home", when: ({ included }) => included.length > 0, words: ({ itemsCharge }) => (itemsCharge ? cost("itemsCharge", itemsCharge) : null) },
   excluded: { edit: { kind: "text", max: LOI_LONGEST.excluded, placeholder: "Chandelier in the dining room", rows: 2 }, label: "Does not stay", name: "what does not stay", section: "home", words: ({ excluded }) => text(excluded) },
   condition: { edit: { kind: "text", max: LOI_LONGEST.condition, placeholder: "Sold as it is. The seller repairs the leak in the garage." }, label: "Repairs and condition", name: "repairs", open: true, section: "home", words: ({ condition }) => text(condition) },
   saleConditions: { edit: { kind: "text", max: LOI_LONGEST.saleConditions, placeholder: "Only if the buyer's current home sells first." }, label: "Conditions of the sale", section: "home", words: ({ saleConditions }) => text(saleConditions) },
   death: {
-    by: "SELLER", edit: { kind: "death" }, label: "Death on the property", name: "whether somebody died in the home", open: true, section: "home",
+    about: "California asks sellers to say whether somebody died in the home in the last three years.", by: "SELLER", edit: { hint: "The buyer sees that the answer is yours.", kind: "death" }, label: "Death on the property", name: "whether somebody died in the home", open: true, section: "home",
     words: ({ death }) => (death ? { note: death.fromSeller ? "The seller's answer" : "From an earlier version that does not say who answered", value: death.answer === "YES" ? "Yes" : "No" } : null),
   },
 
   special: { edit: { kind: "text", max: LOI_LONGEST.special, rows: 5 }, label: "Special terms", section: "terms", words: ({ special }) => text(special) },
-  exclusions: { edit: { hint: "What you leave for the contract.", kind: "text", max: LOI_LONGEST.exclusions }, label: "Not part of this letter", name: "what is not part of this letter", section: "terms", words: ({ exclusions }) => text(exclusions) },
+  exclusions: { edit: { hint: "What you leave for the contract.", kind: "text", max: LOI_LONGEST.exclusions }, label: "Not part of this LOI", name: "what is not part of this LOI", section: "terms", words: ({ exclusions }) => text(exclusions) },
 
   buyerName: { by: "BUYER", edit: { hint: "The person or the company that will own the home.", kind: "text", max: 200, rows: 1 }, label: "Legal name", section: "buyer", words: ({ buyerName }) => text(buyerName) },
   buyerContact: { by: "BUYER", edit: { kind: "contact" }, label: "Contact", section: "buyer", words: ({ buyerContact }) => contact(buyerContact) },
@@ -251,16 +256,30 @@ export function mayChange(key: LoiKey, role: LoiRole, terms: LoiTerms) {
   const { by } = LOI_FIELDS[key];
   return ((typeof by === "function" ? by(terms) : by) ?? role) === role;
 }
-/** What a line is about, for whoever writes it. */
-export function hintFor(key: LoiKey, role: LoiRole) {
-  const { hint } = LOI_FIELDS[key].edit;
-  return typeof hint === "function" ? hint(role) : hint;
+/** What a line means, for whoever reads it. */
+export function aboutLine(key: LoiKey, role: LoiRole) {
+  const { about } = LOI_FIELDS[key];
+  return typeof about === "function" ? about(role) : about;
 }
+/** The same for whoever writes it, with what to mind there. */
+export const hintFor = (key: LoiKey, role: LoiRole) => [aboutLine(key, role), LOI_FIELDS[key].edit.hint].filter(Boolean).join(" ") || undefined;
 /** Extras that can go again with one press. A text goes when somebody empties it. */
 const REMOVABLE: LoiKey[] = ["credit", "death", "escrowCompany", "itemsCharge", "titleCompany", "ulaCents", "warranty"];
 export const canGo = (key: LoiKey, terms: LoiTerms) => REMOVABLE.includes(key) && LOI_FIELDS[key].words(terms) !== null;
 /** In the middle of a sentence: "price", "HOA documents", "what stays in the home". */
 export const nameOf = (key: LoiKey) => LOI_FIELDS[key].name ?? inSentence(LOI_FIELDS[key].label);
+
+/**
+ * What nobody has settled yet, in sentences: "Home warranty and repairs." Whether somebody died in the home does not stand among
+ * them: without a word on why it is asked, it reads as a hint that somebody did. `name` is the seller's first name for a buyer.
+ */
+export function openWords(open: LoiKey[], seller: string) {
+  const names = listOf(open.filter((key) => key !== "death").map(nameOf));
+  return [
+    ...(names ? [`${names.charAt(0).toUpperCase()}${names.slice(1)}.`] : []),
+    ...(open.includes("death") ? [`${LOI_FIELDS.death.about as string} ${seller} ${seller === "You" ? "haven't" : "hasn't"} said anything about it yet.`] : []),
+  ];
+}
 
 /** A line of the letter as it is read. `was` is what the version before said, whenever it read differently. */
 export type LoiRow = LoiWords & {
@@ -285,7 +304,7 @@ export function readLetter(terms: LoiTerms, before: LoiTerms | null = null, read
       const was = before && wordsOf(key, before, reader);
       const isChanged = changed.includes(key) && (now !== null || was !== null);
       if (!isChanged && (!now || isMoot(key, terms))) return [];
-      return [{ ...(now ?? { gone: true, value: "No longer in the letter" }), changed: isChanged, key, label, ...(before && !sameValue(now, was) ? { was: difference(now, was) } : {}) }];
+      return [{ ...(now ?? { gone: true, value: "No longer in the LOI" }), changed: isChanged, key, label, ...(before && !sameValue(now, was) ? { was: difference(now, was) } : {}) }];
     }),
     title,
   })).filter(({ rows }) => rows.length > 0);

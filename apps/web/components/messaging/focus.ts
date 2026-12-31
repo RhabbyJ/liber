@@ -1,5 +1,4 @@
-/** A finger instead of a mouse. A field that gets the focus there opens the keyboard, so nothing gets it by itself. */
-export const touch = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+import { touch } from "../../lib/touch";
 
 /** Somebody is typing somewhere, or a dialog is open. Then nothing else takes the focus. */
 export const isBusy = () => Boolean(document.activeElement?.closest("input, textarea") ?? document.querySelector("dialog[open]"));

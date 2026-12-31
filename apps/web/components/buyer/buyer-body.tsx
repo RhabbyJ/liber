@@ -13,7 +13,7 @@ import { Mine } from "./mine";
 import { Note } from "./note";
 import { SimilarBuyers } from "./similar";
 
-/** Who the buyer is, what they look for, how a home of the seller fits, and the way to an invite. */
+/** Who the buyer is and how they pay, how a home of the seller fits, and the way to an invite. */
 export function BuyerBody() {
   const { page: { asOf, buyer, deals, desk, listed, marks, selling, updatedAt } } = useCurrentPage();
   const who = { buyerProfileId: buyer.id, name: firstName(buyer.person) };
@@ -38,14 +38,13 @@ export function BuyerBody() {
         className={styles.columns}
         end={<SimilarBuyers />}
         level={1}
-        looksFor={<OtherWishes buyer={buyer} />}
+        looksFor={<>{selling ? <Fit /> : null}<OtherWishes buyer={buyer} /></>}
         mine={<Mine />}
       >
         <aside className={styles.rail}>
           {selling ? <InviteCard {...who} /> : null}
           <div className={`card ${styles.note}`}><Note {...who} marks={marks} /></div>
         </aside>
-        {selling ? <Fit /> : null}
       </BuyerView>
       {selling ? <InviteBar {...who} /> : null}
     </>

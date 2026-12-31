@@ -6,24 +6,9 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   {
-    rules: {
-      // Existing controlled inputs and third-party map widgets intentionally
-      // synchronize prop/external state in effects. Keep the rest of the
-      // React hooks rules enabled while those components are modernized.
-      "react-hooks/set-state-in-effect": "off",
-    },
-  },
-  {
-    files: ["**/*.test.{ts,tsx}"],
-    rules: {
-      // Integration fixtures model untyped database-driver payloads.
-      "@typescript-eslint/no-explicit-any": "off",
-    },
-  },
-  {
     // What the oldest browsers that Next.js supports do not know (Safari 16.4, Firefox 111). Without these a page breaks there.
     files: ["app/**/*.tsx", "components/**", "lib/**"],
-    ignores: ["**/*.test.{ts,tsx}", "components/ui/float.ts", "lib/deadline.ts"],
+    ignores: ["**/*.test.{ts,tsx}", "components/ui/float.ts", "components/ui/leave.ts", "lib/deadline.ts"],
     rules: {
       "no-restricted-properties": ["error",
         { message: "Use deadline() from lib/deadline.ts.", object: "AbortSignal", property: "any" },

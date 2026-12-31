@@ -352,6 +352,40 @@ describe("the list", () => {
     expect((await found(viewer, `area=${QUIET}&sort=budget`)).fit.slice(0, 3)).toEqual(["Zoe", "Dan", "Eve"]);
   }));
 
+  it("puts who names the place before who names a larger one around it, when the best or the most active come first", () => alone(async (tx) => {
+    await wants(tx, "Town Test", [QUIET], { lastRefreshedAt: ago(90), publishedAt: ago(90) });
+    await wants(tx, "Zip Test", ["91108"], { lastRefreshedAt: ago(60), publishedAt: ago(60) });
+    await wants(tx, "Valley Test", ["san-gabriel-valley"], { lastRefreshedAt: ago(1), publishedAt: ago(1) });
+    const viewer = await approvedSeller(tx);
+    for (const address of ["", `price=${DEAR}`, "sort=active"]) expect((await found(viewer, `area=${QUIET}&${address}`)).fit).toEqual(["Zip", "Town", "Valley"]);
+    expect((await found(viewer, `area=${QUIET}&sort=new`)).fit[0]).toBe("Valley");
+    expect((await found(viewer, `area=san-gabriel-valley&price=${DEAR}&sort=active`)).fit[0]).toBe("Valley");
+  }));
+
+  it("goes on with who else wants the place when nobody fits, the least far off first", () => alone(async (tx) => {
+    await wants(tx, "Close Test", [QUIET], { bedroomsMin: 4 });
+    await wants(tx, "Less Test", [QUIET], { budgetMax: DEAR / 2 });
+    await wants(tx, "Two Test", [QUIET], { bedroomsMin: 4, homeTypes: ["CONDO"] });
+    await wants(tx, "Rooms Test", [QUIET], { bedroomsMin: 7 });
+    await wants(tx, "Elsewhere Test", ["avalon"], { bedroomsMin: 7 });
+    const viewer = await approvedSeller(tx);
+    const homeId = await home(tx, viewer.id, { bedrooms: 3, city: "San Marino", price: DEAR, zip: "91108" });
+    const [close, others] = [["Close"], ["Rooms", "Two", "Less"]];
+    expect(await found(viewer, `area=${QUIET}&price=${DEAR}&beds=3&type=home`)).toEqual({ close, fit: [], others });
+    const { others: around = [], ...rest } = await found(viewer, `home=${homeId}`);
+    expect([rest, around.slice(0, 3)]).toEqual([{ close, fit: [] }, others]);
+    expect(around).not.toContain("Elsewhere");
+    // Not without a place, not in the panel of a pin, not for somebody the filters about buyers leave out, and nobody at all once one buyer fits.
+    expect(await found(viewer, `price=${DEAR}&beds=3&type=home`)).not.toHaveProperty("others");
+    expect((await searchDemand(viewer, search(`price=${DEAR}&beds=3&type=home`), { at: [QUIET] })).others).toBe(0);
+    expect(await found(viewer, `area=${QUIET}&price=${DEAR}&beds=3&type=home&financing=other`)).toEqual({ close: [], fit: [] });
+    // A guest gets as many cards as always.
+    for (const name of ["Rooms", "Rooms"]) await wants(tx, `${name} Test`, [QUIET], { bedroomsMin: 7 });
+    expect((await searchDemand(null, search(`area=${QUIET}&price=${DEAR}&beds=3&type=home`))).previews).toHaveLength(GUEST_CARDS);
+    await wants(tx, "Fits Test", [QUIET]);
+    expect(await found(viewer, `area=${QUIET}&price=${DEAR}&beds=3&type=home`)).toEqual({ close, fit: ["Fits"] });
+  }));
+
   it("says which filter keeps the most buyers away when nobody fits", () => alone(async (tx) => {
     for (const name of ["Ann", "Bob"]) await wants(tx, `${name} Test`, [QUIET], { bedroomsMin: 5 });
     await wants(tx, "Cat Test", [QUIET], { homeTypes: ["CONDO"] });
@@ -359,6 +393,16 @@ describe("the list", () => {
     const viewer = await approvedSeller(tx);
     const advice = async (address: string) => (await searchDemand(viewer, search(`area=${QUIET}&price=${DEAR}&${address}`))).advice;
     expect([await advice("beds=3&type=home"), await advice("beds=3&type=home&financing=cash"), await advice("type=condo")]).toEqual([{ drop: "beds", more: 2 }, null, null]);
+    // Of the price it says what they can pay: what the cards show, so in steps for whoever only sees previews.
+    const price = async (who: typeof viewer | null, amount: number) => (await searchDemand(who, search(`area=${QUIET}&price=${amount}`))).advice;
+    expect([await price(viewer, 50_000_000), await price(viewer, 1_000)]).toEqual([{ drop: "price", more: 4, upTo: 40_000_000 }, null]);
+    for (const [name, budgetMin, budgetMax] of [["Eve", 45_010_000, 60_000_000], ["Fay", 47_000_000, 60_010_000]] as const) await wants(tx, `${name} Test`, [QUIET], { budgetMax, budgetMin });
+    expect([await price(viewer, 42_000_000), await price(viewer, 70_000_000), await price(null, 70_000_000)])
+      .toEqual([{ drop: "price", more: 6 }, { drop: "price", more: 6, upTo: 60_010_000 }, { drop: "price", more: 6, upTo: 60_050_000 }]);
+    await tx.buyerProfile.updateMany({ data: { status: "PAUSED" }, where: { budgetMin: null, budgetMax: 40_000_000 } });
+    expect(await price(viewer, 42_000_000)).toEqual({ drop: "price", from: 45_010_000, more: 2 });
+    await tx.buyerProfile.updateMany({ data: { status: "ACTIVE" }, where: { budgetMin: null, budgetMax: 40_000_000 } });
+    await tx.buyerProfile.updateMany({ data: { status: "PAUSED" }, where: { budgetMax: { gte: 60_000_000 } } });
     // Land has no bedrooms, so they count neither before nor after the type goes.
     const land = `area=${QUIET}&price=${DEAR}&type=land&beds=3`;
     expect([await advice("type=land&beds=3"), (await searchDemand(viewer, { ...search(land), type: null })).total]).toEqual([{ drop: "type", more: 4 }, 4]);
@@ -408,6 +452,21 @@ describe("a search with a home", () => {
     expect(await fit(`home=${first}&invited=no`)).toEqual(["Asked", "Elsewhere", "New"]);
   }));
 
+  it("counts whom it was sent to, and puts them last where the best come first", () => alone(async (tx) => {
+    const viewer = await approvedSeller(tx);
+    const facts = { bedrooms: 3, city: "San Marino", price: DEAR, zip: "91108" };
+    const [first, second] = [await home(tx, viewer.id, facts), await home(tx, viewer.id, facts)];
+    const asked = await wants(tx, "Asked Test", [QUIET], { bedroomsMin: 3 });
+    const almost = await wants(tx, "Almost Test", [QUIET], { bedroomsMin: 4 });
+    await wants(tx, "New Test", [QUIET]);
+    await wants(tx, "Next Test", [QUIET], { bedroomsMin: 4 });
+    for (const { profileId } of [asked, almost]) await invite(tx, { profileId, propertyId: first, sellerId: viewer.id });
+    const look = async (address: string) => ({ ...await found(viewer, address), invited: (await searchDemand(viewer, search(address))).invited });
+    expect(await look(`home=${first}`)).toEqual({ close: ["Next", "Almost"], fit: ["New", "Asked"], invited: 1 });
+    expect(await look(`home=${second}`)).toMatchObject({ fit: ["Asked", "New"], invited: 0 });
+    expect((await look(`price=${DEAR}&area=${QUIET}`)).invited).toBe(0);
+  }));
+
   it("knows the towns close to it, and calls nobody close who looks elsewhere", () => alone(async (tx) => {
     const ids: Record<string, string> = {};
     for (const [name, places] of Object.entries({ City: [QUIET], Far: ["avalon"], Next: ["pasadena"], Zip: ["avalon", "91108"] })) ids[name] = (await wants(tx, `${name} Test`, places)).profileId;
@@ -420,7 +479,7 @@ describe("a search with a home", () => {
       const cards = await buyerCards(viewer.id, [ids.City!, ids.Next!, ids.Far!], { homeId });
       expect(cards.map(({ match }) => match!.map(({ key, near, result }) => (key === "area" ? [result, near] : [])).flat())).toEqual([["fits", undefined], ["misses", true], ["misses", undefined]]);
       // Another price for the same home, and one place more.
-      expect(await found(viewer, `home=${homeId}&price=90000000`)).toEqual({ close: [], fit: [] });
+      expect(await found(viewer, `home=${homeId}&price=90000000`)).toMatchObject({ close: [], fit: [] });
       expect((await found(viewer, `home=${homeId}&area=avalon`)).fit).toEqual(["Zip"]);
     }
   }));

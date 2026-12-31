@@ -1,5 +1,20 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type RefObject, type SyntheticEvent } from "react";
 
+declare global {
+  interface Window {
+    /** Newer than the browser types of this project. It hears Escape and, on Android, the Back key. */
+    CloseWatcher?: new () => EventTarget & { destroy(): void };
+  }
+}
+
+/** Back on Android and Escape for something that is no <dialog>, where the browser tells of them. Answers how to stop listening, or nothing. */
+export function onWayOut(close: () => void) {
+  if (!window.CloseWatcher) return;
+  const watcher = new window.CloseWatcher();
+  watcher.addEventListener("close", close);
+  return () => watcher.destroy();
+}
+
 /**
  * Whether a form in here is being sent. What it stands in stays open until it is clear how that went: whoever could go back
  * to a letter would write on while it goes out. After ten seconds (`data-slow`) nobody has to wait any more, and the answer

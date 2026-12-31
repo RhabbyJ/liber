@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import type { Area } from "../../lib/areas";
 import type { SearchAnswer } from "../../lib/search-answer";
 import type { Said, SearchFacts } from "../../lib/search-facts";
+import type { SellerStep } from "../../server/buyers/seller-step";
 import type { MyHome } from "../../server/homes/mine";
 import type { Viewer } from "./use-answers";
 
@@ -27,6 +28,8 @@ export type Search = {
   fading: boolean;
   home: MyHome | null;
   homes: MyHome[];
+  /** For a seller who may not open buyers yet: what is missing. */
+  step: SellerStep | null;
   query: SearchQuery;
   /** Asks again. */
   retry: () => void;

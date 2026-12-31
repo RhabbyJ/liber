@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { loginFor } from "../../lib/login-link";
+import { passes } from "../../lib/refusals";
 import { currentPerson, onPersonChange } from "../../lib/whose-tab";
 import { toast } from "../ui/toast";
 import { noteBuyer, noteHome, Refusal } from "./marks";
@@ -14,8 +15,8 @@ export const MOST = 500;
 const PAUSE = 800;
 const AGAIN = 5_000;
 const LONGEST = 60_000;
-/** What may be over by itself. A session that ended is over once somebody has logged in again beside the page. */
-const PASSES = new Set(["FAILED", "OFFLINE", "RATE_LIMITED", "UNAVAILABLE"]);
+/** What may be over by itself. */
+const mayPass = (code: string) => code === "OFFLINE" || passes(code);
 const PREFIX = "liber-note:";
 /** A note about a buyer goes by the buyer's id, one about a home by this and the id of the invite. */
 const HOME = "home/";
@@ -110,8 +111,11 @@ function goOut(pause: number) {
   timer = setTimeout(() => saveAll(), pause);
 }
 
+/** `back`: somebody may have logged in again beside the page. */
 function saveAll({ back = false, leaving = false } = {}) {
-  for (const [id, { problem }] of drafts) if (!problem || PASSES.has(problem.code) || (back && problem.code === "SIGNED_OUT")) void saveNote(id, { leaving });
+  for (const [id, { problem }] of drafts) {
+    if (!problem || mayPass(problem.code) || (back && problem.code === "SIGNED_OUT")) void saveNote(id, { leaving });
+  }
 }
 
 /**
@@ -171,7 +175,7 @@ function failed(id: string, problem: Refusal) {
   const draft = drafts.get(id);
   if (!draft) return;
   put(id, { ...draft, problem, sending: false });
-  if (PASSES.has(problem.code)) goOut(Math.min(LONGEST, AGAIN * 2 ** failures++));
+  if (mayPass(problem.code)) goOut(Math.min(LONGEST, AGAIN * 2 ** failures++));
   if (!onScreen.has(id)) tell(id);
 }
 
@@ -184,7 +188,7 @@ function tell(id: string) {
   if (lengthOf(text) > MOST) toast(`${about} is too long and isn't saved.`, { href: page, label: "Shorten it" }, `note-${id}`);
   else if (!problem) return;
   else if (problem.code === "SIGNED_OUT") toast(`${about} isn't saved yet. ${problem.message}`, { href: loginFor(location.pathname + location.search), label: "Log in" }, `note-${id}`);
-  else toast(`${about} isn't saved${PASSES.has(problem.code) ? " yet" : ""}. ${problem.message}`, undefined, `note-${id}`);
+  else toast(`${about} isn't saved${mayPass(problem.code) ? " yet" : ""}. ${problem.message}`, undefined, `note-${id}`);
   // Nobody can open this page any more, so there is nothing to come back to.
   if (problem?.code === "NOT_FOUND") finish(id); else put(id, { ...draft, told: true });
 }
@@ -199,7 +203,7 @@ export function showNote(id: string) {
       if (onScreen.has(id)) return;
       joined.delete(id);
       const draft = drafts.get(id);
-      if (draft && (lengthOf(draft.text) > MOST || (draft.problem && !PASSES.has(draft.problem.code)))) tell(id);
+      if (draft && (lengthOf(draft.text) > MOST || (draft.problem && !mayPass(draft.problem.code)))) tell(id);
       else void saveNote(id);
     });
   };

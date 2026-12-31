@@ -1,9 +1,11 @@
 import { BADGES, labelOf } from "@liber/validators";
 import type { BuyerBadge, BuyerCardFacts, BuyerFacts } from "../../lib/buyer-facts";
+import { placesAround, type Area } from "../../lib/areas";
 import { ago, countOf, date, daysSince, listOf, money, shortMoney } from "../../lib/format";
 import { homeTypesText, lotWish, sizeWish, wishCounts } from "../../lib/home-text";
 import type { Wishes } from "../../lib/match";
 import { firstName } from "../../lib/person";
+import { placeName as areaTitle } from "../../lib/search-words";
 import { shareOf, shareText } from "../profile/down-payment";
 
 // How a buyer's page talks about the buyer. Browser-safe.
@@ -55,12 +57,18 @@ export function newsWord({ isNew, was, wishes, ...visits }: Visits & News & Pick
 }
 
 type Wanted = Omit<Wishes, "areas"> & { areas: { name: string; slug: string }[] };
+/** The place a search asks for. */
+export type AskedArea = Pick<Area, "city" | "name" | "slug" | "type" | "within">;
 
-/** "House in Pasadena, Burbank +1": what and where in one line, counted as beside a pin. The place somebody asked about comes first, and the picture shows all. */
-export function wantText({ areas, homeTypes }: Pick<Wanted, "areas" | "homeTypes">) {
+/**
+ * "House in Pasadena, Burbank +1": what and where in one line, counted as beside a pin. The place somebody asked about comes
+ * first, and the picture shows all. Who only named a larger one around it is there for that: "House in San Fernando Valley, including Glendale".
+ */
+export function wantText({ areas, homeTypes }: Pick<Wanted, "areas" | "homeTypes">, asked?: AskedArea | null) {
   const what = homeTypesText(homeTypes);
   if (!areas.length) return what;
   const names = areas.map(({ name }) => placeName(name));
+  if (asked && placesAround(asked).includes(areas[0]!.slug)) return `${what} in ${names[0]}, including ${areaTitle(asked)}${names.length > 1 ? `\u00a0+${names.length - 1}` : ""}`;
   return `${what} in ${names.slice(0, 2).join(", ")}${names.length > 2 ? `\u00a0+${names.length - 2}` : ""}`;
 }
 

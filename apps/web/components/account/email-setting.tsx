@@ -4,6 +4,7 @@ import { useState } from "react";
 import { confirmEmailChange, resendEmailCodes, startEmailChange } from "../../server/account/settings";
 import { CodeField, SendAgain } from "../auth/code-form";
 import { EmailField } from "../auth/email-field";
+import { onEnter } from "../auth/enter";
 import fields from "../auth/fields.module.css";
 import { PasswordField } from "../auth/password-field";
 import { refused } from "../auth/refusal";
@@ -29,10 +30,10 @@ export function ChangeEmail({ change, email, support }: Props) {
       {(close) => (change && !again
         ? <Codes key={change.sent} change={change} email={email} onAgain={() => setAgain(true)} onDone={close} support={support} />
         : (
-          <ActionForm action={startEmailChange} noValidate onSuccess={() => setAgain(false)} refused={refused}>
+          <ActionForm action={startEmailChange} className={fields.steady} noValidate onKeyDown={onEnter} onSuccess={() => setAgain(false)} refused={refused}>
             <DialogBody>
               <p>Both addresses get a code, so nobody else can move your account.</p>
-              <EmailField fresh label="New email" starts />
+              <EmailField enterKeyHint="next" fresh label="New email" starts />
               <PasswordField label="Your password" name="current" />
             </DialogBody>
             <ChangeFoot onCancel={close}>Send codes</ChangeFoot>

@@ -16,6 +16,10 @@ export const saidNo = (state: DealState) => state.kind === "ended" && !state.int
 export const noneLeftText = ({ days, most, nextAt }: { days: number; most: number; nextAt: string | null }) =>
   `${days === 1 ? `You've sent ${countOf(most, "invite")} in the last 24 hours.` : `Your plan has ${countOf(most, "invite")} in ${days} days, and they're used up.`} The next one is possible on ${endTime(nextAt!)}${days === 1 ? "" : " at the earliest"}.`;
 
+/** "2 of 3 invites left in 30 days", or "None of 3 invites left in 30 days". */
+export const leftText = ({ days, left, most }: { days: number; left: number; most: number }) =>
+  `${left || "None"} of ${countOf(most, "invite")} left in ${days === 1 ? "24 hours" : `${days} days`}`;
+
 /** The button for that step. */
 export function nextStepLink(step: NextStep, { buyerProfileId, homeId }: { buyerProfileId: string; homeId: string }) {
   const form = `/seller/invite/${buyerProfileId}`;

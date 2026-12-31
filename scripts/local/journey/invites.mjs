@@ -152,7 +152,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await page.go(`/buyer/invites/${inviteId}`, { status: 200 });
     await page.click("Decline");
     await page.see("Decline this invite?");
-    await page.see("If you change your mind, Nora can invite you again.");
+    await page.see("If you change your mind, you can let Nora know here.");
     await page.evaluate(`document.querySelector("dialog[open] form").addEventListener("formdata", ({ formData }) => formData.set("inviteId", ${JSON.stringify(foreign)}), { once: true })`);
     await page.click("Decline");
     await page.see("This is no longer available.");
@@ -203,7 +203,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await phone.click("css=main a[href^='/buyer/invites/']"); // on a phone a chat has no menu
     await phone.fill("Your note", "Noisy street, good light.");
     await phone.see("Note saved");
-    await phone.click("css=.shell-nav a[href='/buyer/invites']");
+    await phone.click("css=.detail-bar .back-link"); // its buttons stand where the tabs are
     await phone.click("Compare homes");
     await phone.see("How it fits you");
     await phone.see("Reply by");

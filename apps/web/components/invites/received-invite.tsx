@@ -8,7 +8,7 @@ import { HomeNote } from "../buyer/note";
 import type { ReceivedInvite } from "../../server/invites/received";
 import { FitBar, MatchList, matchHeadline } from "../home/match-list";
 import { StartLoi } from "../loi/start-loi";
-import { endText, whyClosed } from "../messaging/next-step";
+import { endText, heldWords, whyClosed } from "../messaging/next-step";
 import { Shows } from "../shell/shows";
 import { DetailBar } from "../ui/overlay";
 import { Page } from "../ui/page";
@@ -42,7 +42,7 @@ export function ReceivedInviteView({ asOf, invite }: Props & { asOf: string }) {
           aside={<Card invite={invite} />}
           heading="h1"
           home={home}
-          jump={fit.length ? <a className="link" href="#fit">{matchHeadline(fit)}</a> : null}
+          jump={fit.length ? <a className="link alone" href="#fit">{matchHeadline(fit)}</a> : null}
           photos={full}
           verified={state.kind === "open" || state.kind === "waiting"}
         >
@@ -139,12 +139,14 @@ function Talking({ invite }: Props) {
 }
 
 function OnHold({ invite }: { invite: ReceivedInvite }) {
-  const { chats, conversationId, id, replied, seller, state } = invite;
+  const { chat, chats, conversationId, id, replied, seller, state } = invite;
   const { link, sentence } = dealWords(state, "BUYER");
+  const held = chat ? heldWords(chat, new Date()) : null;
   return (
     <Frame invite={invite}>
       {replied ? null : <Message invite={invite} />}
       <p>{replied ? sentence : holdText(state, "BUYER", firstName(seller))}</p>
+      {held ? <p className="soft">{held}</p> : null}
       {link ? <Link className="button secondary block" href={link.href}>{link.label}</Link> : null}
       {replied && chats ? <OpenChat className="button secondary block" conversationId={conversationId} /> : null}
       {replied ? null : <DeclineInvite className="button ghost block" inviteId={id} name={firstName(seller)} />}
@@ -185,7 +187,9 @@ function stillPossible({ again, blocked, full, mayAsk, online, seller }: Receive
       if (reason === "DECLINED_BY_YOU") return mayAsk ? `If you change your mind, let ${name} know.` : `If you change your mind, ${name} has to invite you again.`;
       return `${name} can invite you again.`;
     case "BLOCKED_BY_YOU": return `${name} can invite you again.`;
-    default: return "";
+    case "SOLD": return "";
+    default: return online ? <>Other sellers can still find you. <Link className="link" href="/buyer/invites">See your invites</Link></>
+      : <>Your profile isn&apos;t online, so nobody can invite you. <Link className="link" href="/buyer/profile">Open your profile</Link></>;
   }
 }
 

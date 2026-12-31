@@ -114,11 +114,22 @@
   margin-top: 10px;
 }
 
+/* With very large letters the time goes under the name. */
+.who {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+}
+
 .name {
   flex: 1;
   font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-align: left;
 }
 
 /* The whole card opens the buyer. */

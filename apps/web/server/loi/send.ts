@@ -1,6 +1,7 @@
 import type { Prisma } from "@liber/db";
 import { calculateLoi, LOI_RESPONSE_HOURS, type LoiRole, type LoiTerms } from "@liber/validators";
 import { changesOf, problemsOf, proposalOf } from "../../components/loi/proposal";
+import { isAgreed } from "../../components/loi/types";
 import { endTime } from "../../lib/format";
 import { inTransaction, type Tx } from "../core/db";
 import { AppError, invalid } from "../core/errors";
@@ -32,10 +33,10 @@ export function sendLetter(userId: string, { version, ...seen }: Seen & { versio
 
     const before = newest?.terms ?? null;
     const counter = role === "SELLER" || state === "mine" || (state === "theirs" && isCounter(versions, newest!));
-    const terms = await orSay(`Your ${counter ? "counter" : "letter"} was not submitted.`, async () => {
+    const terms = await orSay(`Your ${counter ? "counter" : "LOI"} was not submitted.`, async () => {
       requireSeen(thread, seen, to);
-      const isOver = state === "declined" || state === "stopped" || state === "withdrawn";
-      if (state === "aligned" || (version === null ? state !== "expired" : role === "SELLER" && isOver)) throw notNow(locked, to);
+      const isOver = state === "declined" || state === "fell" || state === "stopped" || state === "withdrawn";
+      if (isAgreed(state) || (version === null ? state !== "expired" : role === "SELLER" && isOver)) throw notNow(locked, to);
       requireGoing(deal, to);
       const wanted = await termsToSend(tx, userId, { before, thread, version });
       if (before && (state === "mine" || state === "theirs") && !changesOf(before, wanted).length) {

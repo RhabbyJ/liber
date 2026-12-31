@@ -51,9 +51,13 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await page.see("We check it, then you invite buyers.");
       await page.click("Create account");
       await page.see("Enter your name.");
+      await page.fill("Full name", "Nora");
+      await page.see("Your first and last name, as on your ID.");
+      await logIn(page, email("nora"), randomUUID());
+      await page.see("Add your last name, if you have one.");
       await page.fill("Full name", "Nora Kim");
       await page.see("Others see Nora K.");
-      await logIn(page, email("nora"), randomUUID());
+      await page.press("Enter");
       await page.at("/seller/properties/new");
       assert.deepEqual(await account(email("nora")), { confirmed: true, name: "Nora Kim", roles: ["SELLER"] });
     }),
@@ -70,6 +74,9 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await page.see("Wrong email or password.");
       // Sent with Enter, so the box has the keyboard already, and focus says nothing.
       assert.match(await page.evaluate("document.querySelector('dialog[open] .field-error[role=alert]')?.textContent ?? ''"), /Wrong email or password/);
+      await page.press("x");
+      await page.gone("Wrong email or password.");
+      assert.equal(await page.evaluate("document.querySelector('dialog[open] input[type=password]').value"), "x", "What is typed next doesn't replace the wrong password.");
       await page.click("Create an account");
       await page.see("How will you use LiberDoor?");
       await page.click("css=dialog a[href^='/login']");
@@ -77,11 +84,15 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await page.evaluate("history.back(); void 0");
       await page.gone("Forgot password?");
       assert.equal(await page.url(), map, "One step back does not lead to the map again.");
+      // Whoever read down the list as a guest starts at its top as somebody else.
+      const list = `(matchMedia("(min-width: 1008px)").matches ? document.querySelector("section[aria-label=Buyers]") : document.documentElement)`;
+      await page.evaluate(`${list}.scrollTo(0, 1e6); void 0`);
       await page.click("Log in");
       await logIn(page, ida.email);
       await page.at(map);
       await page.see("Messages");
       assert(await page.evaluate("window.stayed && !document.querySelector('dialog[open]')"), "The map was loaded anew, or the form is still there.");
+      assert.equal(await page.evaluate(`${list}.scrollTop`), 0, "The list is not at its top.");
       await page.go("/login");
       await page.at("/buyer/profile");
     }))),
@@ -89,10 +100,11 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
     step("a code confirms an address, once, and a link alone lets nobody in", async () => {
       await db.query("UPDATE auth.users SET email_confirmed_at = NULL WHERE id = $1", [maya.id]);
       const phone = await browser("phone", "/login?next=%2Fmessages", 375);
+      await phone.see("Log in to see your messages");
       await logIn(phone, maya.email);
       await phone.at("/signup/verify");
       await phone.fill("8-digit code", "00000000");
-      await phone.see("That code isn't right, or it's too old.");
+      await phone.see("Wrong or old code. Only the newest works.");
       const code = await codeOf(maya.email, "confirmation_token");
       const tablet = await browser("tablet", `/auth/confirm?token_hash=${await tokenOf(maya.email, "confirmation_token")}&type=signup`, 768);
       await tablet.see(`Enter the password you chose for ${maya.email}.`);
@@ -109,8 +121,11 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
 
     step("a forgotten password: a code, a new one, and everybody else is out", async () => {
       const page = await browser("laptop", "/login?next=%2Faccount");
+      await logIn(page, leo.email, "not it");
       await page.click("Forgot password?");
       await page.see("Forgot your password?");
+      await sleep(2_000);
+      await page.gone("Wrong email or password."); // The answer to a try that somebody has left behind.
       await page.fill("Email", `mistyped-${leo.email}`);
       await page.click("Send code");
       await page.see(`If mistyped-${leo.email} has a LiberDoor account, a code is on its way.`);
@@ -237,6 +252,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
     const [page, other] = await Promise.all([open(rosa, "/account", { width: 375 }), open(rosa, "/buyer/profile")]);
     await page.click("Close account");
     await page.see("Close your account?");
+    await page.see("Your profile goes offline.");
     await page.click("Close my account");
     await page.see("Your account is closed.");
     await other.go("/account");

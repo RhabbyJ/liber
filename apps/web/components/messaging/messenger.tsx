@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { useKeyboard } from "../ui/place";
 import type { ChatPage } from "./chat";
 import { ChatList, ListSkeleton } from "./chat-list";
 import styles from "./messenger.module.css";
@@ -50,29 +51,4 @@ function Frame({ list, openId, pane, ref }: { list: ReactNode; openId?: string; 
       <div className={styles.pane}>{pane}</div>
     </div>
   );
-}
-
-/**
- * On an iPhone the keyboard lies over the page and the page slides up behind it. This keeps the chat exactly in the part
- * that is still visible. Other browsers make the page smaller by themselves (see the viewport of the layout).
- */
-function useKeyboard(frame: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const view = window.visualViewport;
-    if (!view) return;
-    const fit = () => {
-      const box = frame.current;
-      if (!box) return;
-      const covered = view.scale === 1 && window.innerHeight - view.height > 120;
-      box.toggleAttribute("data-keyboard", covered);
-      box.style.setProperty("--visible-height", `${view.height}px`);
-      box.style.setProperty("--visible-top", `${view.offsetTop}px`);
-    };
-    view.addEventListener("resize", fit);
-    view.addEventListener("scroll", fit);
-    return () => {
-      view.removeEventListener("resize", fit);
-      view.removeEventListener("scroll", fit);
-    };
-  }, [frame]);
 }

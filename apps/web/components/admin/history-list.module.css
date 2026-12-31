@@ -32,7 +32,7 @@
 }
 
 .list[data-card] li {
-  padding: 16px 20px;
+  padding: 16px var(--inset);
 }
 
 /* With the day the time is too long to stand beside a sentence on a phone. */

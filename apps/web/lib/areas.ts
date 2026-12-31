@@ -84,6 +84,9 @@ export function partInText(part: string, area: Pick<Area, "city" | "name" | "typ
 /** Whether all of a place lies in another one. */
 export const liesIn = (place: Pick<Area, "slug" | "within">, other: string) => place.slug !== other && (other === COUNTY || Boolean(place.within?.includes(other)));
 
+/** The larger places somebody can name and mean this one too, the county among them. A ZIP code is no larger place to anybody, even where its outline is. */
+export const placesAround = ({ slug, within = [] }: Pick<Area, "slug" | "within">) => [...within.filter((larger) => !/^\d{5}$/.test(larger)), COUNTY].filter((larger) => larger !== slug);
+
 /** The list as it travels: rows instead of objects, a third of the size. */
 type AreaRow = [
   slug: string, name: string, type: keyof typeof TYPES, city: string | null, numbers: number[], shape: string | null, terms: string[], parts?: string[], within?: string[],

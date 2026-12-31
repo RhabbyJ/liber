@@ -12,6 +12,12 @@ function filesOf(bucket: string) {
   return storage;
 }
 
+/** Whether there is anything to send files to. Not longer than a page can wait for it. */
+export async function filesAnswer() {
+  const asked = createSupabaseAdminClient()?.storage.from(BUCKETS.photo).list("", { limit: 1 }).then(({ error }) => !error, () => false);
+  return Promise.race([asked ?? false, new Promise<boolean>((resolve) => { setTimeout(resolve, 3_000, false).unref(); })]);
+}
+
 /** Storage answers some of these as 400 and puts the real code into the body. */
 const says = (error: { status?: number; statusCode?: string } | null, status: number) => error?.status === status || error?.statusCode === String(status);
 

@@ -1,6 +1,8 @@
 import type { prisma } from "@liber/db";
 import type { LoiTerms } from "@liber/validators";
+import type { BuyerBadge } from "../../lib/buyer-facts";
 import { date, money } from "../../lib/format";
+import type { LetterState } from "../../components/loi/types";
 import { activeBadges, isRunning } from "../buyers/facts";
 import { AppError } from "../core/errors";
 import { numberOf } from "../homes/facts";
@@ -14,6 +16,14 @@ type Reader = Pick<typeof prisma, "buyerProfile">;
 /** What LiberDoor has checked about a buyer, next to these terms. A pre-approval is for a loan from a lender and says nothing about cash. */
 export const badgesFor = (terms: Pick<LoiTerms, "financing" | "price"> | undefined, badges: Parameters<typeof activeBadges>[0]) =>
   (terms ? activeBadges(badges, terms.price && terms.price / 100).filter(({ type }) => type !== "PRE_APPROVED" || terms.financing.type === "LOAN") : []);
+
+/** What a seller should not take for granted while it still counts: LiberDoor has seen nothing that covers the money these terms are paid with. `badges` as badgesFor() leaves them. */
+export function unprovenIn(state: LetterState, terms: Pick<LoiTerms, "financing"> | undefined, badges: { type: BuyerBadge["type"] }[]) {
+  if (state !== "mine" && state !== "theirs" && state !== "aligned") return null;
+  const has = (type: BuyerBadge["type"]) => badges.some((badge) => badge.type === type);
+  if (terms?.financing.type === "CASH") return has("VERIFIED_FUNDS") ? null : "No proof of funds checked";
+  return terms?.financing.type !== "LOAN" || has("PRE_APPROVED") ? null : "Pre-approval not checked yet";
+}
 
 const BADGES = { PRE_APPROVAL: "PRE_APPROVED", VERIFIED_FUNDS: "VERIFIED_FUNDS" } as const;
 

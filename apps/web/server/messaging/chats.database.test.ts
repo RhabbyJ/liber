@@ -350,7 +350,9 @@ describe("ending and reporting", () => {
     // One home only, and she has said no to it.
     expect(await next()).toEqual(["ASK", null]);
     await as(buyerId, () => stillInterested(null, form({ inviteId })));
-    expect(await next()).toEqual([null, "AGAIN"]);
+    expect(await next()).toEqual(["FOUND", "AGAIN"]);
+    await tx.buyerProfile.updateMany({ data: { status: "PAUSED" }, where: { userId: buyerId } });
+    expect(await next()).toEqual(["OFFLINE", null]);
     expect((await browserOf(sellerId).list()).json.rows[0]).toMatchObject({ last: { text: "Maya declined this invite." }, state: { interestedAt: expect.any(String) } });
   }));
 
@@ -359,9 +361,9 @@ describe("ending and reporting", () => {
     const seen = async (browser: typeof buying) => { const { chat, next } = (await browser.open(conversationId)).json; return { blocked: chat.blocked, next, reason: "reason" in chat.state ? chat.state.reason : null }; };
     expect(await seen(selling)).toEqual({ blocked: false, next: null, reason: null });
     await as(sellerId, () => endConversation(null, form({ conversationId })));
-    expect([await seen(selling), await seen(buying)]).toEqual([{ blocked: false, next: "AGAIN", reason: "ENDED_BY_YOU" }, { blocked: false, next: null, reason: "ENDED_BY_OTHER" }]);
+    expect([await seen(selling), await seen(buying)]).toEqual([{ blocked: false, next: "AGAIN", reason: "ENDED_BY_YOU" }, { blocked: false, next: "FOUND", reason: "ENDED_BY_OTHER" }]);
     await as(sellerId, () => block(null, form({ conversationId })));
-    expect([await seen(selling), await seen(buying)]).toEqual([{ blocked: true, next: null, reason: "ENDED_BY_YOU" }, { blocked: false, next: null, reason: "ENDED_BY_OTHER" }]);
+    expect([await seen(selling), await seen(buying)]).toEqual([{ blocked: true, next: null, reason: "ENDED_BY_YOU" }, { blocked: false, next: "FOUND", reason: "ENDED_BY_OTHER" }]);
   }));
 
   it("the words of an invite can be reported before anybody has replied", () => undone(async (tx) => {

@@ -10,6 +10,7 @@ import { Icon } from "../icon";
 import { arrange, lastOf, type Outgoing } from "./arrange";
 import type { Chat, Line, Thread } from "./chat";
 import { dayTitle, fullTime, wholeDay } from "./clock";
+import { LetterCard } from "./letter-card";
 import { InviteLine, Message, moveBetweenMenus, NotSent } from "./message";
 import { nextTour, openProposal, stateNow, whyClosed } from "./next-step";
 import { letGo } from "./state";
@@ -81,9 +82,12 @@ export function ThreadLines({ chat, found, goesOn, letters, lines, more, now, on
   /** Nothing is suggested or agreed, and something could be. */
   const isFree = stateNow(chat.state, now).kind === "open" && !nextTour(chat.tours, now) && !openProposal(chat.tours, now);
   const lastAsked = goesOn ? undefined : lastOf(lines, ({ event }) => event === "TOUR_PROPOSED")?.id;
+  /** The version somebody can answer is a card, unless something has happened to it since. The ones before it are lines of the story. */
+  const lastLetter = goesOn || !(chat.letter?.deadline || chat.letter?.held) ? undefined : lastOf(lines, ({ event }) => Boolean(event?.startsWith("LOI_")));
+  const openLetter = SUBMITTED.includes(lastLetter?.event ?? "") ? lastLetter?.id : undefined;
 
-  function pick({ target }: MouseEvent) {
-    if (!(target instanceof Element) || target.closest("a, button, [role=menu]")) return;
+  function pick({ defaultPrevented, target }: MouseEvent) {
+    if (defaultPrevented || !(target instanceof Element) || target.closest("a, button, [role=menu]")) return;
     const key = target.closest<HTMLElement>("[data-key]")?.dataset.key;
     // Selecting text is not a tap.
     setPicked(!key || key === picked || window.getSelection()?.toString() ? null : key);
@@ -115,6 +119,7 @@ export function ThreadLines({ chat, found, goesOn, letters, lines, more, now, on
                 // Nobody should go there who has not heard that it is off.
                 if (item.line.event === "TOUR_CANCELLED" && isFree && isOff(tour, now)) return card(item.line, tour);
               }
+              if (item.line.id === openLetter) return <li className={styles.tour} data-by={item.line.by} data-seq={item.line.seq} key={key}><LetterCard chat={chat} counter={about.letter?.about === "counter"} /></li>;
               // Times that are settled are only a line of the story.
               return (
                 <Happened about={about} key={key} line={item.line} name={name} now={now} zone={zone}>
@@ -207,7 +212,8 @@ function Missed({ one, onTimes }: { one: boolean; onTimes: () => void }) {
 }
 
 /** Letters that put terms on the table. */
-const WITH_PRICE = ["LOI_AGREED", "LOI_CORRECTED", "LOI_COUNTERED", "LOI_SUBMITTED"];
+const SUBMITTED = ["LOI_CORRECTED", "LOI_COUNTERED", "LOI_SUBMITTED"];
+const WITH_PRICE = ["LOI_AGREED", ...SUBMITTED];
 
 /** What happened in one sentence, with the price of a letter, and with the time a tour line is about unless a card above it says so. */
 function saying({ by, event, ref }: Line, name: string, now: Date, { letter, tour }: About): string {

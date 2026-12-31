@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { homeHref } from "../../lib/property-steps";
+import { buyersHref, homeHref } from "../../lib/property-steps";
 import { Icon } from "../icon";
 import { Popover } from "../ui/popover";
 import { TestApproval } from "./ownership";
@@ -11,7 +11,14 @@ import { useUnsaved } from "./unsaved";
 import { useArchive } from "./use-archive";
 
 /** Everything else one can do with a home. On its own page the first two stand beside the menu already. */
-export function HomeMenu({ name, onPage = false, target, test = false }: { name: string; onPage?: boolean; target: HomeTarget; test?: boolean }) {
+export function HomeMenu({ findBuyers = false, name, onPage = false, target, test = false }: {
+  /** The button beside the menu leads to an agreement instead. */
+  findBuyers?: boolean;
+  name: string;
+  onPage?: boolean;
+  target: HomeTarget;
+  test?: boolean;
+}) {
   const router = useRouter();
   const { homeId } = target;
   const { leave } = useUnsaved();
@@ -28,6 +35,7 @@ export function HomeMenu({ name, onPage = false, target, test = false }: { name:
                 {test ? <TestApproval className="menu-item" icon target={target} /> : null}
               </>
             )}
+            {findBuyers ? <Link className="menu-item" href={buyersHref(homeId)} role="menuitem"><Icon name="search" size={20} />Find other buyers</Link> : null}
             <button className="menu-item" onClick={() => { close(); leave(archive); }} role="menuitem" type="button"><Icon name="archive" size={20} />Archive</button>
           </>
         )}

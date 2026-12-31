@@ -10,14 +10,18 @@ import { firstName } from "../../../../lib/person";
 import { approveHome, rejectHome } from "../../../../server/admin/actions";
 import type { HomeCase } from "../../../../server/verification/home-case";
 
-/** What the seller has to do after each reason. */
+/** What the seller has to do after each reason. With an ID that Stripe has checked there is only one paper to send. */
 const AGAIN = { GOVERNMENT_ID: "Only the photo ID has to be sent again.", PROPERTY_ADDRESS_PROOF: "Only the tax bill or deed has to be sent again." } as const;
-function whatFollows(reason: string) {
+const whatFollows = ({ checked, papers }: HomeCase) => (reason: string) => {
   if (isOurMistake(reason)) return "It goes back to the desk. Nothing has to be sent again.";
+  if (!papers.photoId && checked) return `The tax bill or deed has to be sent${papers.address ? " again" : ""}.`;
   const about = wrongPaper(reason);
   return about ? AGAIN[about] : "Both papers have to be sent again.";
-}
+};
 const TAKEN = labelOf(HOME_REJECTIONS, "ADDRESS_TAKEN");
+/** Nothing is wrong with a photo ID that nobody has sent. */
+const fitting = ({ papers }: HomeCase) => HOME_REJECTIONS.filter(({ value }) =>
+  (value === "CHECKED_NAME" ? !papers.photoId : papers.photoId || (value !== "ID_NAME" && wrongPaper(value) !== "GOVERNMENT_ID")));
 
 /** What can be decided about this home now, and what it means for its seller. */
 export function HomeDecision({ fields, home }: { fields: Record<string, string>; home: HomeCase }) {
@@ -41,7 +45,7 @@ export function HomeDecision({ fields, home }: { fields: Record<string, string>;
     });
     return bar(<>Verified{by}.</>, {
       other: (
-        <DecideButton action={rejectHome} confirm="Take back" fields={fields} label="Take back" letter="R" reader={reader} reasons={reasonsFrom(reasons, whatFollows)} title="Take the approval back">
+        <DecideButton action={rejectHome} confirm="Take back" fields={fields} label="Take back" letter="R" reader={reader} reasons={reasonsFrom(reasons, whatFollows(home))} title="Take the approval back">
           {name} can&apos;t invite buyers with this home until it is verified again.{holdText(unfinished)}
         </DecideButton>
       ),
@@ -52,8 +56,8 @@ export function HomeDecision({ fields, home }: { fields: Record<string, string>;
   if (status === "PENDING" && isIncomplete) return bar(<>{name} still has to {!attestedAt ? "confirm that this home is theirs to sell" : `send the ${missing.photoId ? "photo ID" : "tax bill or deed"}`}.</>);
 
   const reject = (label: string, title: string, first?: string | null) => (
-    <DecideButton action={rejectHome} confirm="Reject" fields={fields} first={first} label={label} letter="R" reader={reader} reasons={reasonsFrom(HOME_REJECTIONS.filter((one) => papers.photoId || !("about" in one) || one.about !== "GOVERNMENT_ID"), whatFollows)} title={title}>
-      {name} can send new papers and gets another review.
+    <DecideButton action={rejectHome} confirm="Reject" fields={fields} first={first} label={label} letter="R" reader={reader} reasons={reasonsFrom(fitting(home), whatFollows(home))} title={title}>
+      {name} can send {papers.photoId ? "new papers" : "a new paper"} and gets another review.
     </DecideButton>
   );
   // Once it is decided there is nothing that has to be pressed.

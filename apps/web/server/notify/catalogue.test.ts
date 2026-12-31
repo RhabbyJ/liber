@@ -8,7 +8,7 @@ const ODD = /undefined|null|NaN|\.\.|\s\s|\s$/;
 
 describe("the lines of the bell", () => {
   it.each(LINES)("$type: $title / $body", ({ body, href, title }) => {
-    expect(safeInternalPath(href, "")).toBe(href);
+    expect(safeInternalPath(href)).toBe(href);
     // Names end with a period themselves, so a title never does.
     expect(title).toMatch(/^[A-Z0-9].*[^.]$/);
     expect(`${title} ${body}|`).not.toMatch(ODD);
@@ -23,7 +23,16 @@ describe("the lines of the bell", () => {
 });
 
 it("whoever reported something hears that it was looked at, and not that something was done", () => {
-  expect(LINES.filter(({ type }) => type === "REPORT_RESOLVED").map(({ body }) => body)).toEqual(["Thank you for telling us."]);
+  expect(LINES.filter(({ type }) => type === "REPORT_RESOLVED").map(({ body }) => body)).toEqual([
+    "Thank you for telling us.", "Thank you for telling us. Never send money to someone you met here before you have seen the home and a contract is in place.",
+  ]);
+});
+
+it("a hold reads the same whatever its cause, and says neither whose it is nor why", () => {
+  const said = [...LINES.filter(({ type }) => type.startsWith("DEAL_HELD") || type === "DEAL_RESUMED").map(({ body, title }) => `${title} ${body}`),
+    ...MAILS.filter(({ kind }) => /^LETTER_(HELD|RESUMED)$/.test(kind)).map(({ subject, text }) => `${subject} ${text}`)];
+  expect(said).toHaveLength(6);
+  for (const words of said) expect(words).not.toMatch(/seller|buyer|account|profile|verif|review|because|blocked|suspend/i);
 });
 
 describe("the mails", () => {
@@ -44,7 +53,7 @@ describe("the mails", () => {
 it("whoever can switch a mail off finds its switch, also somebody who is only an admin", () => {
   const switches = topicsFor(["ADMIN"]).map(({ topic }) => `email${topic[0]!.toUpperCase()}${topic.slice(1)}`);
   // Everything they can get: the others are about a chat, a home, a profile or a seller account.
-  for (const kind of ["ACCOUNT_RESTORED", "ACCOUNT_SUSPENDED", "ADMIN_ADDED", "ADMIN_DAILY", "NAME_CHANGED", "SEARCH_ALERT", "SIGNUP_AGAIN"]) {
+  for (const kind of ["ACCOUNT_RESTORED", "ACCOUNT_SUSPENDED", "ADMIN_ADDED", "ADMIN_DAILY", "ADMIN_REPORT", "NAME_CHANGED", "SEARCH_ALERT", "SIGNUP_AGAIN"]) {
     const { always = false, preference } = mailOf(kind)!;
     expect([kind, always || switches.includes(preference)]).toEqual([kind, true]);
   }

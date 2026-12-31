@@ -1,19 +1,7 @@
 /* As wide as "Save search", so nothing moves when it says "Saved". */
 .save {
   flex: none;
-  min-width: 157px;
-}
-
-/* Where the filters need the room. */
-@media (min-width: 1008px) and (max-width: 1279px) {
-  .more,
-  .save > :global(.icon) {
-    display: none;
-  }
-
-  .save {
-    min-width: 88px;
-  }
+  min-width: 160px;
 }
 
 /* On phones it stands beside the search box, without its words. */

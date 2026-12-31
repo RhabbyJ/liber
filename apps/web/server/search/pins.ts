@@ -1,4 +1,4 @@
-import type { Area } from "../../lib/areas";
+import { COUNTY, type Area } from "../../lib/areas";
 import { FIRST_ZOOM, type Pin } from "../../lib/map-pins";
 import { scaleAt, toWorld } from "../../lib/map-projection";
 import { placeName } from "../../lib/search-words";
@@ -9,7 +9,7 @@ const ROOM = 58;
 const LAST_SPLIT = 12.5;
 const RANK = { city: 0, region: 1, neighborhood: 2, zip: 3 } as const;
 
-type Place = Pick<Area, "center" | "city" | "name" | "slug" | "type">;
+type Place = Pick<Area, "center" | "city" | "name" | "slug" | "type" | "within">;
 type Group = { areas: Place[]; buyers: Uint32Array; count: number; x: number; y: number };
 
 /**
@@ -19,7 +19,9 @@ type Group = { areas: Place[]; buyers: Uint32Array; count: number; x: number; y:
  */
 export function buildPins(places: Map<string, Place>, sets: string, slugs: Record<string, string>): Pin[] {
   const groups = shareMiddles(groupsOf(places, sets, slugs));
-  const pins = groups.map(({ areas, count }): Pin => ({ areas: areas.map(({ slug }) => slug), at: areas[0]!.center, count, from: 0, into: 0, more: [], names: areas.map(placeName) }));
+  const pins = groups.map(({ areas, count }): Pin => ({
+    areas: areas.map(({ slug }) => slug), at: areas[0]!.center, count, from: 0, into: 0, more: [], names: areas.map(placeName), around: around(places, areas[0]!),
+  }));
   const left = new Set(groups.keys());
   const nearest = groups.map((_, index) => nearestTo(index, groups, left));
 
@@ -37,6 +39,12 @@ export function buildPins(places: Map<string, Place>, sets: string, slugs: Recor
     for (const index of left) if (nearest[index]!.index === goes || index === stays) nearest[index] = nearestTo(index, groups, left);
   }
   return pins;
+}
+
+/** The largest region and the city around a place, or the place itself where it is one. Not the county: that is around all of them. */
+function around(places: Map<string, Place>, place: Place) {
+  const larger = [place, ...(place.within ?? []).flatMap((slug) => places.get(slug) ?? [])].filter(({ slug }) => slug !== COUNTY); // the smallest first
+  return (["region", "city"] as const).flatMap((kind) => larger.filter(({ type }) => type === kind).slice(-1).map(placeName));
 }
 
 /** Of two pins the town or neighborhood takes in the ZIP code, because its name says more. Between equals the one with more buyers stays. */

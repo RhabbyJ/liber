@@ -414,10 +414,10 @@ describe("without a sender", () => {
   it("the admins are told, with what is missing", alone(async (tx) => {
     await waitingMail(tx, await reader(tx));
     expect(await mailHealth(MISSING)).toMatchObject({
-      missing: ["RESEND_FROM_EMAIL"], troubles: [{ text: "No email is sent. RESEND_FROM_EMAIL is not set.", todo: expect.stringMatching(/^To set it, .*vercel\.com/) }], waiting: 1,
+      missing: ["RESEND_FROM_EMAIL"], troubles: [{ text: expect.stringMatching(/^No email is sent\./), todo: expect.stringMatching(/^RESEND_FROM_EMAIL is not set\. To set it, .*vercel\.com/) }], waiting: 1,
     });
     const both = await mailHealth({ kind: "MISSING", missing: ["RESEND_API_KEY", "RESEND_FROM_EMAIL"] });
-    expect(both.troubles).toEqual([{ text: "No email is sent. RESEND_API_KEY and RESEND_FROM_EMAIL are not set.", todo: expect.stringMatching(/^To set them, /) }]);
+    expect(both.troubles).toEqual([{ text: expect.stringMatching(/^No email is sent\./), todo: expect.stringMatching(/^RESEND_API_KEY and RESEND_FROM_EMAIL are not set\. To set them, /) }]);
   }));
 });
 

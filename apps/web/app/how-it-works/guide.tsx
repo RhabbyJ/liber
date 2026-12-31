@@ -13,18 +13,26 @@ import styles from "./how-it-works.module.css";
 
 type Step = [what: string, how: ReactNode];
 
-const buying: Step[] = [
+/** Where the ID check comes in, while there is one. */
+const CHECK = "CHECK";
+const buying: (Step | typeof CHECK)[] = [
   ["Say what you want", "Your area, budget and must-haves."],
   ["Stay private", "Sellers see only your first name and last initial until you share more."],
   ["Show you're ready", "If you like, we check your pre-approval or proof of funds. Sellers see a badge, never the papers."],
+  CHECK,
   ["Answer invites", "See the photos, price and address. Ask a question, plan a tour or say no."],
+  ["Agree on terms", "Write a letter of intent with your price and dates. You go back and forth until it fits both of you."],
+  ["Buy it outside LiberDoor", "An attorney or an agent prepares the contract, and an escrow company holds the money. We show you what usually comes next."],
 ];
 
-const selling: Step[] = [
+const selling: (Step | typeof CHECK)[] = [
   ["See who's looking", <>Every buyer has an area, a budget and a wish list. <Link className="link" href="/">Look around the map</Link> before you sign up. We check every seller before they see whole profiles.</>],
   ["Add your home", "Photos, price and facts. Nobody sees it until you invite them."],
+  CHECK,
   ["Show it's yours", "We compare your ID with county records, or look at a tax bill or deed. Buyers never see either."],
   ["Invite buyers who fit", `They have ${INVITE_HOURS} hours to ask a question, plan a tour or say no.`],
+  ["Agree on terms", "A buyer sends you a letter of intent. Agree to it, or answer with your own terms."],
+  ["Sell it outside LiberDoor", "An attorney or an agent prepares the contract, and an escrow company holds the money. Say when the sale has closed, and we put the home away for you."],
 ];
 
 const limits = [
@@ -33,9 +41,8 @@ const limits = [
   ["Not a bank or escrow", "No money for a home moves through LiberDoor, and an invite isn't an offer."],
 ];
 
-/** Before the last step of each side. */
-const withCheck = (steps: Step[], price: string | null, when: string): Step[] =>
-  (price ? [...steps.slice(0, -1), ["Verify your ID", `Once, for ${price}, ${when}. Buyers and sellers both do it.`], steps.at(-1)!] : steps);
+const withCheck = (steps: (Step | typeof CHECK)[], price: string | null, when: string) => steps.flatMap((step): Step[] => (
+  step !== CHECK ? [step] : price ? [["Verify your ID", `Once, for ${price}, ${when}. You'll meet at somebody's home, so both sides show who they are.`]] : []));
 
 type Way = [words: string, href: string];
 
@@ -82,7 +89,7 @@ export function Guide({ user }: { user?: SessionUser | null }) {
           id="sellers"
           photo={{ alt: "A white farmhouse in front of dry hills", src: "/images/homes/house-6.webp" }}
           side="right"
-          steps={withCheck(selling, price, "before your first invite")}
+          steps={withCheck(selling, price, "before you see whole profiles and invite")}
           title="Selling? Show your home only to buyers you choose."
         />
 

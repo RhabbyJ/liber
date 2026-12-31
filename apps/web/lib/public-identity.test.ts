@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { firstName } from "./person";
-import { normalizeSignupName, publicNamePreview } from "./public-identity";
+import { isOneWord, normalizeSignupName, publicNamePreview } from "./public-identity";
 
 describe("limited name identity", () => {
   it("gives the first name for the middle of a sentence", () => expect(["Maya R.", "Anne-Marie O.", "Member"].map((name) => firstName({ name }))).toEqual(["Maya", "Anne-Marie", "Member"]));
@@ -13,6 +13,7 @@ describe("limited name identity", () => {
   it.each([[" Julie  PrivateSurname ", "Julie P."], ["José María García", "José G."], ["李 明", "李 明."], ["Anne-Marie O’Connor", "Anne-Marie O."], ["राहुल सिंह", "राहुल सिं."]])("limits %s to first name and last initial", (name, label) => {
     expect(publicNamePreview(name)).toBe(label);
   });
+  it.each([["Julie", true], [" Julie ", true], ["Anne-Marie", true], ["Julie P", false], ["李 明", false], ["", true]])("knows whether %s is one word", (name, isOne) => expect(isOneWord(name)).toBe(isOne));
   it.each(["", " ", "Julie <script>", "Julie 123", "A".repeat(161) + " Smith"])("rejects invalid signup names %s", (name) => {
     expect(normalizeSignupName(name)).toBeNull();
   });

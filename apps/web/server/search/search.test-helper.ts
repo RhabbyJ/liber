@@ -40,9 +40,9 @@ export async function wants(tx: Tx, name: string, places: string[], profile: Par
 export const approvedSeller = async (tx: Tx) => (await sessionUser(tx, await seller(tx)))!;
 export const admin = async (tx: Tx) => (await sessionUser(tx, await person(tx, ["ADMIN"], "Alex Admin")))!;
 
-/** Who a search finds, by first name: those who fit in their order, and the close matches. */
+/** Who a search finds, by first name: those who fit in their order, the close matches, and who else wants the place when nobody fits. */
 export async function found(viewer: SessionUser | null, address: string) {
-  const { cards, fits, previews } = await searchDemand(viewer, search(address));
+  const { cards, fits, others, previews } = await searchDemand(viewer, search(address));
   const names = (cards ?? previews!).map(({ person: { name } }) => name.split(" ")[0]!);
-  return { close: names.slice(fits), fit: names.slice(0, fits) };
+  return { close: names.slice(fits, names.length - others), fit: names.slice(0, fits), ...(others && { others: names.slice(-others) }) };
 }

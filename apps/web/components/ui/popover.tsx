@@ -1,7 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useFloat } from "./float";
+import { leaveCopy } from "./leave";
+import { onWayOut } from "./way-out";
 
 type TriggerProps = {
   "aria-controls": string;
@@ -17,8 +20,8 @@ const PanelContext = createContext<{ away: () => void; done: () => void } | null
 export const usePanel = () => useContext(PanelContext);
 
 /**
- * A button that opens a panel next to it. Escape, a press outside, focus moving away and a link in it close it;
- * Escape, a link and `close()` put focus back on the button. A menu also moves with the arrow keys.
+ * A button that opens a panel next to it. Escape, Back on Android, a press outside, focus moving away, a link in it and another
+ * page close it; Escape, a link and `close()` put focus back on the button. A menu also moves with the arrow keys.
  * The panel lies over everything else, so no scrolling list cuts it off. `align` is the side of the button it lines up
  * with; with "none" the panel's own class places it.
  * Spread the trigger props on the button; `className` styles the panel, `rootClassName` the box around both.
@@ -40,7 +43,11 @@ export function Popover({ align = "start", children, className, label, role = "d
   const triggerRef = useRef<HTMLButtonElement>(null);
   const id = useId();
 
+  /** A press outside is heard twice: as a press, and as the focus that goes with it. */
+  const isShown = useRef(false);
   const dismiss = useCallback((returnFocus: boolean) => {
+    if (isShown.current) leaveCopy(panelRef.current!);
+    isShown.current = false;
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus({ preventScroll: true });
   }, []);
@@ -53,8 +60,17 @@ export function Popover({ align = "start", children, className, label, role = "d
 
   useFloat(triggerRef, panelRef, { align, open });
 
+  // Back leads to another page and presses nothing on this one.
+  const pathname = usePathname();
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname);
+    setOpen(false);
+  }
+
   useEffect(() => {
     if (!open) return;
+    isShown.current = true;
     // A menu starts on its first item; a dialog on itself, so nothing in it looks chosen already.
     const first = panelRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? (role === "menu" ? itemsOf(panelRef.current)[0] : panelRef.current);
     first?.focus({ preventScroll: true });
@@ -62,7 +78,12 @@ export function Popover({ align = "start", children, className, label, role = "d
       if (event.target instanceof Node && !rootRef.current?.contains(event.target) && !elsewhere(event.target)) dismiss(false);
     }
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    const stop = onWayOut(() => dismiss(true));
+    return () => {
+      isShown.current = false;
+      document.removeEventListener("pointerdown", closeOutside);
+      stop?.();
+    };
   }, [dismiss, elsewhere, open, role]);
 
   function onKeyDown(event: KeyboardEvent) {
@@ -103,7 +124,7 @@ export function Popover({ align = "start", children, className, label, role = "d
       }, open)}
       <div
         aria-label={label}
-        className={`${align === "none" ? "" : "popover "}${className ?? ""}`}
+        className={[align === "none" ? "" : "popover", role === "menu" ? "menu" : "", className].filter(Boolean).join(" ")}
         hidden={!open}
         id={id}
         // Whoever comes back from there finds the page as it was, not the menu.

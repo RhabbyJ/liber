@@ -11,14 +11,14 @@ import { firstLetterInShort } from "./glance";
 import { LetterLine, LetterLines } from "./letter-parts";
 import moneyStyles from "./money.module.css";
 import { signed, type Sums } from "./sums";
-import { useAnswerBy } from "./use-answer-by";
+import { BesideTour, useAnswerBy, type Tour } from "./use-answer-by";
 import type { Draft } from "./use-draft";
 
 /**
  * The last look before a version goes out: what it comes to, what is different, and what happens next. Once it is out it
  * stays here, busy, until the letter takes the place of the editor.
  */
-export function Review({ base, compared, correcting, draft, letterId, onClose, other, role, sequence, submit, sums, terms }: {
+export function Review({ base, compared, correcting, draft, letterId, onClose, other, role, sequence, submit, sums, terms, tour }: {
   /** Null for a first letter. */
   base: LoiTerms | null;
   compared: string | null;
@@ -35,6 +35,7 @@ export function Review({ base, compared, correcting, draft, letterId, onClose, o
   sums: Sums;
   /** Exactly what will be sent. */
   terms: LoiTerms;
+  tour: Tour;
 }) {
   // Pressing twice, or again after the connection was lost, is the same request.
   const [actionId] = useState(() => crypto.randomUUID());
@@ -47,7 +48,7 @@ export function Review({ base, compared, correcting, draft, letterId, onClose, o
   });
 
   return (
-    <Dialog onClose={onClose} open title={submit === "Submit LOI" ? `Your letter to ${other}` : `Your counter to ${other}`}>
+    <Dialog onClose={onClose} open title={submit === "Submit LOI" ? `Your LOI to ${other}` : `Your counter to ${other}`}>
       {/* Of another device a dialog tells, see Elsewhere. */}
       <ActionForm action={send} fields={{ actionId, letterId, sequence }} refused={(refusal) => (refusal.code === "DRAFT_CHANGED" ? null : <Refusal refusal={refusal} />)}>
         <DialogBody>
@@ -60,6 +61,7 @@ export function Review({ base, compared, correcting, draft, letterId, onClose, o
           </div>
           {rows.length ? <LetterLines>{rows.map((row) => <LetterLine key={row.key} row={{ ...row, changed: false }} />)}</LetterLines> : <p>The same terms as before.</p>}
           <p>{correcting ? `This replaces the version ${other} has now. ` : ""}{other} {base ? "" : "sees your legal name and contact details, and "}can reply until {until}.</p>
+          <BesideTour tour={tour} />
           <p className="fine">This is not an offer, a contract or a signature.</p>
         </DialogBody>
         <DialogFoot>

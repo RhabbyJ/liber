@@ -24,11 +24,3 @@ export function sessionModuleMock(getSessionUser: () => Promise<SessionUser | nu
     },
   };
 }
-
-/** A signed-in person for unit tests; name only what the test is about. */
-export function testUser(overrides: Partial<SessionUser> = {}): SessionUser {
-  return {
-    avatarVariant: null, buyerProfile: null, email: "person@liber.test", id: "11111111-1111-4111-8111-111111111111", name: "Test Person",
-    roles: ["BUYER"], sellerStatus: null, ...overrides,
-  };
-}

@@ -5,12 +5,14 @@ import type { DealState } from "../../lib/deal-text";
 import type { HomeFacts } from "../../lib/home-facts";
 import { matchHome, type MatchLine } from "../../lib/match";
 import { firstName, type Person } from "../../lib/person";
+import type { Agreement } from "../../lib/property-steps";
 import { liesIn } from "../areas/home-areas";
 import type { SessionUser } from "../authz";
 import { buyersOpenTo } from "../buyers/access";
 import { byFit, dealsWith, homesOf, startWith, triedHomes } from "../buyers/buyer-page";
 import { buyerFacts, buyerSelect } from "../buyers/facts";
 import type { HomeStatus } from "../homes/status";
+import { homeTalks } from "../homes/talks";
 import { checkAhead, type CheckAhead } from "../identity/check";
 import { showsId } from "../identity/checked";
 import { publicPerson } from "../people";
@@ -18,6 +20,8 @@ import { invitesLeft, type InvitesLeft } from "./limits";
 
 /** One of the seller's homes, as something to invite this buyer to. */
 export type HomeChoice = {
+  /** Buyers the seller has agreed on terms with for it. It can still be offered. */
+  agreed: Agreement[];
   /** The latest invite for it to this buyer. As long as that is not over there is no second one. */
   before: { conversationId: string; state: DealState } | null;
   /** Whether it can be chosen. If not, `before` or `status` says why. */
@@ -57,7 +61,7 @@ export type AwayBuyer = { away: true; conversationId: string | null; person: Per
  */
 export async function newInvite(seller: SessionUser, buyerProfileId: string, lastUsed?: string): Promise<AwayBuyer | NewInvite | null> {
   if (!rowId.safeParse(buyerProfileId).success) return null;
-  const [open, profile, homes, deals, limit, words, idCheck, idVerified] = await Promise.all([
+  const [open, profile, homes, deals, limit, words, idCheck, idVerified, talks] = await Promise.all([
     buyersOpenTo(seller, [buyerProfileId]),
     prisma.buyerProfile.findUnique({ select: buyerSelect, where: { id: buyerProfileId } }),
     homesOf(seller.id),
@@ -66,6 +70,7 @@ export async function newInvite(seller: SessionUser, buyerProfileId: string, las
     lastWords(seller.id),
     checkAhead(seller.id),
     showsId(prisma, seller.id),
+    homeTalks(seller.id),
   ]);
   const access = open.get(buyerProfileId);
   if (!access || !profile) return null;
@@ -75,6 +80,7 @@ export async function newInvite(seller: SessionUser, buyerProfileId: string, las
   const choices = homes.map(({ areas, home, status }): HomeChoice => {
     const deal = deals.find(({ homeId }) => homeId === home.id);
     return {
+      agreed: talks.get(home.id)?.agreed ?? [],
       before: deal ? { conversationId: deal.conversationId, state: deal.state } : null,
       free: home.ready && (!deal || deal.state.kind === "ended"),
       home: { ...home, photos: home.photos.map((photo, index) => (index ? { ...photo, placeholder: null } : photo)) },

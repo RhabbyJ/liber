@@ -35,7 +35,7 @@ export async function saveDraft(ownerId: string, letterId: string, { sequence, t
   });
   if (!letter || !featureOn("LOI", letter.buyerUserId, letter.sellerUserId)) throw notFound();
   if (letter.currentSequence !== sequence || letter.conversation.loiNegotiations[0]!.id !== letterId) {
-    throw new AppError("LETTER_CHANGED", "This letter changed while you were writing. Your changes are kept.", { status: 409 });
+    throw new AppError("LETTER_CHANGED", "This LOI changed while you were writing. Your changes are kept.", { status: 409 });
   }
 
   const mine = { negotiationId: letterId, ownerUserId: ownerId };

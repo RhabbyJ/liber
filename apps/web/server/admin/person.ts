@@ -17,6 +17,7 @@ import { canGoBack, documentRule, sentSelect } from "../verification/badges";
 import { paperOf, paperSelect, type Paper } from "../verification/paper";
 import { personState, profileState, sellerState } from "./accounts";
 import { isForOthers } from "./decided";
+import { idCheckOf, type IdCheck } from "./id-check";
 import { knownAbout, type Known } from "./known";
 import { accountName, accountPerson, type AccountPerson } from "./names";
 import { countDeals, openDeals, type OpenDeal } from "./open-deals";
@@ -57,9 +58,10 @@ export type PersonPage = {
     /** What goes on hold when the profile is hidden. */
     unfinished: DealCount;
   } | null;
-  /** Invites and chats that aren't over. */
+  /** Invites and chats that aren't over, and those that ended with a sale. */
   deals: Some<OpenDeal>;
   email: string;
+  idCheck: IdCheck | null;
   joinedAt: string;
   known: Known;
   lastActiveAt: string | null;
@@ -81,7 +83,7 @@ export type PersonPage = {
     /** "Plus, renews Mar 31, 2027", or null while there are no plans. */
     plan: string | null;
     seen: string;
-    /** Since when a request waits. */
+    /** Since when an admin has to decide about the access. Null for whoever just has no verified home yet. */
     since: string | null;
     /** Other accounts with the same name, a few at most: the first thing to know about somebody who may be here twice. */
     twins: { email: string; href: string }[];
@@ -122,7 +124,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
   const newest = { orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }], select: reportSelect, take: REPORTS };
   const [aboutThem, byThem] = [{ AND: [aboutMe, { reportedUserId: id }] }, { AND: [aboutMe, { reporterUserId: id }] }];
   const ofBuyer = { buyerProfileId: profile?.id ?? "", documentType: { in: [...valuesOf(BUYER_DOCUMENTS)] }, reviewStatus: { not: "WITHDRAWN" as const } };
-  const [homes, statuses, papers, badges, about, by, signIn, selling, buying, [counts], [allHomes, allPapers, allAbout, allBy], known, [lostMail], twins] = await Promise.all([
+  const [homes, statuses, papers, badges, about, by, signIn, selling, buying, sales, [counts], [allHomes, allPapers, allAbout, allBy], known, [lostMail], twins] = await Promise.all([
     prisma.sellerProperty.findMany({ orderBy: { createdAt: "desc" }, select: homeSelect, take: HOMES, where: { ownerUserId: id } }),
     homeStatuses(id),
     profile ? prisma.verificationDocument.findMany({
@@ -137,6 +139,8 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
     openSignIn(id),
     unfinishedDeals(prisma, { sellerId: id }),
     profile ? unfinishedDeals(prisma, { buyerProfileId: profile.id }) : [],
+    // Only with the buyer of the home, as its seller said. Its other chats ended without a sale.
+    prisma.loiNegotiation.findMany({ select: { inviteId: true }, where: { invite: { endReason: "HOME_ARCHIVED" }, OR: [{ buyerUserId: id }, { sellerUserId: id }], outcomeByUserId: { equals: prisma.loiNegotiation.fields.sellerUserId }, saleClosedAt: { not: null } } }),
     prisma.$queryRaw<[{ answered: number; got: number; sent: number; taken: number }]>`
       SELECT count(*) FILTER (WHERE "sellerId" = ${id}::uuid)::integer AS sent,
         count(*) FILTER (WHERE "sellerId" = ${id}::uuid AND ("acceptedAt" IS NOT NULL OR "endReason" = 'DECLINED'))::integer AS answered,
@@ -154,7 +158,10 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
     }) : [],
   ]);
   const unfinished = [...new Set([...selling, ...buying])];
-  const [deals, found, mine] = await Promise.all([openDeals(id, unfinished, DEALS), findDeals(prisma, unfinished), hasStripe() ? planOf(prisma, id) : null]);
+  const going = [...new Set([...unfinished, ...sales.map(({ inviteId }) => inviteId)])];
+  const [deals, found, idCheck, mine] = await Promise.all([
+    openDeals(id, going, DEALS), findDeals(prisma, unfinished), idCheckOf(id), hasStripe() ? planOf(prisma, id) : null,
+  ]);
   const countOf = (ids: string[]) => countDeals(found.filter(({ inviteId }) => ids.includes(inviteId)));
   const admin = row.roles.includes("ADMIN");
   const facts = profile && buyerFacts(profile);
@@ -184,8 +191,9 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
       status: profile.status,
       unfinished: countOf(buying),
     },
-    deals: { list: deals, more: Math.max(0, unfinished.length - DEALS) },
+    deals: { list: deals, more: Math.max(0, going.length - DEALS) },
     email: row.email,
+    idCheck,
     joinedAt: row.createdAt.toISOString(),
     known,
     lastActiveAt: row.lastActiveAt?.toISOString() ?? null,
@@ -211,7 +219,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
       invites: { answered: counts.answered, sent: counts.sent },
       plan: mine && planText(mine),
       seen: sellerState(access),
-      since: access?.status === "PENDING" ? access.updatedAt.toISOString() : null,
+      since: access?.status === "PENDING" && (access.reviewedAt || [...statuses.values()].some(({ kind }) => kind === "READY")) ? access.updatedAt.toISOString() : null,
       twins: twins.map((twin) => ({ email: twin.email, href: `/admin/people/${twin.id}` })),
       unfinished: countOf(selling),
     } : null,

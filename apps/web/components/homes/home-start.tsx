@@ -24,7 +24,7 @@ export function HomeStart({ autoFocus, closed, heading: Heading = "h1", next, ti
           </>
         )}
       </div>
-      <div className={styles.picture}><Image alt="" fetchPriority="high" fill loading="eager" sizes="(max-width: 1007px) 100vw, 560px" src="/images/homes/house-3.webp" style={{ objectFit: "cover" }} /></div>
+      <div className={styles.picture}><Image alt="" fetchPriority="high" fill loading="eager" sizes="(max-width: 1007px) 100vw, 592px" src="/images/homes/house-3.webp" style={{ objectFit: "cover" }} /></div>
     </div>
   );
 }

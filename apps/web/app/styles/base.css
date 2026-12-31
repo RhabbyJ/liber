@@ -15,6 +15,7 @@
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color var(--dur-leave) var(--ease);
   }
 
   /* A scrollbar on every page, short ones too, so nothing jumps from one to the next. Its place stays free behind a dialog. */
@@ -31,7 +32,20 @@
   /* The place of the scrollbar lies beside the backdrop, so it is darkened by itself. */
   html:has(dialog[open]):not(:has([data-fixed-page])) {
     background: var(--backdrop-page);
-    transition: background-color var(--dur) var(--ease);
+    transition-duration: var(--dur);
+  }
+
+  /* On these widths the list of buyers scrolls like any other page. */
+  @media (max-width: 1007px) {
+    html:has([data-view="list"]) {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+    }
+
+    html:has(dialog[open]):has([data-view="list"]) {
+      background: var(--backdrop-page);
+      transition-duration: var(--dur);
+    }
   }
 
   /* Beside the photo viewer it is as dark as the viewer. */
