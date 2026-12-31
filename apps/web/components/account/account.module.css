@@ -73,8 +73,8 @@
   }
 }
 
-/* What ends with the account, line by line. */
-.ends {
+/* What ends with the account, or comes with buying or selling, too. */
+.lines {
   display: grid;
   gap: 8px;
   list-style: disc;

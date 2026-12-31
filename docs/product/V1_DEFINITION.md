@@ -19,7 +19,9 @@ offer, holds money or decides anything for them.
 ## People
 
 One account can be a buyer, a seller or both, chosen at sign-up and checked by the server from the database at every step.
-Nobody can make themselves an admin.
+Whoever chose one side can add the other in the account, or on a page that is only for that side. It is as if they had chosen
+both: a new seller still has to verify a home before they see whole profiles. A side cannot be taken away again. Nobody can make
+themselves an admin.
 
 - **Guest**: the map with up to four buyers, the filters, and how LiberDoor works.
 - **Signed in, without access as a seller**: the same careful cards, but all of them.

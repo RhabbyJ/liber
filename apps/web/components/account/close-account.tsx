@@ -14,7 +14,7 @@ export function CloseAccount({ ends: { hasDeals, hasProfile, homes, plan }, supp
   return (
     <>
       <ConfirmButton action={closeMyAccount} className="button secondary sm" confirm="Close my account" label="Close account" onSuccess={() => out.current?.submit()} title="Close your account?">
-        <ul className={styles.ends}>
+        <ul className={styles.lines}>
           {hasProfile ? <li>Your profile goes offline.</li> : null}
           {homes ? <li>Your {homes === 1 ? "home goes" : `${countOf(homes, "home")} go`} offline.</li> : null}
           {hasDeals ? <li>Your open invites and chats end for good, with their tours and letters.</li> : null}

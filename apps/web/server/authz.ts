@@ -1,4 +1,6 @@
 export type AppRole = "BUYER" | "SELLER" | "ADMIN";
+/** What an account is for: one of the two, or both. */
+export type Side = Exclude<AppRole, "ADMIN">;
 export type SellerStatus = "APPROVED" | "PENDING" | "REJECTED" | "SUSPENDED";
 
 export type SessionUser = {
@@ -15,6 +17,12 @@ export type SessionUser = {
 
 export function hasRole(user: Pick<SessionUser, "roles">, role: AppRole) {
   return user.roles.includes(role);
+}
+
+/** The side that an account can still get. Null for one that has both, and for one that has neither: that one is asked first. */
+export function missingSide(user: Pick<SessionUser, "roles">): Side | null {
+  const [buys, sells] = [hasRole(user, "BUYER"), hasRole(user, "SELLER")];
+  return buys === sells ? null : buys ? "SELLER" : "BUYER";
 }
 
 export function isApprovedSeller(user: Pick<SessionUser, "roles" | "sellerStatus">) {

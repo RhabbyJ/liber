@@ -17,6 +17,7 @@ import { browserAuth, refused } from "./door";
 import * as input from "./input";
 import { changeMyName } from "./me";
 import { changePassword } from "./passwords";
+import { addSide } from "./sides";
 
 const HOUR = 60 * 60;
 const visitor = async () => ({ address: clientIpFromHeaders(await headers()) });
@@ -47,6 +48,15 @@ export const chooseRole = action({
   if (me.roles.includes("SELLER")) await askForSellerAccess(me.id);
   refresh(); // the navigation around the next page depends on the role
   return { next: defaultPathForSessionUser(me) };
+});
+
+/** Somebody who only buys sells as well from now on, or the other way round. On to the first step of that side. */
+export const addMySide = action({
+  input: z.object({ side: z.enum(["BUYER", "SELLER"]) }), limit: { max: 20, name: "account-side", per: HOUR }, name: "account.side",
+}, async ({ input: { side }, user }) => {
+  await addSide(user.id, side);
+  refresh(); // the navigation around the next page depends on the role
+  return { next: side === "SELLER" ? "/seller/properties/new" : "/buyer/profile" };
 });
 
 export const savePassword = action({ input: z.object({ current: input.password, password: input.newPassword }), name: "account.password" }, async ({ input: { current, password }, user }) => {

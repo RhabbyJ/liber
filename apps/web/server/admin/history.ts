@@ -63,6 +63,7 @@ const RULES: Record<string, Rule> = {
   "person.closed": { kind: "people", text: "closed their own account" },
   "person.renamed": { kind: "people", text: ({ to }) => `changed the name of {it} to ${typeof to === "string" ? to : "another one"}` },
   "person.restored": { kind: "people", text: "restored {it}" },
+  "person.side_added": { kind: "people", text: ({ side }) => `started ${side === "SELLER" ? "selling" : "buying"}, too` },
   "person.suspended": { kind: "people", text: (details) => `suspended {it}${ended(details)}` },
   "plan.changed": { kind: "people", text: (details) => `changed to the ${planName(details)} plan` },
   "plan.ended": { clock: true, kind: "people", text: (details) => `ended the ${planName(details)} plan of {it}` },

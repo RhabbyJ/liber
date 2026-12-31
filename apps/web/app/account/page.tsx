@@ -2,6 +2,7 @@ import { prisma } from "@liber/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SettingGroup, Setting } from "../../components/account/setting";
+import { AddSide } from "../../components/account/add-side";
 import { ChangeEmail } from "../../components/account/email-setting";
 import { ChangeName } from "../../components/account/name-setting";
 import { ChangePassword } from "../../components/account/password-setting";
@@ -27,10 +28,10 @@ import { whatCloses } from "../../server/account/closing";
 import { mailPauseLeft } from "../../server/account/limits";
 import { isNameChecked, isOpenElsewhere } from "../../server/account/me";
 import { logOutOthers } from "../../server/account/settings";
-import { hasRole } from "../../server/authz";
+import { hasRole, missingSide } from "../../server/authz";
 import { supportEmail, writeToUs } from "../../server/account/support";
 import { blockedPeople } from "../../server/blocks/blocks";
-import { lastCheckStatus } from "../../server/identity/check";
+import { checkAhead, lastCheckStatus } from "../../server/identity/check";
 import { checkedId } from "../../server/identity/checked";
 import { checkPrice } from "../../server/identity/price";
 import { emailPreferences } from "../../server/notify/preferences";
@@ -44,9 +45,10 @@ export default async function AccountPage() {
   const user = await requireUser("/account");
   if (!user.roles.length) return <AuthFrame><AuthPage title="One more thing"><RoleForm name={user.name ?? ""} /></AuthPage></AuthFrame>;
 
-  const [blocked, change, isElsewhere, isFixed, preferences, idChecked, idStatus, plan, ends] = await Promise.all([
+  const [buys, sells, missing] = [hasRole(user, "BUYER"), hasRole(user, "SELLER"), missingSide(user)];
+  const [blocked, change, isElsewhere, isFixed, preferences, idChecked, idStatus, plan, ends, check] = await Promise.all([
     blockedPeople(user.id), newAddressOf(user.id), isOpenElsewhere(user.id), isNameChecked(user.id), emailPreferences(user.id), checkedId(prisma, user.id), checkPrice() ? lastCheckStatus(user.id) : undefined,
-    checkPrice() && hasRole(user, "SELLER") ? planOf(prisma, user.id) : null, whatCloses(user),
+    checkPrice() && sells ? planOf(prisma, user.id) : null, whatCloses(user), missing && checkAhead(user.id),
   ]);
   const seen = publicPerson(user);
   const support = supportEmail();
@@ -64,6 +66,11 @@ export default async function AccountPage() {
               <span className="meta">Others see {seen.name}</span>
               {isFixed ? <span className="meta">It&apos;s on your ID or on papers you sent us.<Words text={writeToUs() ? `${writeToUs().replace(/\.$/, "")} if it has changed.` : ""} /></span> : null}
             </Setting>
+            {buys || sells ? (
+              <Setting action={missing && <AddSide className="button secondary sm" costs={check?.price ? `The ID check costs ${check.price}, once for buying and selling.` : ""} side={missing} />} label="Your account is for">
+                <span className={styles.value}>{missing === "SELLER" ? "Buying" : missing === "BUYER" ? "Selling" : "Buying and selling"}</span>
+              </Setting>
+            ) : null}
             {checkPrice() ? (
               <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">{idCheck.action}<span className="visually-hidden"> your ID check</span></Link>} label="ID check">
                 <span className={idChecked ? styles.value : "soft"}>{idCheck.text}</span>

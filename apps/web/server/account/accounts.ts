@@ -119,6 +119,6 @@ export async function lockOut(id: string) {
 }
 
 /** Asks for access as a seller once. Whoever asked before keeps the answer they got. */
-export async function askForSellerAccess(userId: string) {
-  await prisma.sellerAccess.upsert({ create: { status: "PENDING", userId }, select: { id: true }, update: {}, where: { userId } });
+export async function askForSellerAccess(userId: string, client: Pick<typeof prisma, "sellerAccess"> = prisma) {
+  await client.sellerAccess.upsert({ create: { status: "PENDING", userId }, select: { id: true }, update: {}, where: { userId } });
 }

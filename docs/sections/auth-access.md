@@ -7,8 +7,9 @@ for sellers and suspending in `admin-ops.md`.
 
 - `server/account`: `actions.ts` for people outside, `settings.ts` for `/account`. `door.ts` is the only place that lets somebody in or
   out and that turns a refusal of Supabase into words. `sign-up.ts`, `codes.ts`, `links.ts`, `passwords.ts`, `addresses.ts`: one part
-  each. `limits.ts`: how often. `notes.ts`: the sealed cookies that remember who waits for a code, who may choose a new password, and
-  which emails have logged in here before. `jobs.ts`: forgets a sign-up that nobody confirmed for 30 days.
+  each. `sides.ts`: adding buying or selling. `limits.ts`: how often. `notes.ts`: the sealed cookies that remember who waits for a
+  code, who may choose a new password, and which emails have logged in here before. `jobs.ts`: forgets a sign-up that nobody
+  confirmed for 30 days.
 - `server/auth-client.ts`: how Supabase Auth is asked, always by our server and with its own key. `server/session.ts`: who is asking,
   with every request. `server/auth-intent.ts`: where somebody goes after logging in, also with
   what a guest had searched for.
@@ -36,8 +37,11 @@ for sellers and suspending in `admin-ops.md`.
   made from the email and the code, so it can be guessed like a code.
 - An outage is never a wrong password. What was typed stays. A wrong password is selected, so the next letters replace it.
 - A refused try belongs to its page: it goes with the first letter, and nobody hears of it on another one (`attempt` of `<ActionForm>`).
-- "Buy, sell or both" is asked once, at sign-up. Roles and names come from our tables, never from Supabase's `user_metadata`, and
-  nobody becomes an admin by themselves, except in testing mode.
+- "Buy, sell or both" is asked once, at sign-up. Whoever chose one side adds the other on `/account`, or on a page they were
+  refused (`<OtherSide />`). `addSide()` in `sides.ts` is the only way, for oneself alone, and never takes a side away. Selling
+  begins with the access of a new seller: whole profiles wait for the first verified home.
+- Roles and names come from our tables, never from Supabase's `user_metadata`, and nobody becomes an admin by themselves, except
+  in testing mode.
 - A browser stays logged in for 60 days after the last visit. `authOf()` says so, because the library would keep it for 400.
 - Logging out ends this session only and empties the browser's storage (`Clear-Site-Data`), as every new way of ending one's own
   session must. A new password ends all others.

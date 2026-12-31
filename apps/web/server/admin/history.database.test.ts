@@ -142,6 +142,12 @@ describe("the history", () => {
     expect((await sentences({ kind: "other" }))[0]).toBe('LiberDoor did "expire badges"');
   }));
 
+  it("says which side somebody has added", () => undone(async (tx) => {
+    const nora = await seller(tx, "Nora Hs");
+    for (const side of ["BUYER", "SELLER"]) await audit(tx, { action: "person.side_added", actorId: nora, details: { side }, target: { id: nora, type: "user" } });
+    expect((await sentences({ kind: "people", person: nora })).sort()).toEqual(["Nora Hs started buying, too", "Nora Hs started selling, too"]);
+  }));
+
   it("says what testing mode gave and what it took back", () => undone(async (tx) => {
     const nora = await seller(tx, "Nora Hv");
     for (const [action, details] of [

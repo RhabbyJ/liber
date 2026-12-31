@@ -36,6 +36,21 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
   const onPhone = async (page) => assert(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The page is wider than the phone.");
 
   await Promise.all([buy(), sell(), own()]);
+  await step("whoever starts selling, too, reads what is still to be paid", async () => {
+    const price = "The ID check costs $19, once for buying and selling.";
+    for (const [who, isAhead] of [[june, true], [wren, false]]) {
+      const page = await open(who, "/account", { width: 375 });
+      await page.click("Start selling");
+      await page.see("Once we've verified it, you see whole profiles and can invite buyers.");
+      assert.equal((await page.text()).includes(price), isAhead, `What ${who.name} reads about the ID check.`);
+      await onPhone(page);
+    }
+    // A page that is not for them doesn't look up what they have paid.
+    const page = await open(june, "/seller/properties", { width: 375 });
+    await page.click("Start selling");
+    await page.see("The ID check costs $19, unless you've had it or it comes with your plan.");
+    await onPhone(page);
+  });
 
   async function buy() {
     const phone = await open(wren, "/buyer/profile", { width: 375 });

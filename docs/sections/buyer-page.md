@@ -25,8 +25,8 @@ finds the ones opened lately, and puts two to four of them side by side.
 ## Who sees what
 
 - Approved sellers and admins open buyers. A buyer who paused, is suspended, was hidden by the team, is blocked on either side or
-  never existed gets one and the same answer, and so does everybody without that right. A seller who is not approved yet reads
-  why instead, for every address alike.
+  never existed gets one and the same answer. A seller who is not approved yet reads why instead, and whoever only buys that the
+  page is for sellers, for every address alike.
 - A buyer who paused still opens for a seller with something unfinished between them, without a new invite.
 - A seller who blocked the buyer themselves reads that, with the way to everybody they blocked. That the buyer did it is never said.
 - Marks belong to whoever made them. Buyers get a number from `viewsOf`, never names.

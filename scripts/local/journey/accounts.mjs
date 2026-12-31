@@ -8,9 +8,9 @@ export const title = "Accounts";
 export default async function walk({ assert, cast, db, fine, id, open, request, step }) {
   // How another tab of somebody who logs out finds out.
   fine(/401 \(Unauthorized\) \S+\/api\/(notifications|realtime-token)$/);
-  const [maya, ann, leo, ida, tom, sam, rosa] = await Promise.all([
-    ...["Maya Rivera", "Ann Example", "Leo Marsh", "Ida Olsen", "Tom"].map((name) => cast.newcomer("BUYER", { name })), cast.newcomer("SELLER", { name: "Sam" }),
-    cast.buyer("Rosa Bell", { badges: [] }),
+  const [maya, ann, leo, ida, tom, vera, sam, omid, rosa] = await Promise.all([
+    ...["Maya Rivera", "Ann Example", "Leo Marsh", "Ida Olsen", "Tom", "Vera Lind"].map((name) => cast.newcomer("BUYER", { name })),
+    ...["Sam", "Omid Nazari"].map((name) => cast.newcomer("SELLER", { access: "PENDING", name })), cast.buyer("Rosa Bell", { badges: [] }),
   ]);
   const email = (name) => `accounts-${id}-${name}@liber.test`;
   /** A browser that nobody has signed in to. */
@@ -155,6 +155,50 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await page.at("/login?next=%2Fseller%2Fproperties");
       await logIn(page, sam.email);
       await page.at("/seller/properties");
+    }),
+
+    step("whoever chose the wrong side adds the other one, once", async () => {
+      const sideOf = async ({ id }) => (await db.query(
+        `SELECT person.roles::text[], access.status::text AS access, (SELECT count(*)::integer FROM public."AdminAuditLog" WHERE action = 'person.side_added' AND "targetId" = person.id::text) AS added
+         FROM public."User" person LEFT JOIN public."SellerAccess" access ON access."userId" = person.id WHERE person.id = $1`, [id])).rows[0];
+      // A buyer, in two windows at once.
+      const [phone, desk] = await Promise.all([open(vera, "/account", { width: 375 }), open(vera, "/account")]);
+      await phone.see("Your account is for");
+      await phone.click("Start selling");
+      await phone.see("Once we've verified it, you see whole profiles and can invite buyers.");
+      // The keyboard starts on "Cancel", so one Enter too many changes nothing.
+      await phone.press("Enter");
+      await phone.gone("Start selling, too?");
+      assert.deepEqual(await sideOf(vera), { access: null, added: 0, roles: ["BUYER"] });
+      await Promise.all([phone, desk].map(async (page) => { await page.click("Start selling"); await page.see("Start selling, too?"); }));
+      await Promise.all([phone, desk].map((page) => page.click("Start selling")));
+      await Promise.all([phone, desk].map((page) => page.at("/seller/properties/new")));
+      assert.deepEqual(await sideOf(vera), { access: "PENDING", added: 1, roles: ["BUYER", "SELLER"] });
+      await desk.see("Homes");
+      await desk.go("/account", { status: 200 });
+      await desk.see("Buying and selling");
+      assert(!/Start (buying|selling)/.test(await desk.text()), "There is still a side to add.");
+      await request(vera, `/buyers/${rosa.profileId}`, { expect: 404 });
+
+      // A seller, on a page that is not for them.
+      const page = await open(omid, "/buyer/profile");
+      await page.see("This page is for buyers");
+      await page.see("Your account is for selling.");
+      await page.click("Start buying");
+      await page.see("Say what you want. Sellers can then invite you.");
+      await page.click("Start buying");
+      await page.gone("This page is for buyers");
+      await page.at("/buyer/profile");
+      assert.deepEqual(await sideOf(omid), { access: "PENDING", added: 1, roles: ["SELLER", "BUYER"] });
+    }),
+
+    step("every page for sellers tells a buyer whom it is for", async () => {
+      const page = await open(tom, "/seller/properties");
+      for (const address of ["/seller/properties", "/seller/invites", "/saved", "/saved/searches", `/buyers/${rosa.profileId}`, "/buyers/nobody"]) {
+        await page.go(address);
+        await page.see("This page is for sellers");
+        await page.see("Start selling");
+      }
     }),
 
     step("a link to a place on a page arrives there, and Back leads to where somebody was", async () => {
