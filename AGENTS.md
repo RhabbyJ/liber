@@ -36,4 +36,4 @@ Say what you checked and what you did not.
 
 ## Production
 
-Vercel project `liber` (`prj_IgJcwwljq4W8LZbmC0TmEA7DDw8w`, team `team_8DLm6CBuNo78FpO6XiHyag9F`) and GitHub `RhabbyJ/liber`. A deploy never applies migrations. A release with one follows "Production" in `docs/sections/database.md`, never just a push.
+Vercel project `liber` (`prj_IgJcwwljq4W8LZbmC0TmEA7DDw8w`, team `team_bXciCTrQsaYvLLQFXGNKtVKc`) and GitHub `RhabbyJ/liber`. A deploy never applies migrations. A release with one follows "Production" in `docs/sections/database.md`, never just a push.
