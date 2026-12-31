@@ -68,7 +68,7 @@ and badges have rules of their own in `verification-documents-badges.md`.
 - A rejected seller can ask again, three times in seven days. A suspended one cannot.
 - A hidden profile waits here again as soon as its buyer has changed it. The case shows what is new beside what stood there when it
   was hidden (`hiddenAs`).
-- Liber goes by `User.status`, so a suspended person is out at once. Supabase is told right away and again for about three hours.
+- LiberDoor goes by `User.status`, so a suspended person is out at once. Supabase is told right away and again for about three hours.
   After that it stands on the desk and on the health page until somebody presses "Try again". The newest decision always wins.
 
 ## Easy to get wrong

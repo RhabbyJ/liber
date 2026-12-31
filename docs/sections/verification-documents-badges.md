@@ -12,6 +12,8 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - `server/verification/jobs.ts`: ends badges, reminds buyers, tidies what nobody could decide, and clears up after testing mode.
 - `server/verification/document-access.ts`: whether private documents can be sent, opened and decided at all right now.
 - `app/api/documents/[documentId]/route.ts`: the only way to open one. `components/admin/paper-view.tsx` shows it in the page.
+- `server/identity`: paid ID checks. `check.ts` holds the rules, `stripe.ts` is all that talks to Stripe, `price.ts` what one costs.
+  `app/account/identity` is the page, `app/api/stripe/webhook` hears from Stripe.
 - `server/verification/test-homes.ts`: homes that testing mode opens without a check.
 
 ## Opening a document
@@ -32,12 +34,26 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   approval is taken back or the reason is changed.
 - An address is verified once, on whichever account; the database has a unique key for it. While two wait, each case names the
   other.
+- The case shows the owner that public records name for this address, and the name on the seller's ID check. Both only help: records are
+  often old, and homes belong to trusts. The admin decides. `recordOwnerVersion` says for which address the owner was found.
 - When an approval is taken back, the home's invites and chats go on hold until it is verified again.
+
+## ID checks
+
+- `IdentityCheck` has one open row for each account. It goes from unpaid to paid, to Stripe's check, and to verified.
+- What a message from Stripe or an address says is never believed: it only tells us to ask Stripe (`currentCheck`,
+  `heardFromStripe`). The page asks as well, so nobody waits for a message that got lost.
+- Paid once is paid: an open payment page is used again, and a failed check goes on without another payment.
+- A check gives its badge once (`badgeGivenAt`). When an admin ends that badge, publishing again does not bring it back.
+- Whatever changes a name holds the account's row first, as the check does. Otherwise somebody could be verified and carry another name.
+- `requireIdentity()` stands in front of the first publishing and of every invite, on the server. Without Stripe's keys it lets everybody by.
+- `ID_CHECKS=1 npm run dev` has them on this computer, with `scripts/local/stripe.mjs` in place of Stripe, and `ID_CHECKS=1 npm run journey`
+  walks through them.
 
 ## Badges
 
 - Approving a document gives its badge in the same moment, and rejecting it later ends the badge: there is no badge without its
-  document.
+  document or its ID check.
 - A badge counts until the day its document says, which the admin copies from a pre-approval or a photo ID. Without one, and at
   most, a pre-approval and proof of funds count 90 days and a photo ID a year, from the first approval.
 - A badge about money counts for homes up to the price its document is enough for (`coversBudget`), which the reviewer reads:
@@ -50,11 +66,11 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - Only the newest document of a kind can wait or be approved. The badge of an older one counts until then, and is not ended "by
   mistake": nobody would look at that document again (`canGoBack`).
 - A badge stops counting the minute it expires. The clock writes that down, and has reminded the buyer 14 and 3 days before.
-- A badge says what an admin has seen on paper. No text may promise financing, an invite or a sale because of it.
+- A badge says what an admin has seen on paper, or Stripe on an ID. No text may promise financing, an invite or a sale because of it.
 
 ## Testing mode
 
-- `testingMode()` is for the time in which only the team uses Liber. Then an admin can open a home for invites with "Test
+- `testingMode()` is for the time in which only the team uses LiberDoor. Then an admin can open a home for invites with "Test
   approval", which says everywhere that ownership was not checked and never becomes a verification.
 - Once it is off, everything it gave away ends by itself within a minute (`clearTestApprovals()`, a job): test homes, test badges,
   and sellers nobody has approved. What rests on them goes on hold and stays readable. Admins are different: `admin-ops.md`.

@@ -54,3 +54,9 @@
 .date {
   white-space: nowrap;
 }
+
+/* To the paid ID check, where the other rows take a file. */
+.check {
+  justify-self: start;
+  margin-top: 8px;
+}

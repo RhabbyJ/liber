@@ -18,7 +18,7 @@ import { archiveHome, changeAddress } from "./change";
 import { sendForReview } from "./ownership";
 
 vi.mock("../uploads/storage", async () => (await import("../uploads/storage.test-helper")).fakeStorage);
-beforeAll(() => { vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", ""); vi.stubEnv("MAPBOX_LOOKUP_TOKEN", ""); vi.stubEnv("ATTOM_API_KEY", ""); });
+beforeAll(() => { vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", ""); vi.stubEnv("MAPBOX_LOOKUP_TOKEN", ""); vi.stubEnv("MELISSA_LICENSE_KEY", ""); });
 afterAll(() => { vi.unstubAllEnvs(); });
 
 const db = prisma as unknown as Tx;

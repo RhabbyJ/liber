@@ -63,7 +63,7 @@ export function AddressCombobox({ autoFocus, onLeave, onManual, onPick, onText, 
 
   const note = wanted && lacksNumber(wanted) ? "Start with the house number, like 1200 Oak St."
     : !shown ? ""
-      : shown.kind === "outside" ? "This is outside Los Angeles County, the only place Liber covers."
+      : shown.kind === "outside" ? "This is outside Los Angeles County, the only place LiberDoor covers."
         : shown.kind === "refused" ? shown.message
           : hits.length || busy ? "" : "We can't find this address in Los Angeles County.";
   const visible = open && (note !== "" || count > 0);

@@ -42,7 +42,7 @@ export type State = {
   outbox: Record<string, Outgoing[]>;
   /** Why a chat could not be opened. */
   problems: Record<string, Problem & { gone: boolean }>;
-  /** "away" while Liber does not answer, "out" when it no longer takes this browser for the person the page was made for. */
+  /** "away" while LiberDoor does not answer, "out" when it no longer takes this browser for the person the page was made for. */
   reach: "" | "away" | "out";
   search: SearchState | null;
   /** The line that a search has found. The reader begins there, as soon as it is `ready`. `key` is another one each time. */

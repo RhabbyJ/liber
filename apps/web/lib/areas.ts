@@ -1,6 +1,6 @@
 import { createAreaIndex, namesIn } from "./area-search";
 
-/** A place Liber covers. The whole list goes to the browser once, so it carries only what people see or type. */
+/** A place LiberDoor covers. The whole list goes to the browser once, so it carries only what people see or type. */
 export type Area = {
   /** West, south, east, north. */
   box: [number, number, number, number];
@@ -22,7 +22,7 @@ export type Area = {
   within?: string[];
 };
 
-/** The region that is everything Liber covers. */
+/** The region that is everything LiberDoor covers. */
 export const COUNTY = "los-angeles-county";
 const COUNTY_NAME = "Los Angeles County";
 
@@ -67,7 +67,7 @@ export function wishName({ city, label }: { city: string | null; label: string }
 /** The small line under a name: "City", "Neighborhood in Los Angeles", "ZIP code in Echo Park and Silver Lake". */
 export function areaContext({ city, name, type }: Pick<Area, "city" | "type"> & { name?: string }) {
   if (type === "city") return "City";
-  if (type === "region") return name === COUNTY_NAME ? "Everything on Liber" : "Region";
+  if (type === "region") return name === COUNTY_NAME ? "Everything on LiberDoor" : "Region";
   if (type === "neighborhood") return city ? `Neighborhood in ${city}` : "Community";
   return city ? `ZIP code in ${city}` : "ZIP code";
 }

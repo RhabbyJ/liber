@@ -69,7 +69,7 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
       for (let tries = 0; await phone.evaluate(`window.before ? null : ${box}`).catch(() => null) !== "92101"; tries += 1) { assert(tries < 300, "The typed address is gone."); await sleep(100); }
       await phone.drawn();
       await phone.click("Add home");
-      await phone.see("Liber only covers Los Angeles County.");
+      await phone.see("LiberDoor only covers Los Angeles County.");
       await phone.fill("ZIP code", "91104");
       await phone.see("Add home");
       await twice(phone, "Add home");

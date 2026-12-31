@@ -26,7 +26,7 @@ export const endExpiredBadges = (deadline: number) => eachDue(deadline, (tx, ski
 async (tx, { badge, expiresAt, id, isTest, userId }) => {
   if (isTest) return;
   await notify(tx, "BADGE_ENDED", userId, {
-    badge: labelOf(BADGES, badge), badgeId: id, href: badgeHref(badge), reason: `It counted until ${date(expiresAt)}. Upload a current document to get it back.`,
+    badge: labelOf(BADGES, badge), badgeId: id, href: badgeHref(badge), reason: `It counted until ${date(expiresAt)}. Renew it to get it back.`,
   });
 });
 

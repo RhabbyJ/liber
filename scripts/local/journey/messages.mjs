@@ -82,7 +82,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await connected(phone, true);
     await desk.hear("Saturday would be best.");
     await phone.gone("Sending");
-    // Closed before it is sent, it goes out from the next page of Liber, whichever that is.
+    // Closed before it is sent, it goes out from the next page of LiberDoor, whichever that is.
     await connected(phone, false);
     await phone.fill("Message to Nora", "Before noon.");
     await phone.click("Send");

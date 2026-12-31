@@ -78,7 +78,7 @@ export function placesProblem(areas: readonly { closed?: boolean; name: string }
   if (!areas.length) return "Choose at least one place.";
   const closed = areas.filter((area) => area.closed).map(({ name }) => name);
   if (!closed.length) return "";
-  return `Liber no longer covers ${closed.join(" and ")}. ${areas.length === closed.length ? "Choose another place." : "Remove it or choose another place."}`;
+  return `LiberDoor no longer covers ${closed.join(" and ")}. ${areas.length === closed.length ? "Choose another place." : "Remove it or choose another place."}`;
 }
 
 const CONTACT = [
@@ -93,14 +93,14 @@ const CONTACT = [
   ["a phone number", /(?<!\$|\d[.,]?)(?:\+?1[\s.-]*)?\(?\d{3}\)?[\s./-]*\d{3}[\s./-]*\d{4}(?!\d|,\d)|\+\d[\d\s().-]{8,}\d/],
 ] as const;
 
-/** Whether a text for sellers holds a way around Liber, in words, or null. */
+/** Whether a text for sellers holds a way around LiberDoor, in words, or null. */
 export const contactDetailIn = (text: string) => CONTACT.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
 
 /** Why a text cannot stay as it is, or an empty string. */
 export function bioProblem(text: string) {
   if ([...text.trim()].length > BIO_MAX) return `Keep it to ${BIO_MAX} characters.`;
   const found = contactDetailIn(text);
-  return found ? `This looks like ${found}. Leave it out: sellers reach you on Liber, and your contact details stay private.` : "";
+  return found ? `This looks like ${found}. Leave it out: sellers reach you on LiberDoor, and your contact details stay private.` : "";
 }
 
 // Words about people that are hardly ever about a home: "family room", "single-family", "a baby grand" and "church-style

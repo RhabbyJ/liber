@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { areaContext, partInText } from "../../lib/areas";
 import { areaCatalogue } from "./catalogue";
 
-describe("the places Liber covers", () => {
+describe("the places LiberDoor covers", () => {
   it("all have a name of their own", async () => {
     const { areas } = await areaCatalogue();
     expect(areas.length).toBeGreaterThan(600);

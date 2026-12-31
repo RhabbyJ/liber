@@ -148,9 +148,9 @@
 }
 
 .tile[data-selected] > .tick {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--on-green);
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
 }
 
 .caption {

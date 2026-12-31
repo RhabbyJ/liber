@@ -76,7 +76,7 @@ export function sumsOf(role: LoiRole, money: LoiMyMoney, terms: LoiTerms, other:
   const { calculationVersion, cashCents, creditCents, depositCents, downCents, monthlyRentCents, priceCents, rentBackCents, theirs } = money;
   const label = SUM_LABEL[role];
   if (cashCents === null) {
-    return { after: [], basis: "", beside: [], complete: false, label, lines: [], notes: ["When this version was submitted, Liber did not work out costs yet."], total: null };
+    return { after: [], basis: "", beside: [], complete: false, label, lines: [], notes: ["When this version was submitted, LiberDoor did not work out costs yet."], total: null };
   }
 
   const buying = role === "BUYER";

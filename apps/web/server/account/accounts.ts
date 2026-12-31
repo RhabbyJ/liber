@@ -5,7 +5,7 @@ import type { AppRole } from "../authz";
 import { mailPauseLeft } from "./limits";
 import { sign } from "./sealed";
 
-/** A sign-in address as Supabase knows it, beside the person Liber knows. Never leaves the server. */
+/** A sign-in address as Supabase knows it, beside the person LiberDoor knows. Never leaves the server. */
 export type Account = {
   confirmed: boolean;
   email: string;
@@ -14,7 +14,7 @@ export type Account = {
   isNew: boolean;
   /** Changes with the password, see passwordMark(). */
   mark: string;
-  /** Null when Liber has no person for this address, or another one: nobody gets in until somebody has looked at it. */
+  /** Null when LiberDoor has no person for this address, or another one: nobody gets in until somebody has looked at it. */
   person: { name: string; roles: AppRole[]; status: "ACTIVE" | "SUSPENDED"; suspendedReason: string | null } | null;
   /** When the last sign-up code went out. It works for an hour. */
   signupCodeAt: Date | null;

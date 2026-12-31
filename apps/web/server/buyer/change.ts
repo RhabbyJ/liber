@@ -6,6 +6,7 @@ import { AppError, conflict, invalid } from "../core/errors";
 import { summarizeError } from "../error-summary";
 import { isRunning } from "../buyers/facts";
 import { numberOf } from "../homes/facts";
+import { giveIdentityBadge, requireIdentity } from "../identity/check";
 import { combine } from "./combine";
 import { answersOf, ownProfileSelect, placeOf, placeSelect, type OwnProfileRow } from "./profile";
 
@@ -92,9 +93,10 @@ export function publishProfile(userId: string) {
     if (row.status === "PAUSED" && answers.areas.some(({ closed }) => !closed)) delete problems.areas;
     const messages = Object.values(problems);
     if (messages.length) throw invalid(messages.length === 1 ? messages[0]! : "A few answers are still missing.", problems);
+    if (answer.first) await requireIdentity(tx, userId, "One last step: verify your ID, and sellers can find you.");
     const now = new Date();
     // Off and on again is nothing new, or the switch would be a way to the top of the newest buyers. A week away is.
-    // Profiles that were paused before Liber remembered since when go by their last change.
+    // Profiles that were paused before LiberDoor remembered since when go by their last change.
     const isNew = row.status === "DRAFT" || now.getTime() - (row.pausedAt ?? row.updatedAt).getTime() > WEEK;
     const tidy = tidyProfile(answers);
     await tx.buyerProfile.update({
@@ -105,6 +107,7 @@ export function publishProfile(userId: string) {
       },
       select: { id: true }, where: { id: row.id },
     });
+    await giveIdentityBadge(tx, userId); // for whoever was verified before they had a profile
     return answer;
   });
 }

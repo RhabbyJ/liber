@@ -112,7 +112,7 @@ export function PhotoTile({ count, home, index, moving, onCaption, onCover, onDe
 /** A photo on its way, where it will stand. */
 export function UploadTile({ place, queue, upload: { id, name, preview, state } }: { place: number; queue: ReturnType<typeof createPhotoQueue>; upload: PhotoUpload }) {
   const part = useSyncExternalStore(queue.subscribe, () => queue.part(id), () => 0);
-  // All of it is there, and Liber is storing it. That cannot be called back.
+  // All of it is there, and LiberDoor is storing it. That cannot be called back.
   const storing = state === "sending" && part >= 1;
   return (
     <li className={styles.tile} data-cover={place === 0 ? "" : undefined} data-id={id} data-uploading="" style={{ order: place }}>

@@ -186,7 +186,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
         await phone.click("Withdraw");
       };
 
-      await step("photos of a letter become one PDF, only its owner and Liber can open it, and it can be taken back", async () => {
+      await step("photos of a letter become one PDF, only its owner and LiberDoor can open it, and it can be taken back", async () => {
         const broken = path.join(folder, "page 4.jpg");
         writeFileSync(broken, "This is no picture.");
         await phone.upload("Add your letter", ...["house-1", "house-2", "house-3"].map((name) => `apps/web/public/images/homes/${name}.webp`), broken);
@@ -254,7 +254,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
         assert.equal((await pass(32)).status, "ACTIVE");
         return assert.deepEqual(await mails(), []);
       }
-      assert.match(asked.text, /^You were last on Liber on .+\. If you don't come back by .+, sellers can no longer find you\.$/);
+      assert.match(asked.text, /^You were last on LiberDoor on .+\. If you don't come back by .+, sellers can no longer find you\.$/);
       await clock("Send emails"); // Only whoever the mail has reached is paused.
       assert.equal((await pass(32)).status, "PAUSED");
       assert.equal((await mails()).length, 2);

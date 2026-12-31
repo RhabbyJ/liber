@@ -222,7 +222,7 @@ describe("the clock", () => {
     expect([await told(tx, soon.buyerId), await told(tx, soon.sellerId)]).toEqual([["TOUR_REMINDER"], ["TOUR_REMINDER"]]);
     for (const { buyerId, sellerId } of [later, fresh]) expect([await told(tx, buyerId), await told(tx, sellerId)]).toEqual([[], []]);
 
-    // Nobody should go to a seller Liber has just stopped, and whoever would, hears it again when the hold is over.
+    // Nobody should go to a seller LiberDoor has just stopped, and whoever would, hears it again when the hold is over.
     expect([await told(tx, paused.buyerId), await told(tx, paused.sellerId)]).toEqual([["TOUR_HELD"], ["TOUR_HELD"]]);
     await tx.notification.updateMany({ data: { readAt: new Date() }, where: { userId: paused.sellerId } });
     await tx.sellerAccess.update({ data: { status: "APPROVED" }, where: { userId: paused.sellerId } });

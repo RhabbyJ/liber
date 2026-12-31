@@ -147,7 +147,7 @@ export function CreditEditor({ errors, hint, onTerms, terms }: EditProps) {
 }
 
 type CostKey = Extract<LoiKey, "escrow" | "hoaCertificate" | "hoaDocuments" | "hoaTransfer" | "itemsCharge" | "retrofit" | "title" | "transferTax">;
-/** Where Liber knows what it usually costs. */
+/** Where LiberDoor knows what it usually costs. */
 const ESTIMATED: CostKey[] = ["escrow", "title", "transferTax"];
 
 /** Who pays for something, and what it costs once somebody knows. */

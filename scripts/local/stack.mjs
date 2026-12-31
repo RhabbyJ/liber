@@ -1,10 +1,11 @@
-// Liber on this computer only: a real Supabase (Auth, Postgres, Storage, Realtime) in Docker,
+// LiberDoor on this computer only: a real Supabase (Auth, Postgres, Storage, Realtime) in Docker,
 // the current schema, the real Los Angeles areas and labelled test people.
 // Every address here is this machine and nothing can override it, so it never reaches production.
 //
 //   npm run dev                    start everything and run the site on http://localhost:3004
 //   npm run dev -- --built         the production build on the same data, on http://localhost:3005: as it goes live, and as fast
 //   npm run journey                people use the site in real browsers
+//   ID_CHECKS=1 npm run dev        the same with paid ID checks: scripts/local/stripe.mjs stands in for Stripe
 //   npm run dev -- run <command>   run any command against the local database
 //   npm run dev -- reset           wipe the local data and seed it again
 //   npm run dev -- stop            stop the containers and keep the data
@@ -22,6 +23,7 @@ import pg from "pg";
 import { writeBaseline } from "../generate-current-baseline.mjs";
 import { compareMigrations, migrationFiles } from "../readiness.mjs";
 import { seedPeople } from "./people.mjs";
+import { startStripe, STRIPE_ENVIRONMENT } from "./stripe.mjs";
 
 export const DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:55322/postgres";
 /** The development server, or the production build beside it: one word on the command line, for every script in this folder. */
@@ -70,6 +72,7 @@ export function startSite(keys, stdio = "inherit") {
     if (build.status !== 0) throw new Error(`The site could not be built.\n${(build.stdout + build.stderr).slice(-4000)}`);
   }
   startClock();
+  if (process.env.ID_CHECKS) startStripe(SITE_URL);
   // A day of edits would let the development server grow to many gigabytes. Next.js starts it anew near this limit (in MB).
   if (!BUILT) env.NODE_OPTIONS = "--max-old-space-size=4096";
   // Without fast refresh on the server: after an edit that did not compile it can go on answering with old code.
@@ -130,6 +133,7 @@ function localEnvironment(keys) {
     NEXT_PUBLIC_SUPABASE_URL: API_URL,
     SITE_URL,
     SUPABASE_SERVICE_ROLE_KEY: keys.SERVICE_ROLE_KEY,
+    ...(process.env.ID_CHECKS ? STRIPE_ENVIRONMENT : {}),
   });
 }
 

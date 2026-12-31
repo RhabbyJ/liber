@@ -369,7 +369,7 @@ export function AreaCombobox({ chosen, className = "", label, onClear, onHere, o
   );
 }
 
-const OUTSIDE = "Liber covers Los Angeles County only.";
+const OUTSIDE = "LiberDoor covers Los Angeles County only.";
 const unknown = (text: string) => `We don't know “${text}”. Try a city or a ZIP code.`;
 
 /** What stands under a place: what it is, or what it has to do with the places somebody has already. */

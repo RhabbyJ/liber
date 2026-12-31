@@ -13,7 +13,7 @@ export function SaveLine({ saving }: { saving: Saving }) {
 function wordsFor(saving: Saving) {
   switch (saving.kind) {
     case "idle": return null;
-    case "offline": return <>Not saved yet. Liber keeps trying.</>;
+    case "offline": return <>Not saved yet. LiberDoor keeps trying.</>;
     // Of another device a dialog tells, see Elsewhere.
     case "refused": return saving.code === "DRAFT_CHANGED" ? null : <span>{saving.code === "SIGNED_OUT" ? "You're logged out." : saving.words} <WayOut code={saving.code ?? ""} /></span>;
     case "saved": return <><Icon name="check" size={16} />Saved</>;

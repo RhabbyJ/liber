@@ -14,7 +14,7 @@ import { askForSellerAccess, introduce } from "./accounts";
 import { askForAddress, checkAddressCode, newAddressOf, sendAddressCodesAgain } from "./addresses";
 import { browserAuth, refused } from "./door";
 import * as input from "./input";
-import { isNameChecked } from "./me";
+import { changeMyName } from "./me";
 import { changePassword } from "./passwords";
 
 const HOUR = 60 * 60;
@@ -23,10 +23,7 @@ const visitor = async () => ({ address: clientIpFromHeaders(await headers()) });
 export const saveName = action({
   input: z.object({ name: input.fullName }), limit: { max: 20, name: "account-name", per: HOUR }, name: "account.name",
 }, async ({ input: { name }, user }) => {
-  if (name !== user.name) {
-    if (await isNameChecked(user.id)) throw conflict("Your name is on papers you sent us, so only we can change it.");
-    await prisma.user.update({ data: { name }, select: { id: true }, where: { id: user.id } });
-  }
+  if (name !== user.name) await changeMyName(user.id, name);
   refresh();
   return { message: "Saved" };
 });

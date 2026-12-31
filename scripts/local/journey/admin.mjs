@@ -266,7 +266,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await page.click(`css=a[href^="/admin/reports/${report}"]`);
       await page.see("Wire $5,000 to my account first.");
       await page.click("Take action");
-      for (const words of ["Hide the message", "End the chat", "Asking for money or a deal outside of Liber.", "Take action"]) await page.click(words);
+      for (const words of ["Hide the message", "End the chat", "Asking for money or a deal outside of LiberDoor.", "Take action"]) await page.click(words);
       await page.see("The report about Faye Finch is decided: you hid the message and ended the chat");
       await late.click("Dismiss");
       await late.see("Robin already decided this report.");

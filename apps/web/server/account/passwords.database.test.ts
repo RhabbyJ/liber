@@ -91,7 +91,7 @@ describe("logging in", () => {
     expect(here.session()).toBeNull();
   }));
 
-  it("stops a person whom Liber suspended before Supabase heard of it", () => undone(async (tx) => {
+  it("stops a person whom LiberDoor suspended before Supabase heard of it", () => undone(async (tx) => {
     const id = await account(tx, { email: EMAIL, password: PASSWORD });
     await tx.user.update({ data: { status: "SUSPENDED", suspendedAt: new Date() }, where: { id } });
     const here = browser();
@@ -126,7 +126,7 @@ describe("logging in", () => {
   it("does not blame the password for an outage", () => undone(async (tx) => {
     await account(tx, { email: EMAIL, password: PASSWORD });
     supabase.isDown = true;
-    expect(await browser()(() => logIn())).toMatchObject({ code: "UNAVAILABLE", errors: undefined, message: "Liber can't be reached right now. Try again in a minute." });
+    expect(await browser()(() => logIn())).toMatchObject({ code: "UNAVAILABLE", errors: undefined, message: "LiberDoor can't be reached right now. Try again in a minute." });
   }));
 
   it("stops guessing, and never keeps the owner out with it", () => undone(async (tx) => {

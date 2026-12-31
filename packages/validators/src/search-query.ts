@@ -56,7 +56,7 @@ export const EMPTY_SEARCH: SearchQuery = {
   size: null, sort: null, type: null, within: null, year: null,
 };
 
-/** The place that is everything Liber covers. A search looks there anyway, so as a place it is the same as none. */
+/** The place that is everything LiberDoor covers. A search looks there anyway, so as a place it is the same as none. */
 const EVERYWHERE = "los-angeles-county";
 const ROOMS: readonly (keyof SearchQuery)[] = ["baths", "beds", "condition", "features", "size", "year"];
 

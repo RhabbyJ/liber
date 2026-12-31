@@ -20,7 +20,7 @@ export async function newAddressOf(userId: string): Promise<NewAddress | null> {
 
 type Me = { email: string; id: string };
 const tookTooLong = () => new AppError("NOT_WAITING", "This took too long. Start again with the new email.");
-const cannotBeUsed = () => invalid("This address can't be used.", { email: "This address can't be used. It may have its own Liber account." });
+const cannotBeUsed = () => invalid("This address can't be used.", { email: "This address can't be used. It may have its own LiberDoor account." });
 
 /**
  * Asks to move the account to another address. Both mailboxes get a code, so neither an open laptop nor somebody with

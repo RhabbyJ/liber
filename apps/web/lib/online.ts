@@ -1,17 +1,17 @@
 import { useOffline } from "next/offline";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-/** Whether the browser has a network at all. It can have one and still not reach Liber. */
+/** Whether the browser has a network at all. It can have one and still not reach LiberDoor. */
 export function useOnline() {
   return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 }
 
 /**
- * Whether Liber has been out of reach for a moment already. Most interruptions are over before anybody notices them.
+ * Whether LiberDoor has been out of reach for a moment already. Most interruptions are over before anybody notices them.
  * `isAway` is what a page knows from requests of its own, which Next.js does not see.
  */
 export function useDisconnected(isAway = false) {
-  // Next.js notices when Liber cannot be reached, but changes its mind on every try. The browser knows whether there is a network.
+  // Next.js notices when LiberDoor cannot be reached, but changes its mind on every try. The browser knows whether there is a network.
   const isOnline = useOnline();
   const isUnreachable = useOffline();
   const isOffline = isAway || !isOnline || isUnreachable;

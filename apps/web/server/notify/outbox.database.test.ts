@@ -24,7 +24,7 @@ vi.mock("../admin/waiting", async (original) => {
 });
 vi.mock("./wanted", async (original) => ({ isStillTrue: vi.fn((await original<typeof import("./wanted")>()).isStillTrue) }));
 
-const RESEND: Sender = { from: "Liber <hello@liber.example>", key: "none", kind: "RESEND", origin: "https://liber.example" };
+const RESEND: Sender = { from: "LiberDoor <hello@liber.example>", key: "none", kind: "RESEND", origin: "https://liber.example" };
 /** Not one of the addresses that count as made up, and yet nobody's: this ending never leaves a local network. */
 const NOWHERE = "people.local";
 const soon = () => Date.now() + 60_000;
@@ -40,7 +40,7 @@ function post(...answers: Delivery[]) {
   return { given, run: () => sendMail(soon(), { pause: 0, send, sender: RESEND }), send };
 }
 
-/** Somebody with an address that exists as far as Liber can tell. */
+/** Somebody with an address that exists as far as LiberDoor can tell. */
 async function reader(tx: Tx, roles: Parameters<typeof person>[1] = ["BUYER"]) {
   const id = await person(tx, roles);
   await tx.user.update({ data: { email: `${id}@${NOWHERE}` }, where: { id } });
@@ -103,7 +103,7 @@ describe("sending", () => {
     await queueMail(tx, { at: ago(1_000), eventKey: "SIGNUP_AGAIN", href: "/login", kind: "SIGNUP_AGAIN", subjectId: again, userId: again });
     const { given, run } = post({ id: null, state: "SENT" });
     await run();
-    expect(given.map(({ mail }) => mail.subject)).toEqual(["You already have a Liber account", "A buyer declined your invite", "Decisions are waiting on Liber"]);
+    expect(given.map(({ mail }) => mail.subject)).toEqual(["You already have a LiberDoor account", "A buyer declined your invite", "Decisions are waiting on LiberDoor"]);
   }));
 
   it("keeps the words it was queued with", alone(async (tx) => {
@@ -197,7 +197,7 @@ describe("what one person would be told at the same time", () => {
     await tx.emailOutbox.updateMany({ data: { nextAttemptAt: ago(1_000) } });
     const { given, run } = post({ id: null, state: "SENT" });
     await run();
-    expect(given.map(({ mail }) => mail.subject)).toEqual(["You already have a Liber account", "One of your badges has ended"]);
+    expect(given.map(({ mail }) => mail.subject)).toEqual(["You already have a LiberDoor account", "One of your badges has ended"]);
   }));
 });
 
@@ -232,12 +232,12 @@ describe("mail nobody needs any more is not sent, and says why", () => {
     await skipped(tx, (await tx.emailOutbox.findFirstOrThrow({ where: { userId } })).id, "The account is suspended.");
   }));
 
-  it("when they saw it on Liber first", alone(async (tx) => {
+  it("when they saw it on LiberDoor first", alone(async (tx) => {
     const userId = await reader(tx);
     await notify(tx, "BADGE_ENDED", userId, { badge: "Pre-approval", badgeId: randomUUID(), href: "/buyer/badges#pre-approval", reason: "It ended." });
     await tx.emailOutbox.updateMany({ data: { nextAttemptAt: new Date(Date.now() - 1_000) }, where: { userId } });
     await tx.notification.updateMany({ data: { readAt: new Date() }, where: { userId } });
-    await skipped(tx, (await tx.emailOutbox.findFirstOrThrow({ where: { userId } })).id, "They saw it on Liber first.");
+    await skipped(tx, (await tx.emailOutbox.findFirstOrThrow({ where: { userId } })).id, "They saw it on LiberDoor first.");
   }));
 
   it("when something newer took its place in the bell", alone(async (tx) => {
@@ -270,16 +270,16 @@ describe("mail nobody needs any more is not sent, and says why", () => {
     await skipped(tx, id, "It is a test account.");
   }));
 
-  it("when Liber has forgotten the kind", alone(async (tx) => {
+  it("when LiberDoor has forgotten the kind", alone(async (tx) => {
     const { id } = await waitingMail(tx, await reader(tx));
     await tx.emailOutbox.update({ data: { kind: "INVITE_SENT_OLD" }, where: { id } });
-    await skipped(tx, id, "Liber does not send this anymore.");
+    await skipped(tx, id, "LiberDoor does not send this anymore.");
   }));
 
   it("when it is from the time before mails were queued with their words", alone(async (tx) => {
     const { id, subjectId } = await waitingMail(tx, await reader(tx));
     await tx.emailOutbox.update({ data: { data: { due: ago(1_000).toISOString(), eventKey: `INVITE_DECLINED:${subjectId}`, href: "/" } }, where: { id } });
-    await skipped(tx, id, "Liber does not send this anymore.");
+    await skipped(tx, id, "LiberDoor does not send this anymore.");
   }));
 
   it("but what is about the account itself always goes out", alone(async (tx) => {
@@ -327,7 +327,7 @@ describe("when it does not go through", () => {
     expect(given).toHaveLength(1);
     expect(await statuses(tx, odd.id, fine.id, elsewhere.id)).toEqual(["PENDING", "SENT", "PENDING"]);
     expect(await now(tx, odd.id)).toMatchObject({ attempts: 1, lastError: "That is no id.", leaseUntil: null });
-    expect(await now(tx, elsewhere.id)).toMatchObject({ attempts: 1, lastError: "A mail may only lead to Liber." });
+    expect(await now(tx, elsewhere.id)).toMatchObject({ attempts: 1, lastError: "A mail may only lead to LiberDoor." });
 
     await tx.$executeRaw`UPDATE public."EmailOutbox" SET "nextAttemptAt" = timezone('utc', now()), data = data || jsonb_build_object('due', now() - interval '49 hours') WHERE id = ${odd.id}`;
     vi.mocked(isStillTrue).mockImplementationOnce(cannotTell);

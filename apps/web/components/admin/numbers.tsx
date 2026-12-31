@@ -7,7 +7,7 @@ import type { Measure, Numbers } from "../../server/admin/numbers";
 import { Dialog, DialogBody } from "../ui/dialog";
 import styles from "./numbers.module.css";
 
-/** How Liber goes: what there is, what the last seven days brought, and a small line for the weeks before. */
+/** How LiberDoor goes: what there is, what the last seven days brought, and a small line for the weeks before. */
 export function NumbersList({ measures, weeks }: Numbers) {
   const [open, setOpen] = useState(false);
   const there = measures.filter(({ now }) => now !== null);

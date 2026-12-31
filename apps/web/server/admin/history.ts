@@ -150,7 +150,7 @@ export async function history({ before, kind, person }: HistoryQuery, adminId: s
       return {
         after: end, at: row.createdAt.toISOString(), before: start!, id: row.id, note: typeof note === "string" && note.trim() ? note : null,
         // An account that is gone leaves its entries behind. What the clock did never had one.
-        by: actor ? { href: `/admin/people/${actor.id}`, name: accountName(actor) } : { href: null, name: rule && !rule.clock ? "A former admin" : "Liber" },
+        by: actor ? { href: `/admin/people/${actor.id}`, name: accountName(actor) } : { href: null, name: rule && !rule.clock ? "A former admin" : "LiberDoor" },
         it: text.includes("{it}") ? thingOf(row) : null,
       };
     }),

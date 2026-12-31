@@ -1,6 +1,6 @@
 // Is everything in place? Prints what is missing and never prints a value.
 //
-//   npm run readiness                 the settings Liber cannot run without
+//   npm run readiness                 the settings LiberDoor cannot run without
 //   npm run readiness -- --database   and the database: its migrations, what browsers can reach, the clock
 //   npm run readiness -- --launch     and everything that has to be true before the public may come in
 //
@@ -42,7 +42,11 @@ const supabaseKey = (prefix, role, problem) => (value) => (value.startsWith(pref
 const secretKey = (value, { launch }) => supabaseKey("sb_secret_", "service_role", "is not the secret key.")(value)
   ?? (launch && !value.startsWith("sb_secret_") ? "has to be a key that begins with sb_secret_, or Supabase counts all visitors as one." : null);
 
-/** `launch`: only has to be there when the public may come in. `optional`: Liber runs without it. */
+/** A test key takes no real money and checks no real ID. */
+const stripeKey = (value, { launch }) => (!/^(sk|rk)_(live|test)_/.test(value) ? "is not a secret or restricted key."
+  : launch && value.includes("_test_") ? "is a test key: it takes no real money and checks no real ID." : null);
+
+/** `launch`: only has to be there when the public may come in. `optional`: LiberDoor runs without it. */
 const SETTINGS = {
   DATABASE_URL: { check: address("postgres:", "postgresql:"), use: "The database, through its pool" },
   DIRECT_URL: { check: address("postgres:", "postgresql:"), use: "The database itself, for migrations" },
@@ -54,10 +58,13 @@ const SETTINGS = {
   CRON_SECRET: { check: long, launch: true, use: "Lets the clock in" },
   NEXT_PUBLIC_MAPBOX_TOKEN: { launch: true, use: "The map and address search" },
   MAPBOX_LOOKUP_TOKEN: { optional: true, use: "Address search with a key of its own, so that the map's can be tied to the site's address" },
-  ATTOM_API_KEY: { launch: true, use: "Facts about a home by its address" },
+  MELISSA_LICENSE_KEY: { launch: true, use: "Facts about a home and its recorded owner, by its address" },
   RESEND_API_KEY: { launch: true, use: "Sending mail" },
   RESEND_FROM_EMAIL: { launch: true, use: "The sender of mail" },
   LIBER_SUPPORT_EMAIL: { check: (value) => (cleanEmail(value) ? null : "has to be a plain address, like help@liber.example."), launch: true, use: "Where people reach a person" },
+  STRIPE_SECRET_KEY: { check: stripeKey, launch: true, use: "Paying for and doing ID checks" },
+  STRIPE_WEBHOOK_SECRET: { check: (value) => (value.startsWith("whsec_") ? null : "has to begin with whsec_."), launch: true, use: "Lets Stripe tell us about payments and ID checks" },
+  LIBER_ID_CHECK_PRICE: { check: (value) => (/^\d{1,3}(\.\d{2})?$/.test(value) && Number(value) >= 0.5 ? null : "has to be dollars, like 19 or 19.50."), optional: true, use: "What an ID check costs, instead of $19" },
   SENTRY_DSN: { optional: true, use: "Reports of errors" },
 };
 
@@ -74,6 +81,7 @@ export function settingsProblems(env, { launch = false } = {}) {
     }
   }
   if (Boolean(valueOf("RESEND_API_KEY")) !== Boolean(valueOf("RESEND_FROM_EMAIL")) && !launch) problems.push("RESEND_API_KEY and RESEND_FROM_EMAIL only work together.");
+  if (Boolean(valueOf("STRIPE_SECRET_KEY")) !== Boolean(valueOf("STRIPE_WEBHOOK_SECRET")) && !launch) problems.push("STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET only work together.");
   for (const [feature, off] of [["MESSAGING", "nobody can answer an invite"], ["LOI", "nobody can write a letter of intent"]]) {
     const isOn = valueOf(`LIBER_${feature}_V1_ENABLED`).toLowerCase();
     if (isOn !== "true") {
@@ -195,7 +203,7 @@ export async function authProblems(env, ask = fetch) {
     request("rest/v1/spatial_ref_sys?select=srid&limit=1"),
   ]);
   const problems = [];
-  if (table.ok) problems.push("Strangers reach the database through Supabase's Data API and can empty a table that Liber needs. Nothing here uses the Data API: turn it off.");
+  if (table.ok) problems.push("Strangers reach the database through Supabase's Data API and can empty a table that LiberDoor needs. Nothing here uses the Data API: turn it off.");
   if (settings.mailer_autoconfirm !== false) problems.push("Supabase takes every email address without asking its mailbox. Turn \"Confirm email\" on.");
   if (login.error_code !== "captcha_failed") problems.push("Supabase's bot check is off, so strangers can try passwords, have mails sent and find out who has an account, past this site and its limits.");
   return problems;

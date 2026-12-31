@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deliver, isMadeUp, mailSender, verdict, type Sender } from "./sender";
 
 const mail = { headers: { "List-Unsubscribe": "<https://liber.example/api/unsubscribe?t=x>" }, html: "<p>Hello</p>", subject: "Hello", text: "Hello", to: "maya@people.local" };
-const RESEND: Extract<Sender, { kind: "RESEND" }> = { from: "Liber <hello@liber.example>", key: "test-key", kind: "RESEND", origin: "https://liber.example", replyTo: "help@liber.example" };
+const RESEND: Extract<Sender, { kind: "RESEND" }> = { from: "LiberDoor <hello@liber.example>", key: "test-key", kind: "RESEND", origin: "https://liber.example", replyTo: "help@liber.example" };
 const answer = (status: number, body: unknown) => {
   const fetch = vi.fn(async () => new Response(JSON.stringify(body), { status }));
   vi.stubGlobal("fetch", fetch);

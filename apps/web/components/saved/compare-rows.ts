@@ -23,7 +23,7 @@ const ROWS: Row[] = [
   { key: "timeline", label: "Buying", open: "Not stated" },
   { key: "financing", label: "Paying with", open: "Not stated" },
   { key: "down", label: "Down payment", open: "Not stated" },
-  { key: "badges", label: "Checked by Liber", open: "Nothing yet" },
+  { key: "badges", label: "Checked by LiberDoor", open: "Nothing yet" },
   { key: "areas", label: "Places", match: "area", open: "Not stated" },
   { key: "type", label: "Home type", match: "type", open: "Any" },
   { key: "beds", label: "Bedrooms", match: "beds", open: "Any" },

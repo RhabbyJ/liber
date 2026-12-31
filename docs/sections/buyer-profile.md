@@ -2,7 +2,7 @@
 
 The profile is what sellers search: where, what and for how much somebody wants to buy. `/buyer/profile` asks for it one
 question at a time until it is published, and is the place to look after it from then on. On `/buyer/badges` a buyer shows
-Liber's reviewers what a seller cannot check.
+LiberDoor's reviewers what a seller cannot check.
 
 ## Where things are
 
@@ -33,13 +33,13 @@ Liber's reviewers what a seller cannot check.
 - `lastRefreshedAt` moves with every save and with publishing. `criteriaChangedAt` moves when an answer changes that a search can
   find, and when the profile comes back: alerts go by it. `publishedAt` makes a buyer new for sellers, so a pause (`pausedAt`) of
   less than a week leaves it alone.
-- Whoever was not on Liber for 30 days gets one mail, whatever their switches say, which names the day of the pause. After that day
+- Whoever was not on LiberDoor for 30 days gets one mail, whatever their switches say, which names the day of the pause. After that day
   the profile is paused, but only if the mail went out: the row in `EmailOutbox` says so and is kept long enough for that. One that
   did not go out is sent again a week later, with another day. Whoever began a profile and stopped hears of it once, a day after the
   last answer.
 - While the team hides a profile, the page says so with the reason. Only a real change moves `lastRefreshedAt` then, because that
   puts the profile in front of the team again.
-- A place Liber no longer covers stays on the list, and the page names it until it is gone from there. One open place is enough to
+- A place LiberDoor no longer covers stays on the list, and the page names it until it is gone from there. One open place is enough to
   stay online and to come back from a pause. Without one the database makes the profile a draft, and it is published again after
   another was chosen.
 - The buyer's own words are about the home and the plans, never about family, age, origin, religion or health: the hint says so,
@@ -48,13 +48,14 @@ Liber's reviewers what a seller cannot check.
 
 ## Rules of the badges
 
+- Where ID checks are on, the row for the photo ID leads to `/account/identity` instead of taking a file.
 - A badge has exactly one state and one next step, and `verification()` decides which. The order fits how the buyer pays.
 - A new document takes the place of one that still waits. A badge counts until the document after it is approved.
 - Withdrawing the document behind a badge ends the badge, and the question says so before. The action knows what the page showed,
   so nobody loses a badge that was approved a moment ago.
 - A badge whose paper is not enough for the buyer's highest price says so, with the two ways on: another budget, or a paper for
   more. Whoever has just saved such a budget reads it there, once.
-- Only the buyer and Liber's reviewers can open a document. Sellers see the badge, never the document.
+- Only the buyer and LiberDoor's reviewers can open a document. Sellers see the badge, never the document.
 - In testing mode (`testingMode()`) buyers can give themselves a test pre-approval. It is marked as a test wherever it is shown,
   never makes the buyer's own pages say "verified", never replaces a real badge, and ends after a day.
 
@@ -67,7 +68,7 @@ Liber's reviewers what a seller cannot check.
 - Boxes that come with the page have `autoComplete="off"`. Otherwise a browser can fill in by itself what stood there on an old
   page, and it looks like the answers that are saved.
 - An answer that never came leaves open what the server has. That part is sent once more without the state before it, and
-  "Publish" waits for it. A page that belongs to somebody else by now, or to a Liber that was replaced, tries nothing again.
+  "Publish" waits for it. A page that belongs to somebody else by now, or to a LiberDoor that was replaced, tries nothing again.
 - A document that waits for the connection or for the login is still on its way: the page asks before it is left, and does not
   read itself again, which after an ended session would lead to the login and lose the file.
 - A photo that did not become a page is named until the rest is sent or more photos are chosen. A letter that lacks a page would be

@@ -26,18 +26,17 @@
   .brand {
     align-items: center;
     display: inline-flex;
-    font-size: 23px;
-    font-weight: 800;
-    gap: 7px;
-    letter-spacing: -0.045em;
-    line-height: 1;
     min-height: 44px;
   }
 
-  .brand-mark {
+  .wordmark {
+    display: block;
+    height: 22px;
+    width: auto;
+  }
+
+  .wordmark-doors {
     fill: var(--green);
-    height: auto;
-    width: 1.35em;
   }
 
   .shell-actions {
@@ -169,8 +168,11 @@
     }
 
     .brand {
-      font-size: 26px;
       margin-right: 16px;
+    }
+
+    .wordmark {
+      height: 25px;
     }
 
     .shell-nav {
@@ -212,7 +214,7 @@
     }
   }
 
-  /* Guests: what Liber is for either side, and the way in. */
+  /* Guests: what LiberDoor is for either side, and the way in. */
   .shell-links {
     display: none;
     gap: 4px;
@@ -473,7 +475,7 @@
   }
 
   @media (forced-colors: active) {
-    .brand-mark {
+    .wordmark-doors {
       forced-color-adjust: none;
     }
 

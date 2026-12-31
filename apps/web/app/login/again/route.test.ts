@@ -17,7 +17,7 @@ describe("logging in again before a page can be shown", () => {
   it("leads a document to the login, says why, and keeps where they were going", () => {
     expect(leadsTo("?next=%2Fmessages%3Fwith%3D1")).toEqual([307, "/login?why=ended&next=%2Fmessages%3Fwith%3D1", "private, no-store"]);
     expect(leadsTo("?why=code")).toEqual([307, "/login?why=code", "private, no-store"]);
-    // Never away from Liber: the login itself looks at where it leads.
+    // Never away from LiberDoor: the login itself looks at where it leads.
     expect(leadsTo("?next=https%3A%2F%2Fattacker.test")).toEqual([307, "/login?why=ended&next=https%3A%2F%2Fattacker.test", "private, no-store"]);
   });
 

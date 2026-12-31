@@ -31,7 +31,7 @@ export function RoleField({ defaultValue }: { defaultValue?: SignupRole }) {
   }
 
   return (
-    <Field group hint={chosen ? NEXT[chosen] : LIBER} label="How will you use Liber?" name="role">
+    <Field group hint={chosen ? NEXT[chosen] : LIBER} label="How will you use LiberDoor?" name="role">
       <Segments block onValue={(value) => choose(value as SignupRole)} options={ROLES} value={chosen ?? ""} />
     </Field>
   );

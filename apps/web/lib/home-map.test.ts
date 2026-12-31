@@ -17,6 +17,6 @@ describe("where a home is", () => {
     expect(streetPicture([-118.1445, 34.1478], { height: 320, width: 800 })).toBeNull();
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "pk.test");
     expect(streetPicture([-118.1445, 34.1478], { height: 320, width: 800 }))
-      .toBe("https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+78c457(-118.144500,34.147800)/-118.144500,34.147800,14.5,0/800x320@2x?access_token=pk.test");
+      .toBe("https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+103d29(-118.144500,34.147800)/-118.144500,34.147800,14.5,0/800x320@2x?access_token=pk.test");
   });
 });

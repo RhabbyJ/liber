@@ -3,6 +3,7 @@
 //   npm run journey                      every walk
 //   npm run journey -- messages letters  only these
 //   npm run journey -- --built           on the production build instead of the development server
+//   ID_CHECKS=1 npm run journey          the paid ID checks, on a site that has them (scripts/local/stripe.mjs)
 //
 // Each file in ./journey is one walk: it exports `title` and a default function that gets the tools below. Every run and
 // every walk has people of its own, so walks never meet, can run side by side, and can be repeated.
@@ -29,7 +30,9 @@ const HOUSE = {
 };
 
 const began = Date.now();
-const names = readdirSync(new URL("./journey/", import.meta.url)).filter((file) => file.endsWith(".mjs")).map((file) => file.slice(0, -4)).sort();
+const names = readdirSync(new URL("./journey/", import.meta.url)).filter((file) => file.endsWith(".mjs")).map((file) => file.slice(0, -4)).sort()
+  // Where people have to pay for an ID check first, the other walks would all stop there.
+  .filter((name) => (name === "identity") === Boolean(process.env.ID_CHECKS));
 const isBuilt = process.argv.includes("--built");
 const wanted = process.argv.slice(2).filter((word) => word !== "--built");
 for (const name of wanted) if (!names.includes(name)) throw new Error(`There is no walk called ${name}. There are: ${names.join(", ")}.`);

@@ -7,7 +7,7 @@ import { watchHome } from "../search/saved-searches";
 import { testingMode } from "../testing-mode";
 
 /**
- * While only the team uses Liber, a home can be opened for invites without anybody checking who owns it. It counts for
+ * While only the team uses LiberDoor, a home can be opened for invites without anybody checking who owns it. It counts for
  * the present address only, is called a test home everywhere, and never becomes a verification.
  */
 export async function approveTestHome(actorId: string, propertyId: string) {

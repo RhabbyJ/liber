@@ -1,16 +1,17 @@
-# What Liber does
+# What LiberDoor does
 
 The scope, as the owner and the CEO decided it. `docs/PRODUCT.md` is the short version; this file wins over every other
 document. What is not in here is not built without the owner's word and a change to this file.
 
 ## In short
 
-Liber is a private directory of people who want to buy a home in Los Angeles County. Sellers search it, invite one buyer at a
-time to a home that is not listed anywhere, and the two continue in one chat, up to a letter of intent. Liber never makes an
+LiberDoor is a private directory of people who want to buy a home in Los Angeles County. Sellers search it, invite one buyer at a
+time to a home that is not listed anywhere, and the two continue in one chat, up to a letter of intent. LiberDoor never makes an
 offer, holds money or decides anything for them.
 
-1. A buyer signs up, describes the home they look for and publishes the profile. Papers reviewed by Liber earn it badges.
-2. A seller signs up, asks for access and adds a home. Liber checks who they are and that the home is theirs to sell.
+1. A buyer signs up, describes the home they look for and publishes the profile. Before the first time they
+   verify their ID. Papers reviewed by LiberDoor earn it more badges.
+2. A seller signs up, asks for access and adds a home. LiberDoor checks who they are and that the home is theirs to sell.
 3. The seller searches, sees who fits and why, and sends an invite by hand.
 4. The buyer sees the private home, replies, asks for a tour or declines.
 5. Both agree on a tour, and if they like, on terms for a contract that is prepared elsewhere.
@@ -20,21 +21,21 @@ offer, holds money or decides anything for them.
 One account can be a buyer, a seller or both, chosen at sign-up and checked by the server from the database at every step.
 Nobody can make themselves an admin.
 
-- **Guest**: the map with up to four buyers, the filters, and how Liber works.
+- **Guest**: the map with up to four buyers, the filters, and how LiberDoor works.
 - **Signed in, without access as a seller**: the same careful cards, but all of them.
 - **Approved seller**: full search, buyers' pages, invites from homes that are ready.
 - **Admin**: reviews access, homes, papers and reports. Admins see what a decision needs and never browse chats.
 
 **A name is never shown in full to other people.** They see the first name and the first letter of the last name, or a name of
 one word as it is, with a short code and an avatar with initials. The code tells apart two people with the same name. The full
-name, the e-mail address and the phone number belong to the account's owner and to reviews. Liber has no photos of people.
+name, the e-mail address and the phone number belong to the account's owner and to reviews. LiberDoor has no photos of people.
 
 A sign-up that nobody confirms for 30 days is removed. A browser stays logged in for 60 days after the last visit.
 
 ## The map (`/`)
 
 One map for everybody, and the home page. There is no marketing page in front of it and no second map. `/how-it-works` explains
-Liber in a few steps, with what it checks and what it is not. It has no invented numbers, people or quotes.
+LiberDoor in a few steps, with what it checks and what it is not. It has no invented numbers, people or quotes.
 
 - Guests may search and filter. They see at most four cards and the true total, then an invitation to sign up.
 - Cards for people without access carry no way to the person: no page, no code, no contact, no note, nothing about paying or
@@ -65,27 +66,41 @@ neighborhood or city somebody is in. Neither is kept. New places come as a revie
 - The first time it is one question on a screen, saved while it is answered, with what sellers will see beside it. The three it
   takes to publish come first: places, the kind of home, the budget. From there on the buyer publishes at once or answers the
   rest first. Afterwards each part is changed by itself.
-- One place, one home type and the highest price are required to publish. A published profile never loses them. A place Liber no
+- One place, one home type and the highest price are required to publish. A published profile never loses them. A place LiberDoor no
   longer covers is named on the buyer's page. One open place is enough to stay online and to come back from a pause.
 - Nothing about family, origin, religion, age or health: the form says so, and once more while such a word stands in the text.
   An e-mail address, a phone number, a link or an account name in the text is refused, and says why.
 - One switch, "Sellers can find you", hides the buyer from search and from new invites. Chats go on. Back within a week they are
   not shown as new again.
-- Sellers see when a buyer was last on Liber. One who was not there for 30 days is asked by mail whether they still look, and
+- Sellers see when a buyer was last on LiberDoor. One who was not there for 30 days is asked by mail whether they still look, and
   told on which day they are paused. After that day they are, and one press brings them back. Nobody is paused without that
   mail: one that did not go out is sent again a week later. Whoever began a profile and did not publish it hears of it once, a
   day later.
 - The buyer sees how many sellers opened the profile, never who.
 
+## ID checks
+
+The CEO's decision of December 2026: buyers and sellers both show who they are, and pay for it themselves.
+
+- A buyer needs an ID check before the profile is published for the first time, a seller before sending an invite. Whoever was
+  published before keeps going, and a photo ID that an admin approved for the badge counts as well. Everything else stays free.
+- It costs $19 once, a price the owner sets (`LIBER_ID_CHECK_PRICE`). Stripe takes the payment, then compares a driver's license,
+  state ID or passport with a selfie. A failed photo is tried again without paying again. After a refund the check doesn't count.
+- Every name of the account, at least a first and a last one, has to stand on the ID. If not, the account can take the
+  name on the ID, unless papers were already sent under the other one. Then only we can change it.
+- A passed check gives a buyer the identity badge. For a seller it says nothing about the home, whose papers are still reviewed.
+- Until both of Stripe's keys are there, nobody pays and nobody is asked for a check.
+
 ## Badges
 
-A badge says that an admin looked at a paper. It is never bought, claimed or given by a program.
+A badge says that an admin looked at a paper, or that Stripe checked an ID. What is paid for is the check, never the badge: nobody
+gets one who does not pass.
 
 | Badge | Rests on | Lasts |
 | --- | --- | --- |
 | Pre-approval reviewed | A lender's letter in the buyer's name | Until the day on the letter, at most 90 days |
 | Funds verified | A statement of the money the buyer brings, in cash or as a down payment | 90 days |
-| Identity verified | A government photo ID | Until the day on the ID, at most a year |
+| Identity verified | An ID check with Stripe, or before there was one a government photo ID | A year; a photo ID until the day on it, at most a year |
 
 - A paper is a PDF, or photos of its pages, which become one PDF. Approving it gives the badge in the same step. The reviewer
   copies the day from the paper, and a badge never counts longer than its kind can. A newer paper replaces one that still waits,
@@ -97,7 +112,7 @@ A badge says that an admin looked at a paper. It is never bought, claimed or giv
 - A buyer who pays cash and has the funds badge is shown as "Cash buyer, verified funds". Without it the page says "Cash", which
   nobody has checked.
 - Sellers see the badge and its date, never the paper. The buyer is reminded 14 and 3 days before it ends.
-- Not offered: deposit made, deal completed, no contingencies. Liber has no evidence for them.
+- Not offered: deposit made, deal completed, no contingencies. LiberDoor has no evidence for them.
 
 ## Searching
 
@@ -108,7 +123,7 @@ A badge says that an admin looked at a paper. It is never bought, claimed or giv
 - With one of the seller's homes chosen, every card says how it fits. After the buyers who fit come close matches: they miss one
   wish by a little, a tenth of the price for example, and say which and by how much. Another kind of home or a place far away is
   never close.
-- When nobody fits, Liber names the one change that brings the most buyers, and an approved seller asks with one press to hear
+- When nobody fits, LiberDoor names the one change that brings the most buyers, and an approved seller asks with one press to hear
   of new ones.
 - Order: best match, newest, highest budget, recently active. Never by anything about the person.
 - The price shows how many budgets include it. Over the list stands what the buyers in it are like together, when they are five
@@ -116,7 +131,7 @@ A badge says that an admin looked at a paper. It is never bought, claimed or giv
 - A search can be saved with an alert: off, daily from 8:00 in Los Angeles, or at once, which is at most every 15 minutes. Up to
   50 searches for each seller. New in one is who came in or changed what they want since the seller last looked at it, whom it
   did not find then and whom they never invited. An alert goes out only when somebody came whom none has told about yet. Its
-  number counts everybody who is new since the seller last looked. Once a home is ready Liber keeps such a search for it by
+  number counts everybody who is new since the seller last looked. Once a home is ready LiberDoor keeps such a search for it by
   itself, with a daily alert. The page of the home says so, and the seller can change or delete it like any other.
 - The menu leads back to the search as it was left. Pressed on the map itself it begins anew.
 - A seller can save, hide and compare buyers and keep a private note about each. Buyers never learn of it. The buyers a seller
@@ -153,11 +168,11 @@ last. Saved, Viewed and the comparison use that one too. Admins have a way from 
 
 ## A seller's homes
 
-A home in Liber is private. It is not a listing: nobody finds it, and only invited buyers see it.
+A home in LiberDoor is private. It is not a listing: nobody finds it, and only invited buyers see it.
 
 - The address comes first, and its ZIP code decides whether it lies in the county. The unit is asked for with a condo, townhouse
   or manufactured home. Public records and the map service help to fill in the rest, and what they filled in is marked until the
-  seller has checked it. One seller has each address once, up to 50 homes with up to 50 photos each. Descriptions and captions
+  seller has checked it. The owner those records name is shown to the admin who decides about the home, never to the seller. One seller has each address once, up to 50 homes with up to 50 photos each. Descriptions and captions
   hold no contact details or links.
 - **Ready for invites** means: the seller has access, a government ID and a utility, tax or mortgage bill with this name and
   address were reviewed, and the seller stated that they own the home or may sell it for its owner. Price and photos are asked
@@ -176,7 +191,7 @@ A home in Liber is private. It is not a listing: nobody finds it, and only invit
   when its address was approved for somebody else in the meantime.
 - Archiving a home ends what is waiting or open for it. An archived home can come back; its old chats stay readable. One that
   nobody was invited to and nobody has checked can be deleted for good, with its photos and papers.
-- Before anything ends, Liber says how many invites, chats and photos that is, names each tour and letter of intent that ends
+- Before anything ends, LiberDoor says how many invites, chats and photos that is, names each tour and letter of intent that ends
   with them, and waits for a yes to exactly that.
 - Every home shows what is open for it: invites, chats and letters, and whether it is the seller's turn.
 - Beside the asking price an approved seller sees how many buyers fit at every price. That says what budgets allow, never what
@@ -189,7 +204,7 @@ A home in Liber is private. It is not a listing: nobody finds it, and only invit
 - The opening is one of four reviewed sentences, kept with its version and its finished words, and a note of up to 500
   characters if the seller wants one. No contact details or links. Before sending, the seller sees exactly what the buyer gets.
   The words the seller wrote last about this home are one press away for the next buyer; nothing is filled in by itself.
-- A buyer has 48 hours to reply. The seller sees whether the invite was opened and may send one reminder after 24 hours. Liber
+- A buyer has 48 hours to reply. The seller sees whether the invite was opened and may send one reminder after 24 hours. LiberDoor
   reminds the buyer 24 and 4 hours before the end. When nobody answered in time, both are told. While an invite is on hold its
   time stands still: afterwards the buyer has at least a day.
 - One open invite per seller, buyer and home. After it ended, a new one is possible, and the seller sees how the last one ended.
@@ -227,7 +242,7 @@ These words stand, once and small, where an invite is sent and where it is answe
   chat as unread again. Muted and archived chats do not count, and muted ones send no mail about messages. Archived ones come
   back as soon as either of the two writes or does something.
 - What is written without a connection waits in that browser and goes out by itself within half an hour, from whatever page of
-  Liber is open there. After that it asks first. Outside of Messages, Liber says once at each visit that a message was not
+  LiberDoor is open there. After that it asks first. Outside of Messages, LiberDoor says once at each visit that a message was not
   sent, until that was seen in its chat.
 - Either can mute, archive, end the chat, block the other or report a message. A block ends everything between the two at once
   and can be taken back in the account; what it ended stays ended.
@@ -258,7 +273,7 @@ stays there until its time is over.
 ## Letters of intent (LOI)
 
 A letter of intent helps two people agree on terms before somebody prepares a contract. **It is not an offer, a contract or a
-signature, and Liber never says it is.** The words are fixed: "Submit LOI", "Submit counter", "Agree to terms for contract
+signature, and LiberDoor never says it is.** The words are fixed: "Submit LOI", "Submit counter", "Agree to terms for contract
 preparation", "Terms aligned". Never sign, execute, accept an offer or open escrow.
 
 - Only the two people of an open chat. The buyer writes the first version, and the seller hears of it when it is submitted. Like
@@ -308,13 +323,13 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 
 - The bell shows how much is unread and the five newest; its page has everything, by day. The menu counts unread messages,
   without muted and archived chats and the one that is open, invites that still wait for this buyer's answer, and an admin's
-  open decisions. What arrives while Liber is open is announced once, in a short line, and appears by itself. Nothing old is
+  open decisions. What arrives while LiberDoor is open is announced once, in a short line, and appears by itself. Nothing old is
   announced again.
 - Every notification leads to the thing itself, also after that has ended. It is read when it is opened, when its page is opened
   in any other way, or with "Mark all read". Looking at the list marks nothing.
 - The bell says how things stand and not how they went: something newer about the same chat, home, badge, saved buyer or
   saved search takes the place of what nobody has read yet. An end is named ("Reply by Sat, Dec 26, 11:00 AM PT"), never how long there is.
-- A mail goes out only for what cannot wait, and not when it was already seen on Liber, was switched off, is no longer true, or
+- A mail goes out only for what cannot wait, and not when it was already seen on LiberDoor, was switched off, is no longer true, or
   nobody could act on it because the deal is on hold.
 - A seller hears when a buyer they have saved looks for something else or is back, at most once a day for each. When a chat with
   open or agreed terms ends, whoever did not end it gets a mail, unless the one about their tour says it already.
@@ -336,8 +351,8 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - No answer reveals whether an address has an account; only its own mailbox hears of it.
 - `/account` has the name and how others see it, the address, the password, the other devices, which mails to get, blocked
   people and, for sellers, where their approval stands. Changing the address or the password needs the current password.
-- Deleting an account is a request to Liber for now: how long papers and chats are kept is still to be decided.
-- A name that a review relied on is changed by Liber, not by its owner.
+- Deleting an account is a request to LiberDoor for now: how long papers and chats are kept is still to be decided.
+- A name that a review relied on is changed by LiberDoor, not by its owner.
 
 ## Reviews
 
@@ -370,12 +385,12 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - Nothing filters, sorts or describes people by race, color, religion, sex, gender, orientation, family, origin, disability,
   age, source of income or anything that stands for one of these. Fit is about the home and the ability to buy it.
 - Papers are private: their owner and an admin with a reason. They never appear in a link, a mail or a log.
-- Liber is not a lender, broker, escrow holder, adviser or closing agent and never sounds like one. A badge promises no loan and
+- LiberDoor is not a lender, broker, escrow holder, adviser or closing agent and never sounds like one. A badge promises no loan and
   no deal.
 
 ## Testing mode and test people
 
-Until launch, only the team uses Liber. **Testing mode** (owner, 16 October 2026) is one setting for that time. While it is on:
+Until launch, only the team uses LiberDoor. **Testing mode** (owner, 16 October 2026) is one setting for that time. While it is on:
 
 - Everybody who signs up becomes an admin and an approved seller.
 - Papers are accepted without a virus scan. With testing mode off, papers are refused until there is one.
@@ -390,14 +405,14 @@ stays an admin. The launch check fails while it is on.
 Made-up people never use real papers or contacts and are gone before launch. An account made to show the site has an address at
 example.com, where nobody can have one, and is called "Demo account" wherever somebody meets it.
 
-## What Liber does not do
+## What LiberDoor does not do
 
-Escrow or any holding or moving of money. Signatures or purchase contracts. Automatic invites, offers or answers. Bulk messages.
+Escrow, or any holding or moving of money for a home: the only payment is the one for an ID check. Signatures or purchase contracts. Automatic invites, offers or answers. Bulk messages.
 Loans or credit decisions. Public listings or public buyers. Reviews of people, estimates of a home's value or a monthly
 payment, schools or commute (they stand in for who lives there). Subscriptions. Data from the MLS.
 
 ## Only with the owner's word
 
 More invites or other limits. Another way to approve sellers or to earn a badge. Buyers visible to search engines, or more of
-them to guests. Messages outside an invite. Payments, escrow or a lender's service. Paid features. Other places or kinds of
+them to guests. Messages outside an invite. Any other payment, escrow or a lender's service. Other paid features. Other places or kinds of
 property. New texts for openings, letters or anything that sounds legal: counsel reads those before launch.

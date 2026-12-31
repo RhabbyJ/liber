@@ -100,7 +100,7 @@ export function InviteForm({ invite }: { invite: NewInvite }) {
       className="stack"
       fields={{ buyerProfileId: buyer.id }}
       onSuccess={({ link }) => goOn(link!.href)}
-      refused={(refusal) => <Refusing home={homes.find(({ home }) => home.id === chosenId)} onRefused={readAgain} refusal={refusal} />}
+      refused={(refusal) => <Refusing buyerId={buyer.id} home={homes.find(({ home }) => home.id === chosenId)} onRefused={readAgain} refusal={refusal} />}
     >
       {until ? <Alert tone="wait">You&apos;ve sent {INVITES_PER_DAY} invites in the last 24 hours. The next one is possible on {endTime(until)}.</Alert> : null}
       <div className="split">
@@ -148,7 +148,7 @@ function Send({ lineId, ready, sent }: { lineId?: string; ready: boolean; sent: 
 }
 
 /** At the top, beside the homes it is mostly about. Whoever pressed the button further down is taken there. */
-function Refusing({ home, onRefused, refusal }: { home: HomeChoice | undefined; onRefused: (refusal: Refused) => void; refusal: Refused }) {
+function Refusing({ buyerId, home, onRefused, refusal }: { buyerId: string; home: HomeChoice | undefined; onRefused: (refusal: Refused) => void; refusal: Refused }) {
   const ref = useRef<HTMLDivElement>(null);
   const pending = useFormPending();
   const onRefusedRef = useRef(onRefused);
@@ -160,6 +160,7 @@ function Refusing({ home, onRefused, refusal }: { home: HomeChoice | undefined; 
   // Both are said where they belong: beside the button, and under the message.
   if (refusal.code === "NONE_LEFT" || aboutWords) return null;
   const [href, words] = refusal.code === "HOME_NOT_READY" && home ? [homeHref(home.home.id, "ownership"), "See this home"]
+    : refusal.code === "ID_CHECK" ? [`/account/identity?next=${encodeURIComponent(`/seller/invite/${buyerId}${home ? `?home=${home.home.id}` : ""}`)}`, "Verify my ID"]
     : refusal.code === "DUPLICATE" && home?.before && home.before.state.kind !== "ended" ? [`/messages/${home.before.conversationId}`, "Open chat"] : [];
   return <div ref={ref}><Refusal action={href ? <Link className="link" href={href}>{words}</Link> : null} refusal={refusal} /></div>;
 }

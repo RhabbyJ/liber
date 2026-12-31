@@ -6,7 +6,7 @@ type Envelope = [unknown, Array<[{ type?: string }, unknown]>];
 
 const sent: unknown[] = [];
 
-describe("Sentry server SDK with Liber's options", () => {
+describe("Sentry server SDK with LiberDoor's options", () => {
   afterAll(async () => {
     await Sentry.close(1_000);
   });

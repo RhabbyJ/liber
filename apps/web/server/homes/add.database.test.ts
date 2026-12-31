@@ -7,9 +7,10 @@ import { addHome } from "./add";
 vi.mock("../core/report", () => ({ reportError: vi.fn() }));
 
 const OAK = { city: null, street: "1200 Oak Street", type: "HOME" as const, unit: null, zip: "91104" };
-const RECORD = { property: [{
-  building: { rooms: { bathsFull: 2, beds: 3 }, size: { livingSize: 1_600 } }, identifier: { attomId: 77 }, lot: { lotSize2: 6_000 }, summary: { yearBuilt: 1924 },
-}], status: { msg: "SuccessWithResult" } };
+const RECORD = { Records: [{
+  IntRoomInfo: { BathCount: "2", BedroomsCount: "3" }, Parcel: { FIPSCode: "06037", UnformattedAPN: "77" }, PrimaryOwner: { Name1Full: "ELLISON NORA" }, PropertySize: { AreaBuilding: "1600", AreaLotSF: "6000" },
+  PropertyUseInfo: { YearBuilt: "1924" }, Results: "YS02,YS04",
+}], TotalRecords: 1, TransmissionResults: "" };
 const PLACE = { features: [{ properties: {
   context: { address: { address_number: "1200" }, place: { name: "Pasadena" }, postcode: { name: "91104" }, region: { region_code: "CA" } },
   coordinates: { latitude: 34.1684, longitude: -118.129 }, name: "1200 Oak Street",
@@ -19,7 +20,7 @@ let asked: URL[];
 beforeEach(() => {
   asked = [];
   vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "");
-  vi.stubEnv("ATTOM_API_KEY", "");
+  vi.stubEnv("MELISSA_LICENSE_KEY", "");
   vi.stubGlobal("fetch", async (address: string) => { asked.push(new URL(address)); return Response.json(address.includes("mapbox") ? PLACE : RECORD); });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -35,7 +36,7 @@ describe("adding a home", () => {
     expect(await rowOf(tx, homeId)).toMatchObject({
       addressLine1: "1200 Oak St", addressLine2: "Unit 4", bedrooms: null, city: "Pasadena", lat: null, locatedAt: null, ownershipVerificationStatus: "NOT_SUBMITTED", ownerUserId: user.id, price: null, providerPropertyId: null, zip: "91104",
     });
-    expect(await refusal(tx, () => addHome(user, { ...OAK, city: "San Diego", zip: "92101" }))).toMatchObject({ code: "INVALID", errors: { zip: "Liber only covers Los Angeles County." } });
+    expect(await refusal(tx, () => addHome(user, { ...OAK, city: "San Diego", zip: "92101" }))).toMatchObject({ code: "INVALID", errors: { zip: "LiberDoor only covers Los Angeles County." } });
     // The town of the ZIP code, unless the seller writes another one.
     const cities = [];
     for (const [city, zip] of [[null, "91436"], ["LA", "91316"], ["playa del rey", "90293"], ["bixby hills", "90815"]] as const) cities.push((await rowOf(tx, (await addHome(user, { ...OAK, city, zip })).homeId)).city);
@@ -45,13 +46,13 @@ describe("adding a home", () => {
 
   it("gets its place on the map and what public records know, marked as such", () => undone(async (tx) => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "pk.test");
-    vi.stubEnv("ATTOM_API_KEY", "key");
+    vi.stubEnv("MELISSA_LICENSE_KEY", "key");
     const user = await userOf(tx, await seller(tx));
     const { homeId } = await addHome(user, { ...OAK, street: "1200 oak street" });
     const row = await rowOf(tx, homeId);
-    expect(row).toMatchObject({ addressLine1: "1200 Oak St", bedrooms: 3, lotSize: 6_000, providerPropertyId: "77", squareFeet: 1_600, yearBuilt: 1924 });
+    expect(row).toMatchObject({ addressLine1: "1200 Oak St", bedrooms: 3, lotSize: 6_000, providerPropertyId: "06037-77", recordOwner: "ELLISON NORA", recordOwnerVersion: 1, squareFeet: 1_600, yearBuilt: 1924 });
     expect([Number(row.lat), Number(row.lng), Number(row.bathrooms)]).toEqual([34.1684, -118.129, 2]);
-    expect(asked.find(({ host }) => host.includes("attom"))!.searchParams.get("address2")).toBe("Pasadena, CA 91104");
+    expect(asked.find(({ host }) => host.includes("melissa"))!.searchParams.get("ff")).toBe("1200 Oak St, Pasadena, CA 91104");
     // The same address again costs nothing.
     await addHome(await userOf(tx, await seller(tx)), OAK);
     expect(asked).toHaveLength(2);
@@ -59,7 +60,7 @@ describe("adding a home", () => {
 
   it("does not wait for lookups that are down, and keeps no place that is not exactly this address", () => undone(async (tx) => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "pk.test");
-    vi.stubEnv("ATTOM_API_KEY", "key");
+    vi.stubEnv("MELISSA_LICENSE_KEY", "key");
     const user = await userOf(tx, await seller(tx));
     const near = await addHome(user, { ...OAK, street: "1202 Oak St" });
     expect(await rowOf(tx, near.homeId)).toMatchObject({ addressLine1: "1202 Oak St", lat: null, locatedAt: expect.any(Date) });
@@ -104,7 +105,7 @@ describe("adding a home", () => {
     expect(await refusal(tx, () => addHome(user, OAK))).toMatchObject({ code: "CONFLICT", message: expect.stringContaining("50 homes") });
   }));
 
-  it("goes on to its page, and back to where the seller came from only inside Liber", () => undone(async (tx) => {
+  it("goes on to its page, and back to where the seller came from only inside LiberDoor", () => undone(async (tx) => {
     const sellerId = await seller(tx);
     const add = (next: string, unit: string) => as(sellerId, () => addByForm(null, form({ next, street: OAK.street, type: "HOME", unit, zip: OAK.zip })));
     expect(await add("/buyers/b1?home=x", "1")).toEqual({ next: expect.stringMatching(/^\/seller\/properties\/\w+\/edit\?next=%2Fbuyers%2Fb1%3Fhome%3Dx$/), ok: true });

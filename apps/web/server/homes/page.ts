@@ -44,7 +44,7 @@ export type HomePage = {
   /** An admin tries things out, and may open this home without papers. */
   testing: boolean;
   version: number;
-  /** Liber tells the seller about new buyers for it. */
+  /** LiberDoor tells the seller about new buyers for it. */
   watched: boolean;
 };
 

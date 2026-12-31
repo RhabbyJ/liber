@@ -63,6 +63,7 @@ export const STILL_TRUE = {
   BADGE_EXPIRING: badge,
   BADGE_GRANTED: badgeOfItsKind,
   HOME_VERIFIED: found(({ id, number }) => Prisma.sql`SELECT 1 FROM app_private.ready_homes WHERE property_id = ${id} AND version = ${number}::integer`),
+  ID_CHECK_FAILED: found(({ id }) => Prisma.sql`SELECT 1 FROM public."IdentityCheck" WHERE id = split_part(${id}, ':', 1) AND status IN ('FAILED', 'OTHER_NAME')`),
   INVITE_ACCEPTED: deal("OPEN"),
   INVITE_RECEIVED: deal("WAITING"),
   INVITE_REMINDER: deal("WAITING"),

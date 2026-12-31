@@ -49,7 +49,7 @@ export function toast(message: string, action?: ToastAction, about?: string) {
 /** Takes the message about something away as soon as somebody goes on with it: until the next one comes, its undo would be out of date. */
 export const dropToast = (about: string) => publish(toasts.filter((toast) => toast.about !== about));
 
-/** The page was made for somebody else, or by a Liber that has been replaced since. Only loading it again helps. */
+/** The page was made for somebody else, or by a LiberDoor that has been replaced since. Only loading it again helps. */
 export const needsLoading = (code: string) => ["OTHER_PERSON", "OUTDATED"].includes(code);
 
 /** Says why something was refused. Somebody whose session has ended logs in and comes back here. */

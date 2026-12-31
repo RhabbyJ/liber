@@ -137,11 +137,11 @@ const paths: Record<IconName, ReactElement> = {
       <path d="m8.5 12 2.5 2.5L15.5 10" />
     </>
   ),
-  // What Liber has checked: the same shield, filled.
+  // What LiberDoor has checked: the same shield, filled.
   verified: (
     <>
-      <path d="M12 3.5 4.5 6v6.5c0 4.4 3 7.7 7.5 9 4.5-1.3 7.5-4.6 7.5-9V6L12 3.5z" fill="var(--green)" stroke="var(--green)" />
-      <path d="m8.5 12 2.5 2.5L15.5 10" stroke="var(--on-green)" strokeWidth={2.4} />
+      <path d="M12 3.5 4.5 6v6.5c0 4.4 3 7.7 7.5 9 4.5-1.3 7.5-4.6 7.5-9V6L12 3.5z" fill="var(--brand)" stroke="var(--brand)" />
+      <path d="m8.5 12 2.5 2.5L15.5 10" stroke="var(--on-brand)" strokeWidth={2.4} />
     </>
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,

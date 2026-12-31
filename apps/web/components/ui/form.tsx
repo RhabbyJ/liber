@@ -161,7 +161,7 @@ export function LogInLink() {
   return <a className="link" href={loginFor(`${usePathname()}${search ? `?${search}` : ""}`)} target="_blank">Log in</a>;
 }
 
-/** What helps when this browser is no longer logged in as the person a page was made for, or the page is older than Liber. Nothing for any other reason. */
+/** What helps when this browser is no longer logged in as the person a page was made for, or the page is older than LiberDoor. Nothing for any other reason. */
 export function WayOut({ code }: { code: string }) {
   if (code === "SIGNED_OUT") return <LogInLink />;
   return needsLoading(code) ? <button className="link" onClick={() => location.reload()} type="button">Load page</button> : null;

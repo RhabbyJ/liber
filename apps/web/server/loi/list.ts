@@ -17,7 +17,7 @@ import { listedFor, stateOf, stateSelect } from "./state";
 
 /** One exchange in a list, by its newest version. Only what this person may know: their own sums, nobody else's. */
 export type ListedLetter = Pick<LetterLine, "deadline" | "href" | "id" | "label" | "price" | "tone" | "turn"> & {
-  /** What Liber has checked about the buyer. For the seller who has to choose. */
+  /** What LiberDoor has checked about the buyer. For the seller who has to choose. */
   badges: BuyerBadge[];
   /** What has to stand beside `cash`, or it would mislead. */
   beside: string[];
@@ -96,7 +96,7 @@ async function listedLetters(viewerId: string, role: LoiRole, rows: Row[]): Prom
     dealsOf(prisma, viewerId, { conversationIds: rows.map(({ conversationId }) => conversationId) }),
     prisma.loiNegotiation.findMany({
       select: {
-        buyer: { select: { ...personSelect, buyerProfile: { select: { badges: { select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { status: "ACTIVE" } } } } } },
+        buyer: { select: { ...personSelect, buyerProfile: { select: { badges: { orderBy: { badgeType: "asc" }, select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { status: "ACTIVE" } } } } } },
         currentRevision: { select: { computedSummary: true, responseDeadline: true, terms: true } }, drafts: { select: { terms: true }, where: { ownerUserId: viewerId } }, id: true,
         property: { select: homeSelect }, propertyIdentityVersion: true, propertySnapshot: true, seller: { select: personSelect },
       },

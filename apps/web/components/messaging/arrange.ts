@@ -10,7 +10,7 @@ export type Outgoing = {
   clientId: string;
   /** Why it was not sent. While this is empty it is on its way. */
   error?: Problem;
-  /** Another page has said that it was not sent, since Liber was loaded here. */
+  /** Another page has said that it was not sent, since LiberDoor was loaded here. */
   said?: boolean;
   /** They have read in its chat that it was not sent. */
   seen?: boolean;

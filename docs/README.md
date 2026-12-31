@@ -4,7 +4,7 @@ Start with `PRODUCT.md`, `DESIGN.md` and `SECURITY.md`. Open the rest only for t
 
 | File | For |
 | --- | --- |
-| `product/V1_DEFINITION.md` | What Liber does and does not do. Wins over every other document. |
+| `product/V1_DEFINITION.md` | What LiberDoor does and does not do. Wins over every other document. |
 | `product/CEO_ROADMAP.md` | Where the product is going, and ideas that are not approved yet |
 | `product/production-decisions.md` | What must be true before the public launch, and the decisions that stand |
 | `ARCHITECTURE.md` | How a request is answered, where code belongs, and the few patterns everything uses |

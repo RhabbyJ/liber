@@ -205,11 +205,11 @@
   }
 
   .step > [data-turn] {
-    --fg: var(--on-green);
+    --fg: var(--on-brand);
     --icon-line: 2.1;
 
-    background: var(--green);
-    border-color: var(--green);
+    background: var(--brand);
+    border-color: var(--brand);
     font-weight: 700;
   }
 
@@ -284,7 +284,7 @@
   }
 
   .step > [data-turn]:hover {
-    background: var(--green-hover);
-    border-color: var(--green-hover);
+    background: var(--brand-hover);
+    border-color: var(--brand-hover);
   }
 }

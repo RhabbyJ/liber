@@ -96,8 +96,8 @@ export async function changeAddress(user: SessionUser, { agreed, homeId, other =
   // Every other new address is looked up, also when only what it would end is asked for, and the lookups of a day are for everybody.
   if (!isKnown) await limit({ max: 30, name: "home-locate-day", per: 86_400 }, user.id);
   const located = isKnown ? { ...place, lat: before.lat, lng: before.lng, locatedAt: before.locatedAt } : await locate(place);
-  // Facts nobody has looked at yet are those of the wrong address.
-  const record = before.providerPropertyId && !await isSameAddress(prisma, located, before) ? await lookUpRecords(user.id, located, before.propertyType) : null;
+  // Its owner is another one, and facts nobody has looked at yet are those of the wrong address.
+  const record = await isSameAddress(prisma, located, before) ? null : await lookUpRecords(user.id, located, before.propertyType);
 
   const done = await inTransaction(async (tx): Promise<Changed & { photoId?: string; version?: number }> => {
     await lockList(tx, user.id);
@@ -125,6 +125,9 @@ export async function changeAddress(user: SessionUser, { agreed, homeId, other =
 
     await endDeals(tx, { actorId: user.id, inviteIds, reason: "HOME_CHANGED" });
     const { identityVersion } = await tx.sellerProperty.update({ data: { ...located, changedAt: new Date() }, select: { identityVersion: true }, where: { id: homeId } });
+    await tx.sellerProperty.update({
+      data: { recordOwner: record?.owner ?? null, recordOwnerVersion: record?.owner ? identityVersion : null }, select: { id: true }, where: { id: homeId },
+    });
     // In a step of its own: together with the old address the database forgets which public record belonged to it.
     if (home.providerPropertyId) {
       await tx.sellerProperty.update({ data: { ...FROM_RECORDS, ...record?.facts, providerPropertyId: record?.id ?? null }, select: { id: true }, where: { id: homeId } });

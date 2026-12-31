@@ -45,8 +45,8 @@ export function CodeForm({ email, expired, kind, next = "", secondsLeft, support
           <div>
             <p>It can take a few minutes. Check your spam folder, too.</p>
             <p>{kind === "signup"
-              ? "If this address has a Liber account already, the email says how to log in instead."
-              : "Only addresses with a Liber account get a code. Maybe you signed up with another one."}</p>
+              ? "If this address has a LiberDoor account already, the email says how to log in instead."
+              : "Only addresses with a LiberDoor account get a code. Maybe you signed up with another one."}</p>
             {support ? <p>Still nothing? <a className="link" href={`mailto:${support}`}>Write to us</a></p> : null}
           </div>
         </details>

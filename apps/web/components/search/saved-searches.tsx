@@ -51,7 +51,7 @@ export function SavedSearches({ searches }: { searches: SavedMarks<SavedSearchFa
         </ul>
       ) : unknown ? null : (
         <Empty actions={<Link className="button" href="/">Find buyers</Link>} icon="bookmark" title="No saved searches yet">
-          Save a search on the map, and Liber tells you when new buyers fit it.
+          Save a search on the map, and LiberDoor tells you when new buyers fit it.
         </Empty>
       )}
       <Dialog onClose={() => setOpen(false)} open={open} title="Saved search">
@@ -80,7 +80,7 @@ function SearchText({ search: { alert, asks, fresh, gone, key, name, total } }: 
   return (
     <div className="row-text">
       <strong>{gone ? name : <Link className="row-link" href={`/?${[key, fresh ? "sort=changed" : ""].filter(Boolean).join("&")}`}>{name}</Link>}</strong>
-      {gone ? <span className="soft">The home or the place it was made for is not on Liber anymore.</span> : summary ? <span className="soft">{summary}</span> : null}
+      {gone ? <span className="soft">The home or the place it was made for is not on LiberDoor anymore.</span> : summary ? <span className="soft">{summary}</span> : null}
       {gone ? null : <span className="meta">{countOf(total, "buyer")} · {fresh ? <><strong className={styles.fresh}>{number(fresh)} new</strong> · </> : null}{ALERT_TEXTS[alert]}</span>}
     </div>
   );

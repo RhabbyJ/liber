@@ -156,12 +156,12 @@ describe("photos on their way", () => {
 
   it("go on by themselves after an outage, each of them once", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const outage = () => new UploadError("Liber can't be reached right now. Try again in a minute.", { again: true, code: "UNAVAILABLE" });
+    const outage = () => new UploadError("LiberDoor can't be reached right now. Try again in a minute.", { again: true, code: "UNAVAILABLE" });
     const { answer, queue, states, tries } = scene({ a: [outage()], b: [outage()] });
     queue.add(files("a", "b", "c", "d"), 0);
     await settled();
     await answer("a", "b");
-    expect([states(), queue.snapshot().paused?.message]).toEqual([{ a: "waiting", b: "waiting", c: "sending", d: "waiting" }, "Liber can't be reached right now. It goes on by itself."]);
+    expect([states(), queue.snapshot().paused?.message]).toEqual([{ a: "waiting", b: "waiting", c: "sending", d: "waiting" }, "LiberDoor can't be reached right now. It goes on by itself."]);
     await vi.advanceTimersByTimeAsync(30_000);
     expect([states(), queue.snapshot().paused, tries.join("")]).toEqual([{ a: "sending", b: "sending", c: "sending", d: "waiting" }, null, "abcab"]);
     await answer("a", "b", "c");

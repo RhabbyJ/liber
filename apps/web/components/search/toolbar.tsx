@@ -87,7 +87,7 @@ async function placeHere(still: () => boolean, onArea: (area: Area) => boolean):
     navigator.geolocation.getCurrentPosition(resolve, resolve, { timeout: 15_000 });
   });
   if (!("coords" in position)) {
-    return position.code === 1 ? "Your browser doesn't share your location with Liber. Change that in its settings, or type a place."
+    return position.code === 1 ? "Your browser doesn't share your location with LiberDoor. Change that in its settings, or type a place."
       : "Your location couldn't be found. Try again, or type a place.";
   }
   // To about 100 meters: that is enough to name a neighborhood, and nobody needs to know more.

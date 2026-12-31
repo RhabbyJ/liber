@@ -9,6 +9,7 @@
 import { prisma } from "@liber/db";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { dayKey } from "../../lib/format";
 import { isConflict, type Tx } from "../core/db";
 import { asOutage } from "../core/outage";
 import { scope } from "./transaction";
@@ -45,6 +46,9 @@ export async function leaveSearch(userIds: string[]) {
   const { count } = await prisma.buyerProfile.updateMany({ data: { status: "PAUSED" }, where: { status: "ACTIVE", userId: { in: userIds } } });
   if (count) await sleep(1_000);
 }
+
+/** The day so many days from today in Los Angeles, as "2027-03-31". Not so many times 24 hours: before midnight that is a day off once the clocks change. */
+export const inDays = (days: number) => new Date(Date.parse(`${dayKey(new Date())}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** A form as the browser sends it. A list becomes one entry per value. */
 export function form(fields: Record<string, number | string | (number | string)[]>) {
@@ -97,7 +101,7 @@ export async function buyer(tx: Tx, name = "Maya Rivera", profile: Partial<Param
 export async function home(tx: Tx, ownerUserId: string, facts: Record<string, unknown> = {}) {
   const { id } = await tx.sellerProperty.create({
     data: {
-      addressLine1: `${Math.ceil(Math.random() * 99_999)} Test Grove Ave`, bathrooms: 2, bedrooms: 3, city: "Pasadena", ownerUserId, price: 1_100_000,
+      addressLine1: `${Math.ceil(Math.random() * 999_999_999)} Test Grove Ave`, bathrooms: 2, bedrooms: 3, city: "Pasadena", ownerUserId, price: 1_100_000,
       propertyType: "HOME", squareFeet: 1_600, state: "CA", zip: "91104", ...facts,
     },
     select: { id: true },

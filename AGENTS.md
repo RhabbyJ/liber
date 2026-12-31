@@ -1,4 +1,4 @@
-# Liber
+# LiberDoor
 
 A private directory of home buyers in Los Angeles County: sellers search it, invite a buyer to a private property, and the two continue in one conversation. Next.js App Router, TypeScript, Prisma and Supabase (Auth, Postgres, Storage, Realtime), hosted on Vercel.
 
@@ -36,4 +36,4 @@ Say what you checked and what you did not.
 
 ## Production
 
-Vercel project `liber` (`prj_IgJcwwljq4W8LZbmC0TmEA7DDw8w`, team `team_8DLm6CBuNo78FpO6XiHyag9F`) and GitHub `RhabbyJ/liber`. A deploy never applies migrations. A release with one follows "Production" in `docs/sections/database.md`, never just a push.
+Vercel project `liber` (`prj_IgJcwwljq4W8LZbmC0TmEA7DDw8w`, team `team_bXciCTrQsaYvLLQFXGNKtVKc`) and GitHub `RhabbyJ/liber`. A deploy never applies migrations. A release with one follows "Production" in `docs/sections/database.md`, never just a push.

@@ -61,7 +61,7 @@ export type PersonPage = {
   joinedAt: string;
   known: Known;
   lastActiveAt: string | null;
-  /** The newest email to them that Liber gave up on. */
+  /** The newest email to them that LiberDoor gave up on. */
   lostMail: FailedMail | null;
   /** It is the admin who asks, and there is another one to decide about them. */
   mine: boolean;

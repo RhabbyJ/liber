@@ -74,7 +74,7 @@ Worth knowing:
 - `FOR UPDATE` is for a row that goes away. Otherwise `FOR NO KEY UPDATE`: a new row that points to it waits for the first and not
   for the second.
 - A change gets ten seconds, and five of them for one wait until somebody else is done with a row. Then the database itself
-  gives up, and the person reads that Liber can't be reached right now. Outside of a transaction the driver stops waiting
+  gives up, and the person reads that LiberDoor can't be reached right now. Outside of a transaction the driver stops waiting
   after 15 seconds. The pool has two connections, so do not hold one while calling another service.
 - `spatial_ref_sys` belongs to Supabase. The first migrations tried to change it, which is why new databases need a
   baseline of their own.

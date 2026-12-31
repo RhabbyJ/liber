@@ -214,8 +214,8 @@ describe("an outage", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const answer = await route({ name: "GET /api/x" }, async () => { throw away("DatabaseNotReachable"); })(new NextRequest("https://liber.example/api/x"));
     const refused = await action({ input: z.object({}), name: "x" }, async () => { throw away("ConnectionClosed"); })(null, form({}));
-    expect([answer.status, await answer.json()]).toEqual([503, { code: "UNAVAILABLE", error: "Liber can't be reached right now. Try again in a minute." }]);
-    expect(refused).toMatchObject({ code: "UNAVAILABLE", message: "Liber can't be reached right now. Try again in a minute.", ok: false });
+    expect([answer.status, await answer.json()]).toEqual([503, { code: "UNAVAILABLE", error: "LiberDoor can't be reached right now. Try again in a minute." }]);
+    expect(refused).toMatchObject({ code: "UNAVAILABLE", message: "LiberDoor can't be reached right now. Try again in a minute.", ok: false });
     expect(log.mock.calls.map(([where]) => where)).toEqual(["GET /api/x could not reach something.", "Action x could not reach something."]);
     log.mockRestore();
   });

@@ -25,17 +25,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  appleWebApp: { title: "Liber" },
+  appleWebApp: { title: "LiberDoor" },
   // Prices and codes are not phone numbers.
   formatDetection: { address: false, date: false, email: false, telephone: false },
   metadataBase: new URL(configuredSiteOrigin() ?? "http://localhost:3000"),
   // How a shared link looks, with the picture in opengraph-image.jpg. Title and text come from the page.
-  openGraph: { locale: "en_US", siteName: "Liber", type: "website" },
+  openGraph: { locale: "en_US", siteName: "LiberDoor", type: "website" },
   twitter: { card: "summary_large_image" },
-  // Pages set their own title ("Log in" becomes "Log in · Liber").
+  // Pages set their own title ("Log in" becomes "Log in · LiberDoor").
   title: {
-    default: "Liber: home buyers in Los Angeles County",
-    template: "%s · Liber",
+    default: "LiberDoor: home buyers in Los Angeles County",
+    template: "%s · LiberDoor",
   },
   description: "See who wants to buy a home like yours, and invite them to it privately.",
 };

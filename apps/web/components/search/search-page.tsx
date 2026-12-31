@@ -79,7 +79,7 @@ export function SearchPage({ area: chosen, first, footer, homes, note, saved, vi
   }, [change]);
 
   const title = searchTitle(query, { area, home });
-  useEffect(() => { if (here) document.title = text ? `${title} · Liber` : "Liber: home buyers in Los Angeles County"; }, [here, text, title]);
+  useEffect(() => { if (here) document.title = text ? `${title} · LiberDoor` : "LiberDoor: home buyers in Los Angeles County"; }, [here, text, title]);
   // The list belongs to its answer until the next one is there.
   const [shownText, setShownText] = useState(text);
   if (current && shownText !== text) setShownText(text);

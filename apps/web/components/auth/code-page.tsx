@@ -12,7 +12,7 @@ export function CodePage({ note: { email, kind, next, sent } }: { note: Waiting 
   const address = <strong>{email}</strong>;
   const description = expired ? <>The code we sent to {address} is too old by now.</>
     : kind === "signup" ? <>We sent an email to {address}. Enter the code from it.</>
-      : <>If {address} has a Liber account, a code is on its way.</>;
+      : <>If {address} has a LiberDoor account, a code is on its way.</>;
   return (
     <AuthPage description={description} title={kind === "signup" ? "Confirm your email" : "Check your email"}>
       {/* After another mail it starts anew: the old code is gone and the field waits for the new one. */}

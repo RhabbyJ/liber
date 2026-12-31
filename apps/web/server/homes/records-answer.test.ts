@@ -1,39 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { foundNothing, recordOf } from "./records-answer";
+import { isNamed, recordOf, refusedWith } from "./records-answer";
 
-const answer = (home: object) => ({ property: [{ identifier: { Id: 184_713_191, attomId: 184_713_191 }, ...home }], status: { code: 0, msg: "SuccessWithResult", total: 1 } });
+const answer = (home: object, results = "YS02,YS04") => ({
+  Records: [{ Parcel: { FIPSCode: "06037", UnformattedAPN: "5734012008" }, Results: results, ...home }], TotalRecords: 1, TransmissionResults: "", Version: "4.0",
+});
 
 describe("what public records say", () => {
-  it("is read whether the numbers are text and the names have capitals or not", () => {
+  it("is read from text, with half baths as halves", () => {
     expect(recordOf(answer({
-      building: { parking: { prkgSpaces: "2" }, rooms: { bathsFull: 2, bathsHalf: 1, bathsTotal: 3, beds: "4" }, size: { livingSize: "2140" }, summary: { levels: 2 } },
-      lot: { lotSize1: 0.1653, lotSize2: 7_200 }, summary: { yearBuilt: 1954 },
+      IntRoomInfo: { BathCount: "3", BathPartialCount: "1", BedroomsCount: "4", StoriesCount: "2" }, Parking: { ParkingSpaceCount: "2" },
+      PrimaryOwner: { Name1Full: "RIVERA  MAYA E", Name2Full: "RIVERA JOSE" }, PropertySize: { AreaBuilding: "2140", AreaLotAcres: "0.1653", AreaLotSF: "7200" }, PropertyUseInfo: { YearBuilt: "1954" },
     }), "HOME")).toEqual({
-      facts: { bathrooms: 2.5, bedrooms: 4, lotSize: 7_200, parkingSpaces: 2, squareFeet: 2_140, stories: 2, yearBuilt: 1954 }, id: "184713191",
+      facts: { bathrooms: 2.5, bedrooms: 4, lotSize: 7_200, parkingSpaces: 2, squareFeet: 2_140, stories: 2, yearBuilt: 1954 }, id: "06037-5734012008", owner: "RIVERA MAYA E & RIVERA JOSE",
     });
-    expect(recordOf(answer({ building: { rooms: { bathstotal: "2", beds: "4" }, size: { universalsize: 1_600 } }, lot: { lotsize1: "0.25" }, summary: { yearbuilt: "1961" } }), "HOME")?.facts).toEqual({
-      bathrooms: 2, bedrooms: 4, lotSize: 10_890, squareFeet: 1_600, yearBuilt: 1961,
-    });
+    expect(recordOf(answer({ PropertySize: { AreaLotAcres: "0.25", AreaLotSF: "" } }), "HOME")?.facts).toEqual({ lotSize: 10_890 });
   });
 
-  it("is left out where it says nothing: zeros, blanks, impossible numbers", () => {
+  it("is left out where it says nothing: zeros, blanks, codes, impossible numbers", () => {
     expect(recordOf(answer({
-      building: { parking: { prkgSpaces: null }, rooms: { bathsTotal: 0, beds: 0 }, size: { livingSize: "" }, summary: { levels: "unknown" } },
-      lot: { lotSize1: 0, lotSize2: 0 }, summary: { yearBuilt: 9_999 },
-    }), "HOME")?.facts).toEqual({});
-    // The form would refuse it, and the seller did not even type it.
-    expect(recordOf(answer({ building: { size: { livingSize: 1.85 } } }), "HOME")?.facts).toEqual({});
+      IntRoomInfo: { BathCount: "0", BedroomsCount: "", StoriesCount: "2+B" }, Parking: {}, PrimaryOwner: { Name1Full: " " }, PropertySize: { AreaBuilding: "1.85", AreaLotSF: "0" }, PropertyUseInfo: { YearBuilt: "9999" },
+    }), "HOME")).toEqual({ facts: {}, id: "06037-5734012008", owner: null });
   });
 
   it("is only what this type of home has", () => {
-    const home = answer({ building: { rooms: { bathsFull: 2, beds: 3 }, size: { livingSize: 1_200 } }, lot: { lotSize2: 90_000 }, summary: { yearBuilt: 1990 } });
+    const home = answer({ IntRoomInfo: { BathCount: "2", BedroomsCount: "3" }, PropertySize: { AreaBuilding: "1200", AreaLotSF: "90000" }, PropertyUseInfo: { YearBuilt: "1990" } });
     expect(recordOf(home, "CONDO")?.facts).toEqual({ bathrooms: 2, bedrooms: 3, squareFeet: 1_200, yearBuilt: 1990 });
     expect(recordOf(home, "LAND")?.facts).toEqual({ lotSize: 90_000 });
   });
 
-  it("is nothing for an answer without a home", () => {
-    for (const body of [null, "<html>", {}, { property: [] }, { property: "none" }, { property: [{ building: {} }] }]) expect(recordOf(body, "HOME")).toBeNull();
-    expect(foundNothing({ status: { code: 400, msg: "SuccessWithoutResult", total: 0 } })).toBe(true);
-    expect(foundNothing(answer({}))).toBe(false);
+  it("is nothing for an address they do not know, know twice, or an answer without a home", () => {
+    for (const body of [null, "<html>", {}, { Records: [] }, { Records: "none" }, answer({}, "YE01"), answer({}, "YS02,YS05"), answer({ Parcel: {} })]) expect(recordOf(body, "HOME")).toBeNull();
   });
+
+  it("says when the question itself was refused", () => {
+    expect(refusedWith({ TotalRecords: 0, TransmissionResults: "GE05" })).toBe("GE05");
+    expect(refusedWith(answer({}))).toBeNull();
+    expect(refusedWith(null)).toBeNull();
+  });
+});
+
+it("finds an account's name in the county's words, whatever the order", () => {
+  for (const [owner, name] of [["RIVERA MAYA E", "Maya Rivera"], ["RIVERA MAYA & JOSE", "José Rivera"], ["O'NEIL-SMITH ANN", "Ann O'Neil-Smith"], ["THE MAYA RIVERA LIVING TRUST", "Maya Rivera"]] as const) expect(isNamed(owner, name), name).toBe(true);
+  for (const [owner, name] of [["RIVERA JOSE", "Maya Rivera"], ["GROVE HOLDINGS LLC", "Maya Rivera"], ["RIVERA MAYA", "Rivera"], ["RIVERA MAYA", ""]] as const) expect(isNamed(owner, name), owner).toBe(false);
 });

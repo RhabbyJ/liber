@@ -93,7 +93,7 @@ describe("what each side sees", () => {
     expect((await readExchange(buyerId, letterId)).writing!.terms.special).toBe("Not sent yet");
   }));
 
-  it("tells the seller what Liber has checked about the buyer, as long as it counts for this letter", () => undone(async (tx) => {
+  it("tells the seller what LiberDoor has checked about the buyer, as long as it counts for this letter", () => undone(async (tx) => {
     const loan: Partial<LoiTerms> = { down: { bps: 2_000 }, financing: { loan: "CONVENTIONAL", note: "", type: "LOAN" }, lender: { ...NO_CONTACT, company: "Sample Bank", email: "loans@example.com" }, loanDays: 17 };
     const { buyerId, conversationId, profileId, sellerId } = await openDeal(tx);
     const badge = (badgeType: "PRE_APPROVED" | "VERIFIED_FUNDS") =>
@@ -247,7 +247,7 @@ describe("one exchange", () => {
   }));
 });
 
-describe("letters from earlier versions of Liber", () => {
+describe("letters from earlier versions of LiberDoor", () => {
   /** A counter by the seller, who also settles the two things older letters could leave open or say in a way that is not offered any more. */
   async function counter(tx: Tx, sellerId: string, letterId: string, change: Partial<LoiTerms> = {}) {
     const { city, possession } = (await readExchange(sellerId, letterId)).writing!.terms;

@@ -2,7 +2,7 @@ import { packArea } from "../../../lib/areas";
 import { areaCatalogue } from "../../../server/areas/catalogue";
 import { errorResponse } from "../../../server/core/route";
 
-/** Every place Liber covers, for the search box and the map. Public facts, the same for everybody, so any cache may keep them. */
+/** Every place LiberDoor covers, for the search box and the map. Public facts, the same for everybody, so any cache may keep them. */
 export async function GET() {
   try {
     const { areas } = await areaCatalogue();

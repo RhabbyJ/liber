@@ -315,7 +315,7 @@ describe("a profile the team has hidden", () => {
   }));
 });
 
-describe("a place Liber no longer covers", () => {
+describe("a place LiberDoor no longer covers", () => {
   it("takes the profile offline when no other one is open, until another one is chosen", () => undone(async (tx) => {
     const { userId } = await buyer(tx);
     await send(userId, saveAreas, { areas: ["vernon", "90058"] });
@@ -326,7 +326,7 @@ describe("a place Liber no longer covers", () => {
     const { answers, problems, publishedAt, status } = await own(userId);
     // A bare number would say little, also once nothing is there any more.
     expect(answers.areas).toMatchObject([{ closed: true, name: "Vernon" }, { closed: true, name: expect.stringMatching(/^[A-Z][A-Za-z -]+ 90058$/) }]);
-    expect({ problems, publishedAt, status }).toEqual({ problems: { areas: `Liber no longer covers Vernon and ${answers.areas[1]!.name}. Choose another place.` }, publishedAt: expect.any(String), status: "DRAFT" });
+    expect({ problems, publishedAt, status }).toEqual({ problems: { areas: `LiberDoor no longer covers Vernon and ${answers.areas[1]!.name}. Choose another place.` }, publishedAt: expect.any(String), status: "DRAFT" });
 
     expect(await send(userId, publish)).toMatchObject({ errors: problems, ok: false });
     expect(await send(userId, saveAreas, { areas: ["vernon", "90058"] })).toMatchObject({ errors: problems, ok: false });
@@ -341,9 +341,9 @@ describe("a place Liber no longer covers", () => {
     await send(userId, saveAreas, { areas: ["vernon", "pasadena"] });
     await close(tx, "vernon");
     expect(await listed(tx, profileId)).toBe(true);
-    expect(await own(userId)).toMatchObject({ problems: { areas: "Liber no longer covers Vernon. Remove it or choose another place." }, status: "ACTIVE" });
+    expect(await own(userId)).toMatchObject({ problems: { areas: "LiberDoor no longer covers Vernon. Remove it or choose another place." }, status: "ACTIVE" });
     expect(await send(userId, saveMoney, { budgetMax: "1,100,000" })).toMatchObject({ ok: true });
-    expect(await send(userId, saveAreas, { areas: ["pasadena", "vernon", "venice"] })).toMatchObject({ errors: { areas: "Liber no longer covers Vernon. Remove it or choose another place." }, ok: false });
+    expect(await send(userId, saveAreas, { areas: ["pasadena", "vernon", "venice"] })).toMatchObject({ errors: { areas: "LiberDoor no longer covers Vernon. Remove it or choose another place." }, ok: false });
     await send(userId, pause);
     expect(await send(userId, publish)).toEqual({ message: "Sellers can find you now", ok: true });
     expect(await listed(tx, profileId)).toBe(true);

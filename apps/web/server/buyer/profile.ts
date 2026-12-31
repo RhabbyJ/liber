@@ -8,7 +8,7 @@ import { buyerFacts, buyerSelect, buyerWishes } from "../buyers/facts";
 import { publicPerson } from "../people";
 import { viewsOf } from "../search/marks";
 
-/** A place as the buyer's own pages and saves read it: whether Liber still covers it matters here. */
+/** A place as the buyer's own pages and saves read it: whether LiberDoor still covers it matters here. */
 export const placeSelect = { active: true, city: true, id: true, label: true, liesIn: true, market: { select: { active: true } }, slug: true, type: true } as const;
 type Place = Prisma.ServiceAreaGetPayload<{ select: typeof placeSelect }>;
 
@@ -34,7 +34,7 @@ export type OwnProfile = {
   answers: BuyerAnswers;
   /** The same as sellers see it. */
   facts: BuyerFacts;
-  /** While Liber's team keeps it out of sight. `changed`: the buyer has changed it since, and the team looks again. */
+  /** While LiberDoor's team keeps it out of sight. `changed`: the buyer has changed it since, and the team looks again. */
   hidden: { changed: boolean; reason: string | null } | null;
   /** What keeps it from being published, by field. Empty once it can be. */
   problems: Partial<Record<keyof BuyerAnswers, string>>;

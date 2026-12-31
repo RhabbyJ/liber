@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { dayKey } from "../../lib/format";
 import { acceptDeal, lockMyDeal } from "../deals/deals";
-import { buyer, person, seller, undone, waitingDeal, write } from "../test/database";
+import { buyer, inDays, person, seller, undone, waitingDeal, write } from "../test/database";
 import { approveDocument, rejectDocument } from "../verification/badges";
 import { documentCase } from "../verification/document-case";
 import { homeCase } from "../verification/home-case";
@@ -13,7 +12,6 @@ import { personPage } from "./person";
 import { reportCase } from "./report-case";
 import { dismissReport } from "./reports";
 
-const inDays = (days: number) => dayKey(new Date(Date.now() + days * 86_400_000));
 
 describe("the case of a home", () => {
   it("has what the papers must show, and a state that a decision accepts", () => undone(async (tx) => {
@@ -119,12 +117,12 @@ describe("the case of a report", () => {
       reported: { name: "Nora Ellison", side: "Seller", suspended: false, suspendedBefore: false }, reporter: { name: "Maya Rivera", side: "Buyer" }, status: "OPEN",
       unfinished: { chats: 1, invites: 0 },
     });
-    // What Liber wrote itself, here that the invite was accepted, is nobody's message.
+    // What LiberDoor wrote itself, here that the invite was accepted, is nobody's message.
     expect(found.chat!.lines.map(({ body, by, reported }) => [by, body, reported])).toEqual([
       ["REPORTED", "Hello.", false], ["REPORTER", "May I see it on Saturday?", false], ["REPORTED", "Only if you wire me $500", false], ["REPORTED", "Then it is gone", true],
     ]);
     expect(Math.abs(Date.parse(found.chat!.lines.at(-1)!.at) - Date.now())).toBeLessThan(60_000);
-    expect(found.earlier).toMatchObject({ list: [{ by: "Maya Rivera", category: "Asks for payment outside Liber", decided: null, id: first.reportId, status: "OPEN" }], more: 0 });
+    expect(found.earlier).toMatchObject({ list: [{ by: "Maya Rivera", category: "Asks for payment outside LiberDoor", decided: null, id: first.reportId, status: "OPEN" }], more: 0 });
     await dismissReport(avery, { reason: "WITHIN_RULES", reportId, seen: found.seen });
     expect(await reportCase(reportId, avery)).toMatchObject({ decided: { by: "Avery Quinn", words: "Nothing in it goes against our rules." }, status: "DISMISSED" });
     expect((await openReport(first.reportId, avery)).earlier.list).toMatchObject([{ decided: { by: "Avery Quinn", words: "Nothing in it goes against our rules." } }]);
@@ -141,7 +139,7 @@ describe("the case of a report", () => {
     }
     const { reportId } = await reportedMessage(tx, deal);
     const { earlierMessages, lines } = (await openReport(reportId, avery)).chat!;
-    expect(lines.map(({ body }) => body)).toEqual([...Array.from({ length: 6 }, (_, index) => `Line ${index + 6}`), "Pay me outside of Liber"]);
+    expect(lines.map(({ body }) => body)).toEqual([...Array.from({ length: 6 }, (_, index) => `Line ${index + 6}`), "Pay me outside of LiberDoor"]);
     expect(earlierMessages).toBe(7); // "Hello." and the first six lines
   }));
 

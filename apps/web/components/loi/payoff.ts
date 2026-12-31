@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { onPersonChange } from "../../lib/whose-tab";
 
-// What a seller still owes, by home. It is nobody's business, Liber's included: it stays in this tab, is never sent or
+// What a seller still owes, by home. It is nobody's business, LiberDoor's included: it stays in this tab, is never sent or
 // stored, and is gone when the page is loaded again.
 const payoffs = new Map<string, number>();
 const listeners = new Set<() => void>();

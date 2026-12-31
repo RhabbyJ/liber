@@ -21,7 +21,7 @@ let asked: URL[];
 beforeEach(() => {
   asked = [];
   vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "");
-  vi.stubEnv("ATTOM_API_KEY", "");
+  vi.stubEnv("MELISSA_LICENSE_KEY", "");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -35,7 +35,7 @@ const OAK = { street: "1200 Oak St", zip: "91104" };
 /** Lookups that know exactly this address. */
 function lookups(street: string, { records }: { records?: object } = {}) {
   vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "pk.test");
-  if (records) vi.stubEnv("ATTOM_API_KEY", "key");
+  if (records) vi.stubEnv("MELISSA_LICENSE_KEY", "key");
   const place = { features: [{ properties: {
     context: { address: { address_number: street.split(" ")[0] }, place: { name: "Pasadena" }, postcode: { name: "91104" }, region: { region_code: "CA" } },
     coordinates: { latitude: 34.1684, longitude: -118.129 }, name: street,
@@ -227,14 +227,14 @@ describe("another address", () => {
     expect(await move(sellerId, unknown!.id)).toMatchObject({ ok: true });
     expect(await rowOf(tx, unknown!.id)).toMatchObject({ bathrooms: null, bedrooms: null, lotSize: null, providerPropertyId: null, squareFeet: null, stories: null, yearBuilt: null });
 
-    lookups("1300 Oak Street", { records: { property: [{ building: { rooms: { bathsFull: 1, beds: 2 }, size: { livingSize: 1_100 } }, identifier: { attomId: 88 }, summary: { yearBuilt: 1931 } }], status: { msg: "SuccessWithResult" } } });
+    lookups("1300 Oak Street", { records: { Records: [{ IntRoomInfo: { BathCount: "1", BedroomsCount: "2" }, Parcel: { FIPSCode: "06037", UnformattedAPN: "88" }, PrimaryOwner: { Name1Full: "ELLISON NORA" }, PropertySize: { AreaBuilding: "1100" }, PropertyUseInfo: { YearBuilt: "1931" }, Results: "YS02" }] } });
     expect(await move(sellerId, known!.id, { street: "1300 Oak St" })).toMatchObject({ ok: true });
-    expect(await rowOf(tx, known!.id)).toMatchObject({ bedrooms: 2, lotSize: null, providerPropertyId: "88", squareFeet: 1_100, stories: null, yearBuilt: 1931 });
+    expect(await rowOf(tx, known!.id)).toMatchObject({ bedrooms: 2, lotSize: null, providerPropertyId: "06037-88", recordOwner: "ELLISON NORA", recordOwnerVersion: 2, squareFeet: 1_100, stories: null, yearBuilt: 1931 });
 
     // What the seller has looked at themselves is theirs.
     expect(await move(sellerId, checked!.id, { street: "1400 Oak St" })).toMatchObject({ ok: true });
-    expect(await rowOf(tx, checked!.id)).toMatchObject({ bedrooms: 5, lotSize: 9_000, yearBuilt: 1990 });
-    expect(asked.filter(({ host }) => host.includes("attom"))).toHaveLength(1);
+    expect(await rowOf(tx, checked!.id)).toMatchObject({ bedrooms: 5, lotSize: 9_000, providerPropertyId: null, recordOwner: "ELLISON NORA", yearBuilt: 1990 });
+    expect(asked.filter(({ host }) => host.includes("melissa"))).toHaveLength(2);
   }));
 
   it("says exactly what ends, and ends it only after a yes to these numbers", () => undone(async (tx) => {
@@ -406,7 +406,7 @@ describe("archiving", () => {
     expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have this home on your list already." });
     await tx.sellerProperty.update({ data: { archivedAt: new Date() }, where: { id: twin } });
     await tx.sellerProperty.createMany({ data: Array.from({ length: 50 }, () => ({ ownerUserId: sellerId, propertyType: "HOME" as const })) });
-    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have 50 homes on Liber, the most there can be. Archive one first." });
+    expect(await bringBack(sellerId, homeId)).toMatchObject({ code: "CONFLICT", message: "You have 50 homes on LiberDoor, the most there can be. Archive one first." });
     expect((await rowOf(tx, homeId)).archivedAt).not.toBeNull();
   }));
 

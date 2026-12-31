@@ -250,7 +250,7 @@ describe("search", () => {
     const { json } = await buying.say(conversationId, "Something terrible");
     await tx.$executeRaw`UPDATE public."Message" SET "moderationStatus" = 'REDACTED' WHERE id = ${json.line.id}::uuid`;
     for (const { text } of [await selling.open(conversationId), await selling.list(), await selling.list("q=terrible"), await buying.open(conversationId)]) expect(text).not.toContain("terrible");
-    expect((await selling.open(conversationId)).json.lines.at(-1)).toMatchObject({ removed: true, text: "This message was removed by Liber." });
+    expect((await selling.open(conversationId)).json.lines.at(-1)).toMatchObject({ removed: true, text: "This message was removed by LiberDoor." });
     expect((await selling.open(conversationId)).json.chat.moderatedAt).not.toBeNull();
   }));
 

@@ -40,7 +40,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return { alternates: { canonical: area ? `/?area=${area.slug}` : "/" }, title: searchTitle(query, { area, home }) };
 }
 
-/** Who wants to buy where: the heart of Liber. */
+/** Who wants to buy where: the heart of LiberDoor. */
 export default async function MapPage({ searchParams }: Props) {
   const params = await searchParams;
   if (isOldAddress(params)) redirect(fromOldAddress(params));

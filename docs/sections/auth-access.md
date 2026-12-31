@@ -66,7 +66,7 @@ ever reaches the other party of a letter of intent. Once it stands on papers tha
 | Setting | Value |
 | --- | --- |
 | Mail | our own sender (SMTP); one mail a minute per address |
-| Templates for sign-up, new password, new email | the code `{{ .Token }}`, and the link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=` with `signup`, `recovery` or `email_change`. They say that the code also works on another device, after logging in, and that nobody at Liber asks for it |
+| Templates for sign-up, new password, new email | the code `{{ .Token }}`, and the link `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=` with `signup`, `recovery` or `email_change`. They say that the code also works on another device, after logging in, and that nobody at LiberDoor asks for it |
 | Site URL and redirects | `SITE_URL`, and `SITE_URL/auth/callback` |
 | Email | "Confirm email" on, 8 digits, good for one hour, both mailboxes confirm a new address |
 | Bot check (CAPTCHA) | on: Turnstile with Cloudflare's test key `2x0000000000000000000000000000000AA`, which nobody passes. Our server does not need it, because it asks with the secret key. Everybody who asks Supabase directly is refused: no sign-ups, logins or mails past this site, and a stranger does not learn who has an account. Somebody who is logged in can still ask Supabase whether an email is taken, and only its own limits hold that back |

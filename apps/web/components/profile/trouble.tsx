@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ActionResult } from "../../lib/action-result";
 import { useOnline } from "../../lib/online";
 import { Icon } from "../icon";
@@ -12,7 +13,7 @@ export function sayRefusal({ code, message }: Refusal, about: string) {
 }
 
 /** Sending the same once more does no harm to a profile, so nobody has to find out first whether it worked. */
-export const unanswered = (refusal: Refusal): Refusal => (refusal.code === "UNANSWERED" && !refusal.offline ? { ...refusal, message: "Liber didn't answer. Try again." } : refusal);
+export const unanswered = (refusal: Refusal): Refusal => (refusal.code === "UNANSWERED" && !refusal.offline ? { ...refusal, message: "LiberDoor didn't answer. Try again." } : refusal);
 
 /** The page shows what is no longer so, or belongs to somebody else by now. Trying again does not help. */
 export const isOutOfDate = (refusal: Refusal | null) => refusal?.code === "OUT_OF_DATE" || needsLoading(refusal?.code ?? "");
@@ -27,6 +28,7 @@ export function Trouble({ onRetry, refusal }: { onRetry?: () => void; refusal: R
     <p className={`field-error ${styles.trouble}`} role="alert">
       <span className={styles.said}><Icon name="info" size={16} /><span>{message}</span></span>
       {code === "SIGNED_OUT" ? <a className="button ghost sm" href="/login?next=/buyer/profile" target="_blank">Log in</a>
+        : code === "ID_CHECK" ? <Link className="button sm" href="/account/identity?next=/buyer/profile">Verify my ID</Link>
         : retry ? <button className="button ghost sm" onClick={retry.onClick} type="button">{retry.label}</button> : null}
     </p>
   );

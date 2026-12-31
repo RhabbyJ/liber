@@ -11,9 +11,9 @@ import { PREFIX } from "./unsent";
 // Sending. A message is on the screen before the server knows it, and stays until the server has it: through a lost
 // connection, a reload or another page. Drafts and unsent messages are kept on this computer, for one person at a time.
 
-/** The pauses before it is tried again, while Liber is there and this one message does not get through. */
+/** The pauses before it is tried again, while LiberDoor is there and this one message does not get through. */
 const PAUSES_MS = [1_000, 3_000, 8_000];
-/** How often a waiting message sees for itself whether Liber is back, and how long one of another tab may take. */
+/** How often a waiting message sees for itself whether LiberDoor is back, and how long one of another tab may take. */
 const LOOK_MS = 15_000;
 /** What waited goes out by itself for so long. After that it may be out of date, so the person is asked. */
 const YOUNG_MS = 30 * 60_000;
@@ -156,7 +156,7 @@ export function enter() {
   }
 }
 
-/** Only Messages shows that something was not sent. Another page says it, once for each time Liber is loaded, until they have seen it there. */
+/** Only Messages shows that something was not sent. Another page says it, once for each time LiberDoor is loaded, until they have seen it there. */
 async function sayElsewhere(id: string) {
   const isNews = () => known().outbox[id]?.some(({ error, said, seen }) => error && !said && !seen) && !location.pathname.startsWith("/messages");
   // Whose chat it is only the server knows, as long as Messages was not open here. Without an answer the next page asks again.
@@ -273,7 +273,7 @@ async function deliver(id: string, message: Outgoing): Promise<Problem | null> {
         continue;
       }
       // When only the answer got lost, the message is in the chat now. When it was refused, this shows what has
-      // changed. And it tells whether Liber is there at all.
+      // changed. And it tells whether LiberDoor is there at all.
       await readThread(id).catch(() => undefined);
       if (!passing || isTooMuch) return isHere() ? problemOf(error) : null;
       if (known().reach === "away") {
@@ -286,7 +286,7 @@ async function deliver(id: string, message: Outgoing): Promise<Problem | null> {
   return null;
 }
 
-/** Waits until Liber answers again, or for a while to see for itself. False when the message is too old by then to go out without asking. */
+/** Waits until LiberDoor answers again, or for a while to see for itself. False when the message is too old by then to go out without asking. */
 function backAgain(message: Outgoing) {
   return new Promise<boolean>((done) => {
     const stop = () => {
@@ -302,7 +302,7 @@ function backAgain(message: Outgoing) {
   });
 }
 
-/** Liber is there again. */
+/** LiberDoor is there again. */
 function sendEverything() {
   for (const [id, list] of Object.entries(known().outbox)) {
     if (!list.some(({ error }) => error)) continue;

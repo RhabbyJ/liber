@@ -47,7 +47,7 @@ describe("a mail", () => {
     expect(mail.subject).toBe("A seller invited you to see their home (+2 more)");
     expect(mail.html.match(/class="button"/g)).toHaveLength(1);
     expect(mail.text).toContain("\n\nAlso new\nA buyer accepted your invite: https://liber.example/messages/1\nA buyer declined your invite: https://liber.example/messages/2\n\n--\n");
-    for (const version of [mail.html, mail.text]) expect(version).not.toContain("more on Liber");
+    for (const version of [mail.html, mail.text]) expect(version).not.toContain("more on LiberDoor");
   });
 
   it("does not become a long list, and says how many it leaves out", () => {
@@ -55,7 +55,7 @@ describe("a mail", () => {
     const mail = composeMail([invited, ...others], { origin, to });
     expect(mail.subject).toBe("A seller invited you to see their home (+9 more)");
     expect(mail.text.match(/A buyer declined your invite/g)).toHaveLength(5);
-    for (const version of [mail.html, mail.text]) expect(version).toContain("And 4 more on Liber.");
+    for (const version of [mail.html, mail.text]) expect(version).toContain("And 4 more on LiberDoor.");
   });
 
   it("does not tear a day or a time of day apart at the end of a line, and has ordinary spaces where no line is broken", () => {
@@ -98,10 +98,10 @@ describe("a mail", () => {
     expect(composeMail([suspended], { origin, to }).html).not.toContain(`class="button"`);
   });
 
-  it("never leads anywhere but to Liber", () => {
+  it("never leads anywhere but to LiberDoor", () => {
     for (const href of ["https://evil.example/", "//evil.example/", "/\\evil.example", "javascript:alert(1)"]) {
-      expect(() => composeMail([told("INVITE_RECEIVED", { href })], { origin, to })).toThrow("A mail may only lead to Liber.");
-      expect(() => composeMail([invited, told("INVITE_DECLINED", { href })], { origin, to })).toThrow("A mail may only lead to Liber.");
+      expect(() => composeMail([told("INVITE_RECEIVED", { href })], { origin, to })).toThrow("A mail may only lead to LiberDoor.");
+      expect(() => composeMail([invited, told("INVITE_DECLINED", { href })], { origin, to })).toThrow("A mail may only lead to LiberDoor.");
     }
   });
 

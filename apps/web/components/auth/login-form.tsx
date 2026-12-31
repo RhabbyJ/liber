@@ -34,7 +34,7 @@ export function LoginForm({ next: page }: { next: string }) {
       </ActionForm>
       <div className={styles.foot}>
         <AuthLink href={withNext("/forgot-password", next)}>Forgot password?</AuthLink>
-        <p>New to Liber? <AuthLink href={withNext("/signup", next)}>Create an account</AuthLink></p>
+        <p>New to LiberDoor? <AuthLink href={withNext("/signup", next)}>Create an account</AuthLink></p>
       </div>
     </>
   );

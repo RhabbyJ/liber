@@ -98,7 +98,7 @@ describe("checksOf", () => {
   it("explain a checked identity too, which says nothing about the money", () => {
     const checks = checksOf(buyer({ badges: [{ ...badge("VERIFIED_IDENTITY"), expiresAt: null }], financing: "CASH" }));
     expect(checks.map(({ text, title }) => [title, text])).toEqual([
-      ["Verified identity", "Liber checked a photo ID."], ["Money not verified yet", "This is what Maya says. Ask for proof of funds when you talk."],
+      ["Verified identity", "LiberDoor checked a photo ID."], ["Money not verified yet", "This is what Maya says. Ask for proof of funds when you talk."],
     ]);
   });
 

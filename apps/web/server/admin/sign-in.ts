@@ -7,7 +7,7 @@ import { accountPerson } from "./names";
 
 /**
  * Supabase signs people in, so it has to hear when an account is suspended or restored. It is another service and can
- * fail, which is why each change is a row first (AuthOperation) and is tried until it worked. Liber itself goes by
+ * fail, which is why each change is a row first (AuthOperation) and is tried until it worked. LiberDoor itself goes by
  * User.status: a suspended person is out at once, whatever Supabase says. This is the only place that tells Supabase.
  */
 type Change = { attempts: number; id: string; type: string; userId: string };

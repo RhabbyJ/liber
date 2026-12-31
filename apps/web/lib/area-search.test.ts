@@ -202,7 +202,7 @@ describe("place names", () => {
   });
   it("say what kind of place it is", () => {
     expect([...AREAS, ...VALLEYS].filter(({ slug }) => ["arcadia", "arcadia-unincorporated", "silverlake", "91344", "san-gabriel-valley", "los-angeles-county"].includes(slug)).map(areaContext))
-      .toEqual(["City", "Community", "Neighborhood in Los Angeles", "ZIP code in Granada Hills", "Everything on Liber", "Region"]);
+      .toEqual(["City", "Community", "Neighborhood in Los Angeles", "ZIP code in Granada Hills", "Everything on LiberDoor", "Region"]);
     expect(areaContext({ city: null, type: "zip" })).toBe("ZIP code");
   });
   it("stand in the middle of a sentence", () => {

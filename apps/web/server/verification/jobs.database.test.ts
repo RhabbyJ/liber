@@ -17,7 +17,7 @@ describe("badges that run out", () => {
     expect(await endExpiredBadges(soon())).toBeGreaterThanOrEqual(1);
     expect(await tx.buyerBadge.findUniqueOrThrow({ where: { id: over } })).toMatchObject({ endedAt: expect.any(Date), status: "EXPIRED" });
     expect(await tx.buyerBadge.findUniqueOrThrow({ where: { id: fine } })).toMatchObject({ endedAt: null, status: "ACTIVE" });
-    expect(await told(tx, maya.userId)).toMatchObject([{ body: expect.stringMatching(/^It counted until \w+\s\d+,\s\d{4}\. Upload a current document to get it back\.$/), title: "Pre-approved: your badge has ended" }]);
+    expect(await told(tx, maya.userId)).toMatchObject([{ body: expect.stringMatching(/^It counted until \w+\s\d+,\s\d{4}\. Renew it to get it back\.$/), title: "Pre-approved: your badge has ended" }]);
     expect(await endExpiredBadges(soon())).toBe(0);
   }));
 

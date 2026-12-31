@@ -90,7 +90,7 @@ export function PlaceFields({ answers: { areas }, box, onChange, places, problem
           <ul aria-label="Your places" className={styles.chosen} ref={listRef}>
             {areas.map((area, index) => {
               const { closed, name, slug } = area;
-              const line = closed ? "No longer on Liber" : placeLine(area, areas);
+              const line = closed ? "No longer on LiberDoor" : placeLine(area, areas);
               return (
                 <li key={slug}>
                   <div className={styles.place}>

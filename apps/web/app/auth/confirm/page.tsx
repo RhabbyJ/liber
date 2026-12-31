@@ -53,7 +53,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
   const change = isOld ? await newAddressOf(userId) : null;
   return (
     <AuthPage
-      description={isOld ? <>Your account moves from <strong>{email}</strong> to <strong>{change?.email}</strong>.</> : <>Your Liber account will use <strong>{sentTo}</strong>.</>}
+      description={isOld ? <>Your account moves from <strong>{email}</strong> to <strong>{change?.email}</strong>.</> : <>Your LiberDoor account will use <strong>{sentTo}</strong>.</>}
       title={isOld ? "Change your email?" : "Confirm your new email"}
     >
       <AddressLinkForm link={sealed} />

@@ -75,7 +75,7 @@ export function createPhotoQueue({ offline = () => !navigator.onLine, onArrived,
       if (CONCERNS_ALL.includes(code) || (code === "CONNECTION" && offline())) {
         const outage = code === "UNAVAILABLE";
         change(id, { state: "waiting" });
-        publish({ paused: { code, message: outage ? "Liber can't be reached right now. It goes on by itself." : message } });
+        publish({ paused: { code, message: outage ? "LiberDoor can't be reached right now. It goes on by itself." : message } });
         if (outage) { clearTimeout(later); later = setTimeout(wake, OUTAGE_MS); }
         return;
       }

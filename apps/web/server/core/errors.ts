@@ -45,7 +45,7 @@ export const conflict = (message: string) => new AppError("CONFLICT", message);
 export const signedOut = () => new AppError("SIGNED_OUT", "You're logged out. Log in again.");
 /** The same answer for "does not exist" and "not yours". */
 export const notFound = (message = "This is no longer available.") => new AppError("NOT_FOUND", message);
-export const unavailable = (cause?: unknown) => new AppError("UNAVAILABLE", "Liber can't be reached right now. Try again in a minute.", { cause });
+export const unavailable = (cause?: unknown) => new AppError("UNAVAILABLE", "LiberDoor can't be reached right now. Try again in a minute.", { cause });
 
 export function rateLimited(retryAfter: number) {
   return new AppError("RATE_LIMITED", `That's a lot in a short time. Try again in ${waitText(retryAfter)}.`, { retryAfter });

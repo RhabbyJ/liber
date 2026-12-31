@@ -10,7 +10,8 @@ export function contentSecurityPolicy({ nonce, production, secure, supabaseUrl }
     ["connect-src 'self'", supabaseHttpOrigin, supabaseRealtimeOrigin,
       "https://*.tiles.mapbox.com https://api.mapbox.com https://events.mapbox.com"].filter(Boolean).join(" "),
     "font-src 'self' data:",
-    "form-action 'self'",
+    // Until the scripts have loaded the browser sends a form by itself, and one of them leads to Stripe.
+    "form-action 'self' https://checkout.stripe.com https://verify.stripe.com",
     "frame-ancestors 'none'",
     ["img-src 'self' data: blob:", supabaseHttpOrigin, "https://api.mapbox.com"].filter(Boolean).join(" "),
     "object-src 'none'",

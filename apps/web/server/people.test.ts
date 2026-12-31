@@ -18,7 +18,7 @@ describe("a person as others see them", () => {
   });
 
   it("says that a demo account is one, whatever it is called", () => {
-    for (const email of ["liber-demo-buyer-alpha-20260711@example.com", "someone@EXAMPLE.org"]) expect(publicPerson(account(email, "Liber Demo Buyer Alpha")).name).toBe("Demo account");
+    for (const email of ["liber-demo-buyer-alpha-20260711@example.com", "someone@EXAMPLE.org"]) expect(publicPerson(account(email, "LiberDoor Demo Buyer Alpha")).name).toBe("Demo account");
     for (const email of ["maya@myexample.com", "maya@example.com.au", "example.com@liber.test"]) expect(publicPerson(account(email, "Maya Rivera")).name).toBe("Maya R.");
   });
 });

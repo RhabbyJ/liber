@@ -28,7 +28,11 @@ export async function addHome(user: SessionUser, { type, ...typed }: { city: str
     if (twin) return again(twin);
     await refuseWhenListFull(tx, user.id);
     const { id } = await tx.sellerProperty.create({
-      data: { ...located, ...record?.facts, ownerUserId: user.id, propertyType: type, providerPropertyId: record?.id }, select: { id: true },
+      data: {
+        ...located, ...record?.facts, ownerUserId: user.id, propertyType: type, providerPropertyId: record?.id,
+        ...(record?.owner ? { recordOwner: record.owner, recordOwnerVersion: 1 } : {}),
+      },
+      select: { id: true },
     });
     return { homeId: id, known: null };
   });
@@ -38,7 +42,7 @@ const again = ({ added, archived, id }: { added: boolean; archived: boolean; id:
 
 /** Archived homes do not count. */
 export const isListFull = async (client: Pick<Tx, "sellerProperty">, sellerId: string) => await client.sellerProperty.count({ where: { archivedAt: null, ownerUserId: sellerId } }) >= MAX_HOMES;
-export const LIST_FULL = `You have ${MAX_HOMES} homes on Liber, the most there can be. Archive one first.`;
+export const LIST_FULL = `You have ${MAX_HOMES} homes on LiberDoor, the most there can be. Archive one first.`;
 export async function refuseWhenListFull(client: Pick<Tx, "sellerProperty">, sellerId: string) {
   if (await isListFull(client, sellerId)) throw conflict(LIST_FULL);
 }

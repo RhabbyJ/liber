@@ -6,7 +6,7 @@ import type { Wishes } from "./match";
 
 /** A place on the buyer's list. */
 export type ChosenArea = {
-  /** Liber no longer covers it, so it has to be replaced. */
+  /** LiberDoor no longer covers it, so it has to be replaced. */
   closed: boolean;
   /** The small line under the name. */
   context: string;
@@ -17,7 +17,7 @@ export type ChosenArea = {
   within: string[];
 };
 
-/** A place from Liber's list as one of the buyer's own. */
+/** A place from LiberDoor's list as one of the buyer's own. */
 export function chosenArea<T extends Area | undefined>(area: T) {
   return (area && { closed: false, context: areaContext(area), name: wishName({ city: area.city, label: area.name }), slug: area.slug, within: area.within ?? [] }) as T extends Area ? ChosenArea : ChosenArea | undefined;
 }
@@ -142,7 +142,7 @@ export function problemsIn(part: ProfilePart, answers: BuyerAnswers): Problems {
 /** Everything that keeps these answers from being published, by field. */
 export const allProblems = (answers: BuyerAnswers): Problems => Object.assign({}, ...PARTS.map((part) => problemsIn(part, answers)));
 
-/** Which answers are not there at all, by what the server says about each. A place that Liber has closed is there, and wrong. */
+/** Which answers are not there at all, by what the server says about each. A place that LiberDoor has closed is there, and wrong. */
 export function lackedIn(problems: Record<string, string> | undefined = {}) {
   const lacked: Record<string, string> = allProblems(NO_ANSWERS);
   return Object.keys(problems).filter((field) => problems[field] === lacked[field]);

@@ -50,7 +50,7 @@ export function createAutosave(begun: BuyerAnswers, send: Send, typed: Partial<B
 
   function look() {
     const found = refusal();
-    const trouble = found?.offline ? null : found?.code === "UNANSWERED" ? { ...found, message: "Liber didn't answer. Your last answer isn't saved yet." } : found;
+    const trouble = found?.offline ? null : found?.code === "UNANSWERED" ? { ...found, message: "LiberDoor didn't answer. Your last answer isn't saved yet." } : found;
     const state: SaveState = trouble ? "failed" : PARTS.every(isStored) ? (hasSaved ? "saved" : "idle") : found || !PARTS.some(isReady) ? "waiting" : "saving";
     return { answers, state, trouble };
   }

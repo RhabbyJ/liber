@@ -5,7 +5,7 @@ import { testingMode } from "../testing-mode";
 const HOURS = 24;
 
 /**
- * While only the team uses Liber, a buyer can try what comes after a pre-approval without a letter. Nothing was checked,
+ * While only the team uses LiberDoor, a buyer can try what comes after a pre-approval without a letter. Nothing was checked,
  * so the badge is marked as a test wherever it is shown, and ends after a day.
  */
 export function giveTestPreApproval(userId: string) {

@@ -87,7 +87,7 @@ export async function newInvite(seller: SessionUser, buyerProfileId: string, las
 
 /**
  * The seller's own words in the last invite for each home, for whoever invites one buyer after the other. Not when they
- * name the buyer they were for, nor what Liber has taken out of the chat.
+ * name the buyer they were for, nor what LiberDoor has taken out of the chat.
  */
 async function lastWords(sellerId: string): Promise<Map<string, InviteWords>> {
   const rows = await prisma.$queryRaw<(Parameters<typeof publicPerson>[0] & { homeId: string; note: string; opening: string })[]>`

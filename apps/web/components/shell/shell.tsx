@@ -8,7 +8,7 @@ import { WayIn } from "../auth/way-in";
 import { Toasts } from "../ui/toast";
 import { AccountMenu } from "./account-menu";
 import { Bell } from "./bell";
-import { BrandMark } from "./brand";
+import { Wordmark } from "./brand";
 import { LiveActivity } from "./live-activity";
 import { ShellNav } from "./nav";
 import { navItems } from "./nav-items";
@@ -19,15 +19,15 @@ import { WhoseTab } from "./whose-tab";
 export async function Shell({ children }: { children: ReactNode }) {
   // While Supabase or the database is away nobody knows who is asking. The page says so; the frame claims nothing.
   const user = await getSessionUser().catch(() => "unknown" as const);
-  const logo = <><BrandMark />Liber</>;
-  const brand = <Link aria-label="Liber, back to the map" className="brand" href="/">{logo}</Link>;
+  const logo = <Wordmark />;
+  const brand = <Link aria-label="LiberDoor, back to the map" className="brand" href="/">{logo}</Link>;
   const main = <><main className="shell-main" id="main-content">{children}</main><ScrollPlace /></>;
   const toasts = <Suspense><Toasts /></Suspense>;
 
   if (user === "unknown") {
     // A link would keep this frame, also when everything is back. This loads the site anew.
     // eslint-disable-next-line @next/next/no-html-link-for-pages
-    const anew = <a aria-label="Liber, back to the map" className="brand" href="/">{logo}</a>;
+    const anew = <a aria-label="LiberDoor, back to the map" className="brand" href="/">{logo}</a>;
     return <div className="shell" data-guest=""><header className="shell-bar">{anew}</header>{main}{toasts}</div>;
   }
 
