@@ -139,6 +139,11 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
     const me = { conversationId_userId: { conversationId, userId: sellerId } };
     return { over: () => tx.conversationParticipant.update({ data: { lastReadSeq: seq }, where: me }), subjectId: conversationId, userId: sellerId };
   },
+  PLAN_UNPAID: async (tx) => {
+    const [userId, id] = [await seller(tx), `sub_${randomUUID()}`];
+    await tx.sellerSubscription.create({ data: { createdAt: new Date(), customerId: "cus", id, isLive: false, plan: "PLUS", readAt: new Date(), renews: true, status: "UNPAID", until: inHours(24), userId } });
+    return { over: () => tx.sellerSubscription.update({ data: { status: "ACTIVE" }, where: { id } }), subjectId: `${id}:1`, userId };
+  },
   PRICE_CHANGED: async (tx) => {
     const deal = await waitingDeal(tx);
     return { over: () => end(tx, deal, "WITHDRAWN"), subjectId: `${deal.inviteId}:2`, userId: deal.buyerId };

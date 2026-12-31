@@ -9,7 +9,7 @@ import { safeInternalPath } from "../../../lib/redirect";
 import { hasRole } from "../../../server/authz";
 import { accountNameFrom, canBeginAnew, currentCheck, IDENTITY_PAGE } from "../../../server/identity/check";
 import { checkPrice } from "../../../server/identity/price";
-import { includesCheck } from "../../../server/plans/passes";
+import { includesCheck } from "../../../server/plans/plans";
 import { requireUser } from "../../../server/session";
 import { isOnPapers } from "../../../server/account/me";
 

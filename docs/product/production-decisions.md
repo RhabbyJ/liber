@@ -37,17 +37,19 @@ Papers
   (`docs/sections/verification-documents-badges.md`). That took the place of the malware scanner planned before: papers are open with
   testing mode off, too. A scanner can still be added in front of it, but no text may say that files were scanned.
 
-Payments, ID checks and passes
+Payments, ID checks and plans
 
 - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` of LiberDoor's own Stripe account, with Identity switched on there. The webhook goes
   to `/api/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `identity.verification_session.processing`, `.requires_input`, `.verified`, `.canceled`, `charge.refunded` and
-  `charge.dispute.created`.
-- One whole check with a real card and a real ID, one pass, and the refund of both. Our tests only know a stand-in for Stripe.
+  `identity.verification_session.processing`, `.requires_input`, `.verified`, `.canceled`, `charge.refunded`,
+  `charge.dispute.created` and `customer.subscription.created`, `.updated`, `.deleted`. A restricted key also needs to write
+  products, prices, subscriptions, checkout sessions and the customer portal, and to read payment intents and invoices.
+- In Stripe's settings for billing: retry a failed payment for two weeks, and let Stripe mail receipts and expiring cards.
+- One whole check with a real card and a real ID, one month of a plan that is then cancelled, and the refund of both. Our tests only know a stand-in for Stripe.
 - A test key lets anybody through without a real ID, so with one no home is verified by itself. The day the live key comes, every
-  check, badge and pass from the test key stops counting by itself.
+  check, badge and plan from the test key stops counting by itself.
 - Counsel looks at two things about the prices: whether a paid way to reach buyers needs a real estate license in California, and
-  the words for refunds. Passes never renew, so the rules for automatic renewals do not apply.
+  the words for refunds. And one about the plans: California's rules for automatic renewals, among them a reminder every year.
 
 Messages and letters of intent
 
@@ -78,7 +80,7 @@ Operations
 ## Rules that stand
 
 - A seller sends at most 25 invites in 24 hours, and as many in 30 days as the plan has. An invite waits 48 hours.
-- What a plan has and costs is in `V1_DEFINITION.md`. Other numbers are the owner's decision. Passes are paid once and never renew.
+- What a plan has and costs is in `V1_DEFINITION.md`. Other numbers are the owner's decision.
 - Messages: 20 a minute, 120 an hour in one chat, 500 a day. Mail about an unread message waits 10 minutes and never
   quotes it.
 - Photos of a home are for its owner, an admin, and a buyer with a deal about it.

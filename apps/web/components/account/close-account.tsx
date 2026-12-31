@@ -10,7 +10,7 @@ export function CloseAccount() {
   return (
     <>
       <ConfirmButton action={closeMyAccount} className="button secondary sm" confirm="Close my account" label="Close account" onSuccess={() => out.current?.submit()} title="Close your account?">
-        <p>Your profile and homes go offline, and your invites and chats end. A pass you have ends with it. You&apos;re logged out everywhere.</p>
+        <p>Your profile and homes go offline, and your invites and chats end. A plan you have is cancelled. You&apos;re logged out everywhere.</p>
       </ConfirmButton>
       <form action="/logout" hidden method="post" ref={out}><input name="closed" type="hidden" value="yes" /></form>
     </>

@@ -303,7 +303,7 @@ model User {
   uploadSessions           UploadSession[]
   authOperations           AuthOperation[]
   identityChecks           IdentityCheck[]
-  sellerPasses             SellerPass[]
+  sellerSubscriptions      SellerSubscription[]
   conversationParticipants ConversationParticipant[]
   userBlocksCreated        UserBlock[]                    @relation("UserBlockBlocker")
   userBlocksReceived       UserBlock[]                    @relation("UserBlockBlocked")
@@ -796,25 +796,34 @@ enum SellerPlan {
   PRO
 }
 
-/// What a seller has paid for, once each time. It ends by itself and never renews.
-model SellerPass {
-  id                String     @id @default(cuid())
-  userId            String     @db.Uuid
-  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-  plan              SellerPlan
-  // Paid with real money, and not with a test card.
-  isLive            Boolean
-  amountCents       Int
-  checkoutSessionId String     @unique
-  // Null when a code paid for all of it.
-  paymentIntentId   String?    @unique
-  // Later than its payment when it goes on after one of the same plan.
-  startsAt          DateTime
-  endsAt            DateTime
-  refundedAt        DateTime?
-  createdAt         DateTime   @default(now())
+enum SubscriptionStatus {
+  ACTIVE
+  // The card was declined, and Stripe tries again for some days.
+  UNPAID
+  ENDED
+}
 
-  @@index([userId, endsAt])
+/// What Stripe last said about a seller's monthly plan. The money, the card and the invoices are only there.
+model SellerSubscription {
+  // Stripe's own number of it.
+  id         String             @id
+  userId     String             @db.Uuid
+  // Nobody disappears while Stripe still charges them.
+  user       User               @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customerId String
+  plan       SellerPlan
+  status     SubscriptionStatus
+  // Paid with real money, and not with a test card.
+  isLive     Boolean
+  // False once it was cancelled: then it ends at `until`.
+  renews     Boolean
+  // What was paid for, or, with a declined card, how long the plan is kept.
+  until      DateTime
+  // When Stripe was asked. An answer to an earlier question never replaces a later one.
+  readAt     DateTime
+  createdAt  DateTime
+
+  @@index([userId])
 }
 
 model BuyerBadge {

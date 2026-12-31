@@ -68,7 +68,7 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - Whatever changes a name holds the account's row first, as the check does. Otherwise somebody could be verified and carry another name.
 - `requireIdentity()` stands in front of the first publishing and of every invite, on the server. Without Stripe's keys it lets everybody by.
   `checkAhead()` says the same to the pages before, with the price, so that nobody meets it at the last button.
-- Every pass includes the check (`includesCheck`), so nobody pays for it twice. A check made with a test key counts only while the site
+- Every paid plan includes the check (`includesCheck`), so nobody pays for it twice. A check made with a test key counts only while the site
   has one: `isLive`.
 - After a change of the name `compareAgain()` looks whether the checked ID still fits.
 - `ID_CHECKS=1 npm run dev` has them on this computer, with `scripts/local/stripe.mjs` in place of Stripe, and `ID_CHECKS=1 npm run journey`

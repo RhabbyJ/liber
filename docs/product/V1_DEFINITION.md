@@ -101,17 +101,17 @@ The CEO's wish of December 2026. Buyers never pay for a plan.
 | Plan | Homes | Invites in 30 days | Price |
 | --- | --- | --- | --- |
 | Free | 1 | 3 | $0, plus $19 for the ID check |
-| Plus | 3 | 20 | $49 once, for 3 months |
-| Pro | 10 | 60 | $99 once, for 6 months |
+| Plus | 3 | 20 | $19 a month |
+| Pro | 10 | 60 | $39 a month |
 
-- A pass is paid once and ends by itself. Nothing is ever charged again, so there is nothing to cancel. The seller hears of the
-  end a week before.
-- The ID check is part of every pass.
-- Another pass goes on after the one that is there. While a bigger one runs, a smaller one waits and loses nothing. A refund ends
-  the pass it was paid for.
+- A plan renews every month until the seller cancels it. Price, renewal and the way to cancel are said before paying.
+- Cancelling and changing take a click on `/pricing` and one on Stripe's page. A cancelled plan stays until the end of the month
+  that was paid for. After a change the days that were paid for already count toward the new price.
+- After a declined card the plan is kept for 14 days, and the seller is asked for another card. A full refund of this month ends it.
+- The ID check is part of every paid plan.
 - An invite that nobody answered in time does not count against the plan. The 25 a day hold for every plan.
-- When a pass ends, homes, invites and chats all stay. Only another home or invite needs room in the plan again.
-- A pass is never sold as anything else: no badge, no better place in a list, no more about a buyer.
+- When a plan ends, homes, invites and chats all stay. Only another home or invite needs room in the plan again.
+- A plan is never sold as anything else: no badge, no better place in a list, no more about a buyer.
 - `/pricing` says all of this on one page. Without Stripe's keys there are no plans, no such page and no limits but the daily one.
 
 ## Badges
@@ -439,7 +439,7 @@ example.com, where nobody can have one, and is called "Demo account" wherever so
 
 Escrow, or any holding or moving of money for a home: the only payment is the one for an ID check. Signatures or purchase contracts. Automatic invites, offers or answers. Bulk messages.
 Loans or credit decisions. Public listings or public buyers. Reviews of people, estimates of a home's value or a monthly
-payment, schools or commute (they stand in for who lives there). Subscriptions. Data from the MLS.
+payment, schools or commute (they stand in for who lives there). Data from the MLS.
 
 ## Only with the owner's word
 

@@ -1,7 +1,7 @@
 import { prisma, type Prisma } from "@liber/db";
 import { INVITES_PER_DAY, PLAN_DAYS } from "@liber/validators";
 import type { Tx } from "../core/db";
-import { limitsOf } from "../plans/passes";
+import { limitsOf } from "../plans/plans";
 
 const DAY = 24 * 3_600_000;
 
@@ -12,7 +12,7 @@ export type InvitesLeft = { days: number; left: number; most: number; nextAt: st
  * How many invites this seller can still send now, and when the next one is possible when there are none left. Counted
  * from the invites themselves, so a withdrawn or declined one counts too. In a plan one that nobody has answered does not.
  */
-export async function invitesLeft(sellerId: string, client: Pick<Tx, "invite" | "sellerPass"> = prisma): Promise<InvitesLeft> {
+export async function invitesLeft(sellerId: string, client: Pick<Tx, "invite" | "sellerSubscription"> = prisma): Promise<InvitesLeft> {
   const within = async (days: number, most: number, where?: Prisma.InviteWhereInput): Promise<InvitesLeft> => {
     const sent = await client.invite.findMany({
       select: { acceptedAt: true, endedAt: true, expiresAt: true, sentAt: true }, where: { ...where, sellerId, sentAt: { gt: new Date(Date.now() - days * DAY) } },

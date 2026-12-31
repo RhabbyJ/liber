@@ -33,6 +33,8 @@ const cleared = ({ badges, homes, sellers }: Details) => listOf(
   ([[homes, "test home"], [badges, "test badge"], [sellers, "seller approval"]] as const).flatMap(([count, what]) => (typeof count === "number" && count > 0 ? [countOf(count, what)] : [])),
 );
 
+const planName = ({ plan }: Details) => (plan === "PRO" ? "Pro" : "Plus");
+
 /** Entries from before 2026-12-24 do not say it: those were only written when the role was given. */
 const fromTesting = ({ admin = true, seller }: Details) => `got ${listOf([...(admin ? ["the admin role"] : []), ...(seller ? ["seller access"] : [])])} from testing mode`;
 
@@ -62,12 +64,13 @@ const RULES: Record<string, Rule> = {
   "person.renamed": { kind: "people", text: ({ to }) => `changed the name of {it} to ${typeof to === "string" ? to : "another one"}` },
   "person.restored": { kind: "people", text: "restored {it}" },
   "person.suspended": { kind: "people", text: (details) => `suspended {it}${ended(details)}` },
+  "plan.changed": { kind: "people", text: (details) => `changed to the ${planName(details)} plan` },
+  "plan.ended": { clock: true, kind: "people", text: (details) => `ended the ${planName(details)} plan of {it}` },
+  "plan.started": { kind: "people", text: (details) => `started the ${planName(details)} plan` },
   "profile.hidden": { kind: "people", text: ({ again }) => (again ? "kept {it} hidden" : "hid {it}") },
   "profile.shown": { kind: "people", text: "made {it} visible again" },
   "report.acted": { kind: "reports", text: (details) => (steps(details) ? `${steps(details)} after {it}` : "acted on {it}") },
   "report.dismissed": { kind: "reports", text: ({ shown }) => (shown ? `dismissed {it} and showed the ${shown === "profile" ? "profile" : "message"} again` : "dismissed {it}") },
-  "pass.bought": { kind: "people", text: ({ plan }) => `bought the ${plan === "PRO" ? "Pro" : "Plus"} pass` },
-  "pass.refunded": { clock: true, kind: "people", text: "ended the pass of {it}, because its payment went back" },
   "report.message_shown": { kind: "reports", text: "showed the message again after {it}" },
   "seller.approved": { kind: "people", text: "approved {it} as a seller" },
   "seller.asked_again": { kind: "people", text: "asked for seller access again" },

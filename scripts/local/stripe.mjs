@@ -1,5 +1,7 @@
-// A stand-in for Stripe on this computer: the few answers server/payments/stripe.ts asks for, a page to "pay" on and one to
-// "show an ID" on, and the signed messages to the site. A POST to /pay/<id>/refund gives the money back. No money, no ID and no real Stripe account is near it.
+// A stand-in for Stripe on this computer: the few answers server/payments/stripe.ts asks for, a page to "pay" on, one to
+// "show an ID" on and one to manage a plan on, and the signed messages to the site. What happens by itself at the real one is
+// a POST here: /pay/<id>/refund, and /plan/<subscription>/renew, /decline, /end or /refund. No money, no ID and no real Stripe
+// account is near it.
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
@@ -12,26 +14,78 @@ export function startStripe(siteUrl) {
   const checkouts = new Map();
   const verifications = new Map();
   const once = new Map();
+  const prices = new Map();
+  const portals = new Map();
+  const portalPages = new Map();
+  const subscriptions = new Map();
+  /** What a page to pay on sells, if it is a plan. */
+  const plansSold = new Map();
+
+  const seconds = () => Math.floor(Date.now() / 1000);
+  /** What is behind "metadata[…]" and the like. */
+  const inside = (fields, name) => Object.fromEntries([...fields].flatMap(([field, value]) => (field.startsWith(`${name}[`) ? [[field.slice(name.length + 1, -1), value]] : [])));
+  /** Another month is paid for, with a bill of its own. */
+  const charge = (subscription, months = 1) => {
+    const end = new Date(subscription.current_period_end * 1000);
+    end.setUTCMonth(end.getUTCMonth() + months);
+    return Object.assign(subscription, { current_period_end: Math.floor(end / 1000), current_period_start: subscription.current_period_end, status: "active" });
+  };
+  const change = (subscription, changes, type = "updated") => { Object.assign(subscription, changes); return tell(`customer.subscription.${type}`, subscription); };
+  const endNow = (subscription) => change(subscription, { status: "canceled" }, "deleted");
 
   async function tell(type, object) {
     const text = JSON.stringify({ data: { object }, type });
-    const at = Math.floor(Date.now() / 1000);
+    const at = seconds();
     const signature = createHmac("sha256", WEBHOOK_SECRET).update(`${at}.${text}`).digest("hex");
     const answer = await fetch(`${siteUrl}/api/stripe/webhook`, { body: text, headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${at},v1=${signature}` }, method: "POST" }).catch(() => null);
     if (!answer?.ok) console.error(`The site did not take ${type}: ${answer?.status ?? "no answer"}.`);
   }
 
-  function api(method, path, fields) {
+  /** Prices, subscriptions and the page to manage them. */
+  function plans(method, path, query, fields) {
+    const [, kind, id] = /^\/v1\/(prices|subscriptions|payment_intents|billing_portal\/configurations|billing_portal\/sessions)(?:\/([^/]+))?$/.exec(path) ?? [];
+    if (kind === "prices" && method === "GET") return { data: [...prices.values()].filter(({ lookup_key }) => query.getAll("lookup_keys[]").includes(lookup_key)) };
+    if (kind === "prices") {
+      const price = { amount: Number(fields.get("unit_amount")), id: `price_local_${randomUUID()}`, lookup_key: fields.get("lookup_key"), metadata: inside(fields, "metadata"), name: fields.get("product_data[name]"), product: `prod_local_${randomUUID()}` };
+      prices.set(price.id, price);
+      return price;
+    }
+    if (kind === "billing_portal/configurations" && method === "GET") return { data: [...portals.values()] };
+    if (kind === "billing_portal/configurations") {
+      const portal = { id: `bpc_local_${randomUUID()}`, metadata: inside(fields, "metadata") };
+      portals.set(portal.id, portal);
+      return portal;
+    }
+    if (kind === "billing_portal/sessions") {
+      const subscription = [...subscriptions.values()].findLast(({ customer }) => customer === fields.get("customer"));
+      const key = randomUUID();
+      portalPages.set(key, { back: fields.get("return_url"), subscription, to: prices.get(fields.get("flow_data[subscription_update_confirm][items][0][price]")) });
+      return { url: `${ORIGIN}/manage/${key}` };
+    }
+    if (kind === "payment_intents") {
+      const subscription = subscriptions.get(id.replace("pi_", ""));
+      return { id, invoice: subscription ? { created: subscription.current_period_start, subscription: subscription.id } : null };
+    }
+    const subscription = subscriptions.get(id);
+    if (kind !== "subscriptions" || !subscription) return undefined;
+    if (method === "DELETE") void endNow(subscription);
+    if (method === "POST") void change(subscription, { cancel_at_period_end: fields.get("cancel_at_period_end") === "true" });
+    return subscription;
+  }
+
+  function api(method, path, query, fields) {
+    const plan = plans(method, path, query, fields);
+    if (plan) return plan;
     const [, kind, id, action] = /^\/v1\/(checkout\/sessions|identity\/verification_sessions)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path) ?? [];
     const all = kind === "checkout/sessions" ? checkouts : verifications;
     if (method === "GET") return all.get(id);
     if (action === "expire") return Object.assign(all.get(id), { status: "expired", url: null });
     if (kind === "checkout/sessions" && !id) {
       const session = {
-        amount_total: Number(fields.get("line_items[0][price_data][unit_amount]")), cancel_url: fields.get("cancel_url"), client_reference_id: fields.get("client_reference_id"), created: Math.floor(Date.now() / 1000), id: `cs_local_${randomUUID()}`,
-        metadata: Object.fromEntries([...fields].flatMap(([name, value]) => { const key = /^metadata\[(\w+)\]$/.exec(name)?.[1]; return key ? [[key, value]] : []; })),
-        payment_intent: null, payment_status: "unpaid", status: "open", success_url: null,
+        amount_total: prices.get(fields.get("line_items[0][price]"))?.amount ?? Number(fields.get("line_items[0][price_data][unit_amount]")), cancel_url: fields.get("cancel_url"), client_reference_id: fields.get("client_reference_id"), created: seconds(), id: `cs_local_${randomUUID()}`,
+        customer: fields.get("customer"), metadata: inside(fields, "metadata"), payment_intent: null, payment_status: "unpaid", status: "open", subscription: null, success_url: null,
       };
+      if (fields.get("mode") === "subscription") plansSold.set(session.id, { metadata: inside(fields, "subscription_data[metadata]"), price: prices.get(fields.get("line_items[0][price]")) });
       session.success_url = fields.get("success_url").replace("{CHECKOUT_SESSION_ID}", session.id);
       session.url = `${ORIGIN}/pay/${session.id}`;
       checkouts.set(session.id, session);
@@ -48,8 +102,30 @@ export function startStripe(siteUrl) {
 
   const page = (title, body) => `<!doctype html><meta name="viewport" content="width=device-width"><title>${title}</title><style>body{font:16px system-ui;margin:48px auto;max-width:420px;padding:0 16px}button,input{font:inherit;margin:4px 0;padding:10px;width:100%;box-sizing:border-box}</style><h1>${title}</h1><p>This stands in for Stripe on your computer.</p>${body}`;
 
+  const dollars = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+  /** Stripe's own page about a plan, or its question whether to change to `to`. */
+  function manage({ back, subscription, to }, how, { goTo, html }) {
+    const [item] = subscription.items.data;
+    const button = (value, label) => `<button name="how" value="${value}">${label}</button>`;
+    if (how) {
+      if (how === "cancel") void change(subscription, { cancel_at_period_end: true });
+      else if (how === "keep") void change(subscription, { cancel_at_period_end: false });
+      else if (how === "card") void change(subscription, { status: "active" });
+      else if (prices.has(how)) { item.price = prices.get(how); void change(subscription, {}); }
+      goTo(back);
+      return;
+    }
+    const others = [...prices.values()].filter(({ id }) => id !== item.price.id);
+    html(page(to ? `Change to ${to.name}` : item.price.name, `<form method="post">${to ? button(to.id, "Confirm") : [
+      subscription.status === "past_due" ? button("card", "Pay with another card") : "",
+      subscription.cancel_at_period_end ? button("keep", "Don't cancel") : button("cancel", "Cancel plan"),
+      ...others.map(({ amount, id, name }) => button(id, `Change to ${name}, ${dollars(amount)} a month`)),
+    ].join("")}</form><a href="${back}">Back</a>`));
+  }
+
   createServer(async (request, response) => {
-    const { pathname } = new URL(request.url, ORIGIN);
+    const { pathname, searchParams } = new URL(request.url, ORIGIN);
     let body = "";
     for await (const part of request) body += part;
     const fields = new URLSearchParams(body);
@@ -58,23 +134,44 @@ export function startStripe(siteUrl) {
 
     if (pathname.startsWith("/v1/")) {
       const key = request.headers["idempotency-key"];
-      const answer = (key && once.get(key)) ?? api(request.method, pathname, fields);
+      const answer = (key && once.get(key)) ?? api(request.method, pathname, searchParams, fields);
       if (key && answer) once.set(key, answer);
       response.writeHead(answer ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify(answer ?? { error: { code: "resource_missing" } }));
       return;
     }
     const [, what, id, then] = pathname.split("/");
-    const session = (what === "pay" ? checkouts : verifications).get(id);
     if (what === "favicon.ico") { response.writeHead(204).end(); return; }
+    if (what === "manage" && portalPages.has(id)) { manage(portalPages.get(id), request.method === "POST" ? fields.get("how") : null, { goTo, html }); return; }
+    if (what === "plan" && subscriptions.has(id) && request.method === "POST") {
+      const subscription = subscriptions.get(id);
+      if (then === "renew") await change(charge(subscription), {});
+      if (then === "decline") await change(charge(subscription), { status: "past_due" });
+      if (then === "end") await endNow(subscription);
+      if (then === "refund") await tell("charge.refunded", { payment_intent: `pi_${subscription.id}`, refunded: true });
+      response.writeHead(204).end();
+      return;
+    }
+    const session = (what === "pay" ? checkouts : verifications).get(id);
     if (!session) { response.writeHead(404).end("Not here."); return; }
     if (then === "refund" && request.method === "POST") {
       await tell("charge.refunded", { payment_intent: session.payment_intent, refunded: true });
       response.writeHead(204).end();
     } else if (what === "pay" && request.method === "GET") {
-      html(page("Pay", `<p><strong>$${(session.amount_total / 100).toFixed(2)}</strong></p><form method="post"><button>Pay</button></form><a href="${session.cancel_url}">Back</a>`));
+      html(page("Pay", `<p><strong>${dollars(session.amount_total)}${plansSold.has(id) ? " every month" : ""}</strong></p><form method="post"><button>Pay</button></form><a href="${session.cancel_url}">Back</a>`));
     } else if (what === "pay") {
       if (session.status === "open") {
-        Object.assign(session, { payment_intent: `pi_local_${randomUUID()}`, payment_status: "paid", status: "complete", url: null });
+        const sold = plansSold.get(id);
+        Object.assign(session, { payment_intent: sold ? null : `pi_local_${randomUUID()}`, payment_status: "paid", status: "complete", url: null });
+        if (sold) {
+          const customer = session.customer ?? `cus_local_${randomUUID()}`;
+          const subscription = charge({
+            cancel_at: null, cancel_at_period_end: false, created: seconds(), current_period_end: seconds(), customer, id: `sub_local_${randomUUID()}`,
+            items: { data: [{ id: `si_local_${randomUUID()}`, price: sold.price }] }, metadata: sold.metadata,
+          });
+          subscriptions.set(subscription.id, subscription);
+          Object.assign(session, { customer, subscription: subscription.id });
+          void tell("customer.subscription.created", subscription);
+        }
         void tell("checkout.session.completed", session);
       }
       goTo(session.success_url);

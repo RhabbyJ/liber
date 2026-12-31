@@ -45,7 +45,7 @@ export default function PrivacyPage() {
               <p>These companies handle data for us, and only for this:</p>
               <ul>
                 <li>Supabase stores accounts, data and files. Vercel runs the website.</li>
-                {paid ? <li>Stripe takes payments and checks IDs. It keeps the picture of your ID and your selfie. We get the name, whether the check passed, and, while a home is being verified, the address on the ID, which we compare and don&apos;t keep.</li> : null}
+                {paid ? <li>Stripe takes payments, keeps your card and email address for a monthly plan, and checks IDs. It keeps the picture of your ID and your selfie. We get the name, whether the check passed, and, while a home is being verified, the address on the ID, which we compare and don&apos;t keep.</li> : null}
                 <li>Mapbox draws the map and finds addresses. Melissa looks up an address in public property records.</li>
                 <li>Resend sends our emails.</li>
               </ul>

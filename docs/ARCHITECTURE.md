@@ -87,7 +87,7 @@ are due (`server/jobs/list.ts`). Each works in small steps, may run twice at onc
 ## Outside services
 
 Supabase (accounts, database, storage, live hints), Mapbox (drawing the map, looking up addresses), Melissa (facts about a home and
-its recorded owner, off without a key), Stripe (ID checks, passes and their payment, off without its two keys), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
+its recorded owner, off without a key), Stripe (ID checks, plans and their payment, off without its two keys), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
 only called from the server when it costs money, and its absence must not break a page. What people type goes to them only
 when the feature needs it: an address to look it up, never anything about a person. Only an ID check goes further, and there people type everything
 into Stripe's own pages: we get the result and the name on the ID, compare its address with a home without keeping it, and never see a card or a picture.

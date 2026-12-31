@@ -69,7 +69,7 @@ and badges have rules of their own in `verification-documents-badges.md`.
   verified home was there first, are cases (`asksForAccess`). The desk still approves anybody by hand from their page.
 - A rejected seller can ask again, three times in seven days. A suspended one cannot.
 - Somebody who closed their own account reads as "closed this account" on their page, and "Restore" brings it back.
-- A person's page says which plan a seller has. Money itself is handled in Stripe: a full refund there ends the pass or the ID check.
+- A person's page says which plan a seller has. Money itself is handled in Stripe: a full refund there ends the ID check, and one of a bill of this month ends the plan.
 - A hidden profile waits here again as soon as its buyer has changed it. The case shows what is new beside what stood there when it
   was hidden (`hiddenAs`).
 - LiberDoor goes by `User.status`, so a suspended person is out at once. Supabase is told right away and again for about three hours.

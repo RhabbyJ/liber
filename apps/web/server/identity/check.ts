@@ -6,7 +6,7 @@ import { AppError, conflict, notFound, unavailable } from "../core/errors";
 import { reportError } from "../core/report";
 import { isNamed } from "../homes/records-answer";
 import { notify } from "../notify/notify";
-import { includesCheck } from "../plans/passes";
+import { includesCheck } from "../plans/plans";
 import { verifyHomesOf } from "../verification/by-records";
 import { configuredSiteOrigin } from "../site-origin";
 import { checkPrice, priceInCents } from "./price";
@@ -50,7 +50,7 @@ export async function requireIdentity(client: Pick<Tx, "buyerBadge" | "identityC
 
 /** Null for whoever needs no check any more. */
 export type CheckAhead = {
-  /** Null when it is paid already, or comes with their pass. */
+  /** Null when it is paid already, or comes with their plan. */
   price: string | null;
 } | null;
 
@@ -92,7 +92,7 @@ export async function continueCheck(userId: string, next: string | undefined): P
     await prisma.identityCheck.createMany({ data: { amountCents: priceInCents(), isLive: isLive(), userId }, skipDuplicates: true });
     check = (await newest(userId))!;
   }
-  if (check.status === "UNPAID" && await includesCheck(prisma, userId)) check = await payWithPass(check).catch((error: unknown) => { throw unavailable(error); });
+  if (check.status === "UNPAID" && await includesCheck(prisma, userId)) check = await payWithPlan(check).catch((error: unknown) => { throw unavailable(error); });
   if (next && next !== check.next) await prisma.identityCheck.update({ data: { next }, select: { id: true }, where: { id: check.id } });
   try {
     if (check.status === "UNPAID") return await payAt(check, `${site}${IDENTITY_PAGE}`);
@@ -103,8 +103,8 @@ export async function continueCheck(userId: string, next: string | undefined): P
   }
 }
 
-/** It comes with the pass they have. */
-async function payWithPass(check: Check) {
+/** It comes with the plan they have. */
+async function payWithPlan(check: Check) {
   if (check.checkoutSessionId && (await readCheckout(check.checkoutSessionId)).status === "open") await closeCheckout(check.checkoutSessionId);
   await prisma.identityCheck.updateMany({ data: { amountCents: 0, paidAt: new Date(), status: "PAID" }, where: { id: check.id, status: "UNPAID" } });
   return (await newest(check.userId))!;

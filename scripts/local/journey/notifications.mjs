@@ -10,7 +10,7 @@ const FOR_ADMINS = /^ADMIN_/;
 const FOR_BUYERS = /^(BADGE|DOCUMENT|LOI|PRICE|PROFILE)_|^INVITE_(MISSED|RECEIVED|REMINDER|WITHDRAWN)$/;
 const FOR_SELLERS = /^(HOME_(REJECTED|UNVERIFIED|VERIFIED)|SAVED_CHANGED|SEARCH_ALERT|STILL_INTERESTED)$|^SELLER_|^INVITE_(ACCEPTED|DECLINED|EXPIRED)$/;
 /** Only a site with Stripe tells anybody these, and has the pages. The walk `identity` opens them there. */
-const NOT_HERE = /^(ID|PASS)_/;
+const NOT_HERE = /^(ID|PLAN)_/;
 /** What the messages page says about a chat that is not there. The page as such answers all the same. */
 const GONE = /This chat isn(&#x27;|')t available/;
 

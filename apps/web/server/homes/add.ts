@@ -4,7 +4,7 @@ import { countOf } from "../../lib/format";
 import type { SessionUser } from "../authz";
 import { inTransaction, type Tx } from "../core/db";
 import { AppError, conflict } from "../core/errors";
-import { limitsOf } from "../plans/passes";
+import { limitsOf } from "../plans/plans";
 import { lockList, requireSellerWrites } from "./lock";
 import { locate, placeOf, sameHome } from "./place";
 import { lookUpRecords } from "./records";
@@ -43,13 +43,13 @@ export async function addHome(user: SessionUser, { type, ...typed }: { city: str
 const again = ({ added, archived, id }: { added: boolean; archived: boolean; id: string }): AddedHome => ({ homeId: id, known: archived ? "archived" : added ? null : "listed" });
 
 /** Why this seller can add no home now, or null. Archived ones do not count. `PLAN_LIMIT`: a bigger plan has room for more. */
-export async function listFull(client: Pick<Tx, "sellerPass" | "sellerProperty">, sellerId: string) {
+export async function listFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string) {
   const { homes } = await limitsOf(client, sellerId);
   if (await client.sellerProperty.count({ where: { archivedAt: null, ownerUserId: sellerId } }) < homes) return null;
   return homes < PLANS.PRO.homes ? new AppError("PLAN_LIMIT", `Your plan has room for ${countOf(homes, "home")}. Archive one, or get more room.`, { status: 409 })
     : conflict(`You can have ${homes} homes on LiberDoor. Archive one first.`);
 }
-export async function refuseWhenListFull(client: Pick<Tx, "sellerPass" | "sellerProperty">, sellerId: string) {
+export async function refuseWhenListFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string) {
   const full = await listFull(client, sellerId);
   if (full) throw full;
 }

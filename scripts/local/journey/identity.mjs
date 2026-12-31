@@ -1,15 +1,18 @@
 import { withoutLookups } from "../lookups.mjs";
+import { STRIPE_ENVIRONMENT } from "../stripe.mjs";
 
-export const title = "ID checks and passes";
+export const title = "ID checks and plans";
 
 const PAY = /^http:\/\/127\.0\.0\.1:\d+\/pay\//;
+const MANAGE = /^http:\/\/127\.0\.0\.1:\d+\/manage\//;
 const ID = /^http:\/\/127\.0\.0\.1:\d+\/id\//;
+const STRIPE = STRIPE_ENVIRONMENT.STRIPE_LOCAL_ORIGIN;
 /** The stand-in's pages have no scripts to wait for. */
 const HERE = { early: true };
 
 /**
  * A buyer and a seller are asked for an ID check where it is needed, pay for it once, and go on where they were. A home is
- * verified by its owner's ID alone, and a pass gives room for more.
+ * verified by its owner's ID alone, and a monthly plan gives room for more until it is cancelled.
  */
 export default async function walk({ db, ...tools }) {
   await withoutLookups(db, () => checks({ db, ...tools }));
@@ -104,6 +107,7 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await phone.click("Add home");
       await phone.at(/^\/seller\/properties\/[^/]+\/edit/);
     };
+    const plans = async () => (await db.query(`SELECT plan, status, renews FROM public."SellerSubscription" WHERE "userId" = $1`, [otto.id])).rows;
     const street = `411 Otto ${id} Lane`;
     await step("the owner's ID is enough: the county knows the name, and the ID knows the address", async () => {
       await add(street);
@@ -127,7 +131,7 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await phone.go("/", { status: 200 });
       await phone.gone("Verify your home to see whole profiles");
     });
-    await step("Free has room for one home, and a pass bought on the way makes room for the next", async () => {
+    await step("Free has room for one home, and a plan begun on the way makes room for the next", async () => {
       await phone.go("/seller/properties/new", { status: 200 });
       await phone.see("Your plan has room for 1 home.");
       await phone.click("See plans");
@@ -136,16 +140,53 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await phone.click("Get Plus");
       await isAt(phone, PAY);
       await phone.click("Pay", HERE);
-      await phone.see("Your Plus pass is ready.");
+      await phone.see("Your Plus plan is ready.");
       await onPhone(phone);
       await phone.click("Continue");
       await phone.at("/seller/properties/new");
       await add(`${street.replace("Lane", "Court")}`);
       assert.equal((await homes()).length, 2);
       await phone.go("/account", { status: 200 });
-      await phone.see("Plus until");
-      const { rows } = await db.query(`SELECT plan, "amountCents" FROM public."SellerPass" WHERE "userId" = $1`, [otto.id]);
-      assert.deepEqual(rows, [{ amountCents: 4_900, plan: "PLUS" }]);
+      await phone.see("Plus, renews");
+      assert.deepEqual(await plans(), [{ plan: "PLUS", renews: true, status: "ACTIVE" }]);
+    });
+    await step("a plan is changed, cancelled and kept on Stripe's page, and the site knows at once", async () => {
+      const manage = async (button) => { await phone.click("Manage plan"); await isAt(phone, MANAGE); await phone.click(button, HERE); };
+      await phone.go("/pricing", { status: 200 });
+      await phone.click("Change to Pro");
+      await isAt(phone, MANAGE);
+      await phone.click("Confirm", HERE);
+      await phone.see("Change to Plus");
+      assert.deepEqual(await plans(), [{ plan: "PRO", renews: true, status: "ACTIVE" }]);
+      await onPhone(phone);
+      await manage("Cancel plan");
+      await phone.see("Ends on");
+      await onPhone(phone);
+      assert.deepEqual(await plans(), [{ plan: "PRO", renews: false, status: "ACTIVE" }]);
+      await phone.click("Keep Pro");
+      await isAt(phone, MANAGE);
+      await phone.click("Don't cancel", HERE);
+      await phone.see("Renews on");
+    });
+    await step("a declined card is asked for again, and a plan that ends takes no home away", async () => {
+      const { rows: [{ id: plan }] } = await db.query(`SELECT id FROM public."SellerSubscription" WHERE "userId" = $1`, [otto.id]);
+      const happens = async (what) => assert.equal((await fetch(`${STRIPE}/plan/${plan}/${what}`, { method: "POST" })).status, 204);
+      await happens("decline");
+      await phone.hear("Your payment for Pro failed");
+      await phone.go("/pricing", { status: 200 });
+      await phone.see("Your last payment failed.");
+      await onPhone(phone);
+      await phone.click("Update card");
+      await isAt(phone, MANAGE);
+      await phone.click("Pay with another card", HERE);
+      await phone.see("Renews on");
+      await phone.gone("Your last payment failed.");
+      await happens("renew");
+      await happens("refund");
+      await phone.go("/pricing", { status: 200 });
+      await phone.see("Your plan now");
+      await phone.see("You have 2 homes");
+      assert.deepEqual((await plans()).map(({ status }) => status), ["ENDED"]);
     });
   }
 

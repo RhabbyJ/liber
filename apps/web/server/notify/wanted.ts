@@ -75,6 +75,7 @@ export const STILL_TRUE = {
     JOIN app_private.deals deal ON deal.conversation_id = me."conversationId" AND deal.phase <> 'ENDED'
     JOIN public."Message" line ON line."conversationId" = me."conversationId" AND line.seq > me."lastReadSeq" AND line."senderUserId" <> me."userId"
     WHERE me."conversationId" = ${id}::uuid AND me."userId" = ${userId}::uuid AND me."mutedAt" IS NULL`),
+  PLAN_UNPAID: found(({ id }) => Prisma.sql`SELECT 1 FROM public."SellerSubscription" WHERE id = ${id} AND status = 'UNPAID'`),
   PRICE_CHANGED: deal("OPEN", "WAITING"),
   PROFILE_AWAY: profileIs("ACTIVE", true),
   PROFILE_HIDDEN: profileIsHidden(true),

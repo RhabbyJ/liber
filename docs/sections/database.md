@@ -46,7 +46,7 @@ everything that hangs on them. In the code, `server/deals/deals.ts` is the one p
 - **A letter of intent** needs an open deal. One is open at a time, the two sides take turns, and versions and events
   cannot be changed.
 - **A report** is about one message or about one buyer's page, and keeps what was said there at that moment.
-- **A payment** is one ID check or one pass: the number of Stripe's page is unique (`IdentityCheck`, `SellerPass`).
+- **A payment** is one ID check: the number of Stripe's page is unique (`IdentityCheck`). **A plan** has Stripe's number as its id (`SellerSubscription`).
 - **A home without a reviewer** is one that was verified by records: its decision has no `decidedByUserId` and names what was compared.
 - **Decisions** about documents, homes, reports and accounts are added to `AdminAuditLog` or their own history, never overwritten.
 

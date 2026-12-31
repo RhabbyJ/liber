@@ -60,6 +60,7 @@ type Letter = { conversationId: string; counter: boolean; exchangeId: string; ho
 type Home = { home: string; propertyId: string };
 /** `href`: the badge's own row on the page of badges. */
 type Badge = { badge: string; badgeId: string; href: string };
+type Plan = { plan: string; subscriptionId: string; until: string };
 
 const invite = { preference: "emailInvites", wait: 2 } as const;
 const tour = { preference: "emailTours", wait: 2 } as const;
@@ -70,6 +71,7 @@ const chat = ({ conversationId }: Pick<Invite, "conversationId">) => `/messages/
 const invited = ({ inviteId }: Pick<Invite, "inviteId">) => `/buyer/invites/${inviteId}`;
 const terms = ({ exchangeId }: Pick<Letter, "exchangeId">) => `/negotiations/${exchangeId}`;
 const itself = ({ href }: Pick<Badge, "href">) => href;
+const plans = () => "/pricing";
 
 const paper = ({ counter }: Pick<Letter, "counter">) => (counter ? "counter" : "letter of intent");
 /** Nobody finds a profile that its buyer has paused or never published, hidden or not. */
@@ -264,14 +266,21 @@ export const NOTICES = {
     mail: { ...account, subject: "Your ID isn't verified yet", text: "Something didn't work out. You can go on without paying again." },
     subject: ({ at, checkId }) => `${checkId}:${at}`, title: () => "Your ID isn't verified yet",
   }),
-  // A pass is paid once and never by itself again, so both say until when.
-  PASS_STARTED: notice<{ passId: string; plan: string; until: string }>({
-    action: "See your plan", body: ({ until }) => `Until ${until}. It doesn't renew by itself.`, href: () => "/pricing",
-    mail: { ...account, subject: "Your LiberDoor pass has started", text: ({ until }) => `It runs until ${until} and doesn't renew by itself.` }, subject: ({ passId }) => passId, title: ({ plan }) => `Your ${plan} pass has started`,
+  // It is charged again every month, so the first word about it says when, and how to stop it. The amount is on Stripe's receipt.
+  PLAN_STARTED: notice<Plan>({
+    action: "See your plan", body: ({ until }) => `It renews on ${until}. You can cancel it anytime.`, href: plans,
+    mail: { ...account, subject: "Your LiberDoor plan has started", text: ({ until }) => `It renews on ${until}, then every month until you cancel. You can change or cancel it anytime on LiberDoor, under Pricing.` },
+    subject: ({ subscriptionId }) => subscriptionId, title: ({ plan }) => `Your ${plan} plan has started`,
   }),
-  PASS_ENDING: notice<{ passId: string; plan: string; until: string }>({
-    action: "See plans", body: () => "It doesn't renew by itself. Your homes and chats stay as they are.", href: () => "/pricing",
-    mail: { ...account, subject: ({ until }) => `Your LiberDoor pass ends on ${until}`, text: "It doesn't renew by itself. Your homes and chats stay as they are." }, subject: ({ passId }) => passId, title: ({ plan, until }) => `Your ${plan} pass ends on ${until}`,
+  PLAN_UNPAID: notice<Plan & { at: number }>({
+    action: "Update card", body: ({ until }) => `Update your card by ${until} to keep it.`, href: plans,
+    mail: { ...account, subject: "Your LiberDoor payment failed", text: ({ until }) => `Update your card by ${until} to keep your plan.` },
+    subject: ({ at, subscriptionId }) => `${subscriptionId}:${at}`, title: ({ plan }) => `Your payment for ${plan} failed`,
+  }),
+  PLAN_ENDED: notice<Plan>({
+    action: "See plans", body: () => "Your homes and chats stay as they are.", href: plans,
+    mail: { ...account, subject: "Your LiberDoor plan has ended", text: "You won't be charged again. Your homes and chats stay as they are." },
+    subject: ({ subscriptionId }) => subscriptionId, title: ({ plan }) => `Your ${plan} plan has ended`,
   }),
   // No promise that invites can go out: the seller's own account may still be in review.
   // `watched`: a saved search tells the owner about new buyers from now on.
@@ -392,6 +401,7 @@ export type NoticeData<T extends NoticeType> = Parameters<(typeof NOTICES)[T]["s
 const TO_ANSWER: readonly NoticeType[] = ["INVITE_RECEIVED", "INVITE_REMINDER", "LOI_EXPIRING", "LOI_RECEIVED", "PRICE_CHANGED", "TOUR_DECLINED", "TOUR_MISSED", "TOUR_PROPOSED"];
 const LETTER: readonly NoticeType[] = ["LOI_EXPIRING", "LOI_RECEIVED"];
 const HOME: readonly NoticeType[] = ["HOME_REJECTED", "HOME_UNVERIFIED", "HOME_VERIFIED"];
+const PLAN: readonly NoticeType[] = ["PLAN_ENDED", "PLAN_STARTED", "PLAN_UNPAID"];
 const PROFILE: readonly NoticeType[] = ["PROFILE_HIDDEN", "PROFILE_RESTORED"];
 const SELLER: readonly NoticeType[] = ["SELLER_APPROVED", "SELLER_REJECTED", "SELLER_SUSPENDED"];
 
@@ -421,7 +431,9 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
   LOI_RECEIVED: [...LETTER, "LOI_DECLINED", "LOI_EXPIRED", "LOI_WITHDRAWN"],
   LOI_WITHDRAWN: LETTER,
   NAME_CHANGED: ["NAME_CHANGED"],
-  PASS_STARTED: ["PASS_ENDING", "PASS_STARTED"],
+  PLAN_ENDED: PLAN,
+  PLAN_STARTED: PLAN,
+  PLAN_UNPAID: PLAN,
   PRICE_CHANGED: ["PRICE_CHANGED"],
   PROFILE_AWAY: ["PROFILE_AWAY"],
   PROFILE_HIDDEN: PROFILE,

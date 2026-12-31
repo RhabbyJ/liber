@@ -32,7 +32,7 @@ import { checkedId } from "../../server/identity/checked";
 import { checkPrice } from "../../server/identity/price";
 import { emailPreferences } from "../../server/notify/preferences";
 import { publicPerson } from "../../server/people";
-import { planOf, planText } from "../../server/plans/passes";
+import { planOf, planText } from "../../server/plans/plans";
 import { requireUser } from "../../server/session";
 
 export const metadata: Metadata = { title: "Account" };

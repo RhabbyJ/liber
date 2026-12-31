@@ -1,4 +1,4 @@
--- Sellers can pay once for more homes and invites for some months. And a home is verified without anybody looking when the
+-- Sellers can pay every month for more homes and invites. And a home is verified without anybody looking when the
 -- seller's checked ID names the owner that the county has on file: such a decision has no reviewer and no papers.
 -- Papers are kept as pictures the server has made of them, so nobody ever opens the file a stranger sent.
 -- Only adds and takes conditions away: the code from before runs on it unchanged, until the first home is verified that way.
@@ -6,30 +6,27 @@ BEGIN;
 
 CREATE TYPE public."SellerPlan" AS ENUM ('PLUS', 'PRO');
 
-CREATE TABLE public."SellerPass" (
+CREATE TYPE public."SubscriptionStatus" AS ENUM ('ACTIVE', 'UNPAID', 'ENDED');
+
+-- What Stripe last said about a subscription. The money itself, the card and the invoices are only there.
+CREATE TABLE public."SellerSubscription" (
   id text PRIMARY KEY,
-  "userId" uuid NOT NULL REFERENCES public."User"(id) ON DELETE CASCADE ON UPDATE RESTRICT,
+  "userId" uuid NOT NULL REFERENCES public."User"(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  "customerId" text NOT NULL,
   plan public."SellerPlan" NOT NULL,
+  status public."SubscriptionStatus" NOT NULL,
   "isLive" boolean NOT NULL,
-  "amountCents" integer NOT NULL,
-  "checkoutSessionId" text NOT NULL,
-  "paymentIntentId" text,
-  "startsAt" timestamp(3) NOT NULL,
-  "endsAt" timestamp(3) NOT NULL,
-  "refundedAt" timestamp(3),
-  "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT "SellerPass_amount_check" CHECK ("amountCents" >= 0),
-  CONSTRAINT "SellerPass_time_check" CHECK ("endsAt" > "startsAt")
+  renews boolean NOT NULL,
+  until timestamp(3) NOT NULL,
+  "readAt" timestamp(3) NOT NULL,
+  "createdAt" timestamp(3) NOT NULL
 );
--- One payment is one pass, however often we hear of it.
-CREATE UNIQUE INDEX "SellerPass_checkoutSessionId_key" ON public."SellerPass" ("checkoutSessionId");
-CREATE UNIQUE INDEX "SellerPass_paymentIntentId_key" ON public."SellerPass" ("paymentIntentId");
-CREATE INDEX "SellerPass_userId_endsAt_idx" ON public."SellerPass" ("userId", "endsAt");
+CREATE INDEX "SellerSubscription_userId_idx" ON public."SellerSubscription" ("userId");
 
-REVOKE ALL ON public."SellerPass" FROM PUBLIC, anon, authenticated;
-ALTER TABLE public."SellerPass" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public."SellerSubscription" FROM PUBLIC, anon, authenticated;
+ALTER TABLE public."SellerSubscription" ENABLE ROW LEVEL SECURITY;
 
--- A check can cost nothing: with a pass it is included, and there can be codes for a whole price.
+-- A check can cost nothing: with a plan it is included, and there can be codes for a whole price.
 ALTER TABLE public."IdentityCheck" DROP CONSTRAINT "IdentityCheck_amount_check";
 ALTER TABLE public."IdentityCheck" ADD CONSTRAINT "IdentityCheck_amount_check" CHECK ("amountCents" >= 0);
 

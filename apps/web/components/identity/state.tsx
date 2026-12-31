@@ -24,7 +24,7 @@ type Props = {
   name: string;
   /** Where they were asked for it. */
   next: string | null;
-  /** Null when it comes with their pass. */
+  /** Null when it comes with their plan. */
   price: string | null;
   /** The name on the ID, when the account may simply take it. */
   suggested: string | null;
@@ -67,7 +67,7 @@ export function IdentityState(props: Props) {
             <li><Icon name="user" size={24} /><span>Take a selfie.</span></li>
           </ol>
           {go(price ? `Pay ${price} and start` : "Start ID check")}
-          {price ? null : <p>It comes with your pass.</p>}
+          {price ? null : <p>It comes with your plan.</p>}
           <p className="soft">Stripe checks your ID and keeps it. Nobody you meet on LiberDoor sees it. {price ? "If a photo doesn't work out, you try again without paying again." : ""}</p>
         </Part>
       );

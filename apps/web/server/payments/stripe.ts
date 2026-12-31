@@ -26,8 +26,17 @@ type Fields = Record<string, string>;
 /** What Stripe tells us. Only which thing it is about is taken from it: how that stands is asked for. */
 export type StripeEvent = { data?: { object?: { client_reference_id?: unknown; id?: unknown; metadata?: { check?: unknown; plan?: unknown }; payment_intent?: unknown; refunded?: unknown } }; type?: unknown };
 export type Checkout = {
-  amount_total: number | null; client_reference_id: string | null; created: number; id: string; metadata: Record<string, string> | null; payment_intent: string | null; payment_status: "no_payment_required" | "paid" | "unpaid"; status: "complete" | "expired" | "open"; url: string | null;
+  amount_total: number | null; client_reference_id: string | null; created: number; id: string; metadata: Record<string, string> | null; payment_intent: string | null; payment_status: "no_payment_required" | "paid" | "unpaid"; status: "complete" | "expired" | "open"; subscription?: string | null; url: string | null;
 };
+export type Subscription = {
+  /** Both say that it ends: a date, or the end of what is paid for. */
+  cancel_at: number | null; cancel_at_period_end: boolean;
+  created: number; current_period_end: number; current_period_start: number; customer: string; id: string;
+  items: { data: { id: string; price: Price }[] };
+  metadata: Record<string, string>;
+  status: "active" | "canceled" | "incomplete" | "incomplete_expired" | "past_due" | "paused" | "trialing" | "unpaid";
+};
+export type Price = { id: string; lookup_key: string | null; metadata: Record<string, string>; product: string };
 export type Verification = {
   id: string;
   last_error: { code: string | null } | null;
@@ -37,12 +46,12 @@ export type Verification = {
 };
 
 /** `once`: the same words never make a second one, also when an answer got lost and we ask again. */
-async function ask<T>(path: string, { fields, once }: { fields?: Fields; once?: string } = {}): Promise<T> {
+async function ask<T>(path: string, { ends = false, fields, once }: { ends?: boolean; fields?: Fields; once?: string } = {}): Promise<T> {
   const response = await fetch(`${origin()}/v1/${path}`, {
     body: fields && new URLSearchParams(fields),
     cache: "no-store",
     headers: { Authorization: `Bearer ${secretKey()}`, "Stripe-Version": VERSION, ...(once ? { "Idempotency-Key": once } : {}) },
-    method: fields ? "POST" : "GET",
+    method: ends ? "DELETE" : fields ? "POST" : "GET",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = await response.json().catch(() => null) as { error?: { code?: string; type?: string } } | null;
@@ -58,6 +67,23 @@ export const isPaid = ({ payment_status, status }: Pick<Checkout, "payment_statu
 export const closeCheckout = (id: string) => ask<Checkout>(`checkout/sessions/${encodeURIComponent(id)}/expire`, { fields: {} });
 export const openVerification = (fields: Fields, once: string) => ask<Verification>("identity/verification_sessions", { fields, once });
 export const readVerification = (id: string) => ask<Verification>(`identity/verification_sessions/${encodeURIComponent(id)}?expand[]=verified_outputs`);
+
+export const readSubscription = (id: string) => ask<Subscription>(`subscriptions/${encodeURIComponent(id)}`);
+/** It runs until the end of what is paid for. Somebody can take that back until then. */
+export const stopRenewing = (id: string) => ask<Subscription>(`subscriptions/${encodeURIComponent(id)}`, { fields: { cancel_at_period_end: "true" } });
+/** It is over now, and an open bill is not tried again. */
+export const endSubscription = (id: string) => ask<Subscription>(`subscriptions/${encodeURIComponent(id)}`, { ends: true });
+/** The bill of a subscription that a payment was for. Null for everything that is paid once. */
+export const readBillOf = async (paymentIntentId: string) =>
+  (await ask<{ invoice: { created: number; subscription: string | null } | null }>(`payment_intents/${encodeURIComponent(paymentIntentId)}?expand[]=invoice`)).invoice;
+
+const list = <T>(path: string) => ask<{ data: T[] }>(path).then(({ data }) => data);
+export const findPrices = (keys: string[]) => list<Price>(`prices?${new URLSearchParams([["active", "true"], ...keys.map((key) => ["lookup_keys[]", key])])}`);
+export const makePrice = (fields: Fields, once: string) => ask<Price>("prices", { fields, once });
+/** What people can do on Stripe's own pages about their subscription. */
+export const findPortals = () => list<{ id: string; metadata: Record<string, string> | null }>("billing_portal/configurations?active=true&limit=100");
+export const makePortal = (fields: Fields, once: string) => ask<{ id: string }>("billing_portal/configurations", { fields, once });
+export const openPortal = (fields: Fields) => ask<{ url: string }>("billing_portal/sessions", { fields });
 
 /** Whether Stripe wrote this message, and just now: "t=<seconds>,v1=<signature>,…" over the bytes as they came. */
 export function isFromStripe(text: string, header: string | null, now = Date.now()) {
