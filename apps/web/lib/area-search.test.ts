@@ -60,6 +60,13 @@ describe("finding places by what people type", () => {
     expect(search("hills").hits[0]).toMatchObject({ area: { slug: "granada-hills" }, match: "word" });
   });
 
+  it("reads a name that begins with the letters of the state both ways", () => {
+    const names = ["Verne", "Mirada", "Puente", "Habra Heights", "Crescenta", "Rambla", "Vina", "Quinta"].map((name) => area(`la-${name.toLowerCase()}`, `La ${name}`, "city"));
+    const many = createAreaIndex([...names, ...AREAS]);
+    expect(many("la ca").exact.map(({ slug }) => slug)).toEqual(["los-angeles"]);
+    expect(many("la ca").hits.map((hit) => hit.area.slug).slice(0, 2)).toEqual(["los-angeles", "la-canada-flintridge"]);
+  });
+
   it("suggests what a typo means, but never picks it", () => {
     for (const [typo, slug] of [["granda hills", "granada-hills"], ["granada hils", "granada-hills"], ["grenada hills", "granada-hills"], ["sherman oacks", "sherman-oaks"], ["nortridge", "northridge"]] as const) {
       expect(exact(typo), typo).toEqual([]);

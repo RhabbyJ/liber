@@ -102,7 +102,9 @@ function search(entries: Entry[], zips: ReadonlySet<string>, text: string, most:
     const same = entry.candidates.find(({ text: name, tier }) => tier <= PART && queries.includes(name));
     if (same) return [{ candidate: same, entry, match: "exact", score: 1000 - 10 * same.tier }];
     const found = looseScore(entry, loose);
-    return found ? [{ ...found, entry }] : [];
+    // "la ca" may be Los Angeles, CA. Until more is typed it is also the start of La Cañada.
+    const isStart = query !== plain && entry.candidates.some(({ text: name, tier }) => tier <= OTHER_NAME && name.startsWith(query));
+    return found ? [{ ...found, entry, score: found.score + (isStart ? 50 : 0) }] : [];
   });
   // Typo help is a last resort: once anything matches as typed, near misses are noise.
   if (scored.some(({ match }) => match !== "fuzzy")) scored = scored.filter(({ match }) => match !== "fuzzy");
