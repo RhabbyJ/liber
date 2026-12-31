@@ -82,12 +82,12 @@ export const badgeName = ({ isTest, type }: Pick<BuyerBadge, "isTest" | "type">,
   type === "VERIFIED_FUNDS" && !isTest && financing === "CASH" ? "Cash buyer, verified funds" : `${labelOf(BADGES, type)}${isTest ? " (test)" : ""}`;
 
 const MEANS: Record<BuyerBadge["type"], string> = {
-  PRE_APPROVED: "Liber checked the lender's letter. The loan itself still has to be approved.",
-  VERIFIED_FUNDS: "Liber checked proof that the money was there. Nobody holds or reserves it.",
-  VERIFIED_IDENTITY: "Liber checked a photo ID.",
+  PRE_APPROVED: "LiberDoor checked the lender's letter. The loan itself still has to be approved.",
+  VERIFIED_FUNDS: "LiberDoor checked proof that the money was there. Nobody holds or reserves it.",
+  VERIFIED_IDENTITY: "LiberDoor checked a photo ID.",
 };
 
-/** What Liber has seen, and what that does not mean. It never promises that a loan or a sale will happen. */
+/** What LiberDoor has seen, and what that does not mean. It never promises that a loan or a sale will happen. */
 export function checksOf({ badges, financing, person }: Pick<BuyerFacts, "badges" | "financing" | "person">): { key: string; text: string; title: string; verified: boolean }[] {
   const checks = badges.map(({ expiresAt, isTest, type }) => ({
     key: type,

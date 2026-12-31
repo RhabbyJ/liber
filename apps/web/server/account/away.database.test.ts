@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
 }));
 
-it("says to whoever comes from a mail that Liber can't be reached while the database is away", async () => {
+it("says to whoever comes from a mail that LiberDoor can't be reached while the database is away", async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:9/postgres"); // the port where nothing listens
   const [{ openedLink }, { mayChoosePassword }] = await Promise.all([import("./links"), import("./passwords")]);
   const token = "a".repeat(56);

@@ -5,13 +5,13 @@ import { ago, dateTime, shortEndTime, timeLeft, timeSpan } from "../../lib/forma
 
 // One clock for every age and countdown on the page. It ticks once a minute, and only while something shows it.
 let now: Date | null = null;
-/** How far the clock of this device is ahead of Liber's, in ms. A few minutes are left alone. */
+/** How far the clock of this device is ahead of LiberDoor's, in ms. A few minutes are left alone. */
 let ahead = 0;
 const WRONG_MS = 2 * 60_000;
 let timer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
 
-/** What time it is, also where somebody has set the clock by hand instead of changing its time zone. For ends that Liber decides. */
+/** What time it is, also where somebody has set the clock by hand instead of changing its time zone. For ends that LiberDoor decides. */
 export const clockNow = () => Date.now() - ahead;
 
 /** The server has just said that it was `at`. */

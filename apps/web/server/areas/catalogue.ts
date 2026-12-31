@@ -15,7 +15,7 @@ const PART_OF = 0.9;
 let kept: Catalogue | null = null;
 let reading: Promise<Catalogue> | null = null;
 
-/** Every place Liber covers. */
+/** Every place LiberDoor covers. */
 export async function areaCatalogue(): Promise<Catalogue> {
   if (kept && Date.now() - kept.readAt < FRESH_MS) return kept;
   reading ??= readAreas()

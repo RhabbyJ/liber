@@ -8,7 +8,7 @@ const TODAY = Prisma.sql`(date_trunc('day', now() AT TIME ZONE 'America/Los_Ange
 /** Mail that still waits so long after its time is late: the sender does not answer, or there is too much of it. */
 const LATE = Prisma.sql`(mail.status IN ('PENDING', 'SENDING') AND ${DUE} < now() - interval '15 minutes')`;
 
-/** What is wrong, in words for an admin, and where to go when Liber itself has no button for it. */
+/** What is wrong, in words for an admin, and where to go when LiberDoor itself has no button for it. */
 export type Trouble = { text: string; todo?: string };
 /** Also for somebody who has never been there. */
 export const IN_SETTINGS = "To set it, go to vercel.com, open the project, then Settings and Environment Variables. Redeploy afterwards.";
@@ -49,6 +49,6 @@ export async function failedMail(take = 50, userId?: string): Promise<FailedMail
     id,
     person: user && { id: user.id, name: user.name || user.email },
     reason: lastError ?? "",
-    subject: (data as { subject?: string }).subject ?? "An email Liber no longer sends",
+    subject: (data as { subject?: string }).subject ?? "An email LiberDoor no longer sends",
   }));
 }

@@ -33,7 +33,7 @@ const SHORT_FORMS: Record<string, string> = {
 };
 const TYPE_RANK = { city: 0, region: 1, neighborhood: 2, zip: 3 } as const;
 
-/** Places people may try although Liber does not cover them, so that they hear why and get no guess instead. */
+/** Places people may try although LiberDoor does not cover them, so that they hear why and get no guess instead. */
 const ELSEWHERE = `
   anaheim,irvine,santa ana,huntington beach,newport beach,costa mesa,fullerton,garden grove,orange,laguna beach,laguna niguel,laguna hills,mission viejo,lake forest,
   tustin,yorba linda,brea,buena park,cypress,seal beach,la palma,placentia,san clemente,san juan capistrano,dana point,aliso viejo,fountain valley,westminster,

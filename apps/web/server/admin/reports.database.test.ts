@@ -34,7 +34,7 @@ describe("a report", () => {
     const { avery, inviteId, reportId } = await reported(tx);
     expect(await actOnReport(avery, { reason: "OUTSIDE_PAYMENT", reportId, seen: await state(tx, reportId), steps: ["HIDE"] })).toMatchObject({ what: "hid the message" });
     expect(await row(tx, reportId)).toMatchObject({
-      evidenceBodySnapshot: "Pay me outside of Liber", message: { moderationStatus: "REDACTED" }, resolution: "Hid the message. Asking for money or a deal outside of Liber.", status: "ACTIONED",
+      evidenceBodySnapshot: "Pay me outside of LiberDoor", message: { moderationStatus: "REDACTED" }, resolution: "Hid the message. Asking for money or a deal outside of LiberDoor.", status: "ACTIONED",
     });
     expect(await findDeals(tx, [inviteId])).toMatchObject([{ phase: "OPEN" }]);
     const hidden = await state(tx, reportId);
@@ -51,7 +51,7 @@ describe("a report", () => {
     await hide();
     const news = (await told(tx, sellerId)).at(-1)!;
     expect(news).toMatchObject({ href: `/messages/${conversationId}`, title: "We removed a message you wrote", type: "MESSAGE_REMOVED" });
-    expect(news.body).toContain("Asking for money or a deal outside of Liber. Ask us first.");
+    expect(news.body).toContain("Asking for money or a deal outside of LiberDoor. Ask us first.");
     expect(JSON.stringify(news)).not.toMatch(/report|Maya|Avery/i);
     expect((await told(tx, buyerId)).map(({ type }) => type)).not.toContain("MESSAGE_REMOVED");
     // Shown again and hidden again is news again.
@@ -83,7 +83,7 @@ describe("a report", () => {
     const { avery, inviteId, reportId, sellerId } = await reported(tx);
     expect(await actOnReport(avery, { note: "We asked twice.", reason: "OUTSIDE_PAYMENT", reportId, seen: await state(tx, reportId), steps: ["HIDE", "END", "SUSPEND"] }))
       .toMatchObject({ what: "hid the message and suspended the person" });
-    expect(await tx.user.findUniqueOrThrow({ where: { id: sellerId } })).toMatchObject({ status: "SUSPENDED", suspendedReason: "Asking for money or a deal outside of Liber. We asked twice." });
+    expect(await tx.user.findUniqueOrThrow({ where: { id: sellerId } })).toMatchObject({ status: "SUSPENDED", suspendedReason: "Asking for money or a deal outside of LiberDoor. We asked twice." });
     expect(await findDeals(tx, [inviteId])).toMatchObject([{ phase: "ENDED" }]);
     expect((await logged(tx, sellerId)).map(({ action }) => action)).toEqual(["person.suspended"]);
     expect((await logged(tx, reportId)).map(({ action }) => action)).toEqual(["report.acted"]);

@@ -105,6 +105,11 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
     // Another address is another home, which nobody has verified yet.
     return { over: () => tx.sellerProperty.update({ data: { addressLine1: "2 Other Street" }, where: { id } }), subjectId: `${id}:${identityVersion}:decision`, userId };
   },
+  ID_CHECK_FAILED: async (tx) => {
+    const userId = await person(tx, ["BUYER"]);
+    const { id } = await tx.identityCheck.create({ data: { amountCents: 1_900, paidAt: new Date(), problem: "document_expired", status: "FAILED", userId } });
+    return { over: () => tx.identityCheck.update({ data: { status: "PROCESSING" }, where: { id } }), subjectId: `${id}:1`, userId };
+  },
   INVITE_ACCEPTED: async (tx) => {
     const deal = await openDeal(tx);
     return { over: () => end(tx, deal), subjectId: deal.inviteId, userId: deal.sellerId };

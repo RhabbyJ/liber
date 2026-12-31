@@ -77,9 +77,9 @@ describe("saving while somebody answers", () => {
 describe("when something goes wrong", () => {
   it("sends a part whole after a lost answer, because the server may have taken it", async () => {
     const page = start();
-    page.next.push(no("UNANSWERED", "Liber didn't answer."));
+    page.next.push(no("UNANSWERED", "LiberDoor didn't answer."));
     await page.change({ bio: "Hello.", budgetMax: 1_900_000 });
-    expect(page.now()).toBe("failed: Liber didn't answer. Your last answer isn't saved yet.");
+    expect(page.now()).toBe("failed: LiberDoor didn't answer. Your last answer isn't saved yet.");
     // Nothing else gets through either.
     expect(page.sent).toHaveLength(1);
     // The old price again: for the page nothing is changed, and on the server it may be.

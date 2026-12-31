@@ -133,7 +133,7 @@ export async function saveNote(id: string, { leaving = false } = {}) {
     const inviteId = inviteIn(id);
     arrived(id, await (inviteId ? noteHome(inviteId, text, draft.known) : noteBuyer(id, text, draft.known)));
   } catch (error) {
-    failed(id, error instanceof Refusal ? error : new Refusal(navigator.onLine ? "Liber didn't answer." : "You seem to be offline.", "OFFLINE"));
+    failed(id, error instanceof Refusal ? error : new Refusal(navigator.onLine ? "LiberDoor didn't answer." : "You seem to be offline.", "OFFLINE"));
   }
 }
 

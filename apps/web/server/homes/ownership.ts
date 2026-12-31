@@ -102,7 +102,7 @@ async function copyPhotoId(user: SessionUser, { homeId, version }: Target, { fil
   return true;
 }
 
-/** While only the team uses Liber: opens one's own home for invites without papers. It is called a test home everywhere. */
+/** While only the team uses LiberDoor: opens one's own home for invites without papers. It is called a test home everywhere. */
 export async function testOwnHome(user: SessionUser, { homeId, version }: Target) {
   requireSellerWrites(user);
   if (!testingMode()) throw notFound();

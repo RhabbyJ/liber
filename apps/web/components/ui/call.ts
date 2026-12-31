@@ -37,8 +37,8 @@ export async function answerOf<T>(run: () => Promise<ActionResult<T>>): Promise<
   } catch (error) {
     unstable_rethrow(error); // on to another page
     // Trying again is no use, so it has a code of its own.
-    if (unstable_isUnrecognizedActionError(error)) return { code: "OUTDATED", message: "Liber was just updated. Load this page again, then repeat this.", ok: false };
-    return unanswered("Liber didn't answer. Try again.");
+    if (unstable_isUnrecognizedActionError(error)) return { code: "OUTDATED", message: "LiberDoor was just updated. Load this page again, then repeat this.", ok: false };
+    return unanswered("LiberDoor didn't answer. Try again.");
   }
 }
 

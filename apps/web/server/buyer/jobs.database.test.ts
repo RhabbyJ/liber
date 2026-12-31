@@ -47,7 +47,7 @@ describe("a buyer who stays away", () => {
     await askAbsent(soon());
     await askAbsent(soon());
     expect(await titles(tx, maya.userId)).toEqual([QUESTION]);
-    expect(await wordsOf(tx, maya.userId)).toEqual([`You were last on Liber on ${date(daysAgo(30.1))}. If you don't come back by ${date(daysAgo(-30))}, sellers can no longer find you.`]);
+    expect(await wordsOf(tx, maya.userId)).toEqual([`You were last on LiberDoor on ${date(daysAgo(30.1))}. If you don't come back by ${date(daysAgo(-30))}, sellers can no longer find you.`]);
     expect(await titles(tx, lately.userId)).toEqual([]);
   }));
 
@@ -106,7 +106,7 @@ describe("a buyer who stays away", () => {
     expect(await profileOf(tx, maya.profileId)).toMatchObject({ status: "PAUSED" });
   }));
 
-  it("is not asked while Liber cannot send mail, so nobody is paused who could not know", () => undone(async (tx) => {
+  it("is not asked while LiberDoor cannot send mail, so nobody is paused who could not know", () => undone(async (tx) => {
     const maya = await absent(tx, 31);
     for (const name of ["RESEND_API_KEY", "RESEND_FROM_EMAIL"]) vi.stubEnv(name, "");
     vi.stubEnv("NODE_ENV", "production");

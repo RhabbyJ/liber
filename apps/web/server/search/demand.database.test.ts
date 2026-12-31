@@ -19,7 +19,7 @@ const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
 const seenToday = async (tx: Tx, sellerId: string) => (await tx.buyersShown.findFirstOrThrow({ orderBy: { day: "desc" }, where: { sellerId } })).ids;
 
 describe("who can be found", () => {
-  it("is exactly who is on the list everything else in Liber uses", () => alone(async (tx) => {
+  it("is exactly who is on the list everything else in LiberDoor uses", () => alone(async (tx) => {
     const { id } = await admin(tx);
     const draft = await wants(tx, "Dora Draft", [QUIET], { status: "DRAFT" });
     const paused = await wants(tx, "Paul Paused", [QUIET], { status: "PAUSED" });

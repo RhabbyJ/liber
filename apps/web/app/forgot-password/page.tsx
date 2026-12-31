@@ -6,7 +6,7 @@ import { getSessionUser } from "../../server/session";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/forgot-password" },
-  description: "Choose a new password for your Liber account with a code we email you.",
+  description: "Choose a new password for your LiberDoor account with a code we email you.",
   title: "Forgot password",
 };
 

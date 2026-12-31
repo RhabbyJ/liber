@@ -65,7 +65,7 @@ export async function searchOpened(sellerId: string, key: string, at = new Date(
 const homeSearch = (homeId: string) => ({ ...EMPTY_SEARCH, home: homeId });
 const keyOf = (ownerId: string, homeId: string) => ({ query: searchKey(homeSearch(homeId)), userId: ownerId });
 
-/** Whether Liber tells the owner of this home about new buyers for it. */
+/** Whether LiberDoor tells the owner of this home about new buyers for it. */
 export async function isWatched(ownerId: string, homeId: string) {
   const search = await prisma.savedSearch.findUnique({ select: { alert: true }, where: { userId_query: keyOf(ownerId, homeId) } });
   return search !== null && search.alert !== "OFF";
@@ -73,7 +73,7 @@ export async function isWatched(ownerId: string, homeId: string) {
 
 /**
  * Once buyers can be invited to a home, its owner hears once a day of new ones who fit it, without asking for it. A search
- * they have for it already stays as it is, also one whose alert is off. True when Liber will tell them.
+ * they have for it already stays as it is, also one whose alert is off. True when LiberDoor will tell them.
  */
 export async function watchHome(tx: Tx, { id, name, ownerId }: { id: string; name: string; ownerId: string }) {
   const key = keyOf(ownerId, id);

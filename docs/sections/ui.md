@@ -114,10 +114,10 @@ A browser that translates the page puts elements of its own in the place of our 
 
 ## Easy to get wrong
 
-- Green fills, and what lies in it is `--on-green`, white: the owner's choice. White is faint there (2.1:1), so it is bold and at least
-  as large as in `.button`, `.count` and `.pin`. A button that a page paints white needs `--fg: var(--ink)`. On white and on the pale
-  greens text and icons are `--ink`; the green is too faint for a thin line. A `.link` is ink with a green line under it. What is chosen lies on `--green-tint-strong` with a line of `--ink`
-  around it. There is no darker green, also not for a hover: the button gets lighter.
+- What is filled and holds white is `--brand`, the deep green of the logo; lighter on hover (`--brand-hover`). The leaf green `--green` is
+  for icons, lines and the two doors in the wordmark, never under white words (2.6:1) and never for text. On white and on the pale greens
+  text and icons are `--ink`. A button that a page paints white needs `--fg: var(--ink)`. A `.link` is ink with a green line under it. What is
+  chosen lies on `--green-tint-strong` with a line of `--ink` around it.
 - One filled button on a screen. The others are outlined, a link, or in a menu.
 - A dialog is the browser's own `<dialog>`: everything outside is out of reach while it is open, so it draws its own toasts: the
   ones said since it opened, at the top, away from its buttons. A chat has its own as well, under its head, and there the head says
@@ -162,4 +162,4 @@ A browser that translates the page puts elements of its own in the place of our 
   would decide, and that differs from page to page. Two classes, or `:where()` in the part. Every step of a walk looks for this.
 - Every selector in a CSS Module needs a class of that module. A bare `[data-old]` stops the whole site.
 - Icons come from `components/icon.tsx` in one stroke width. A new one is drawn for the same 24 px grid.
-- Photos in `public/images/homes` are made for Liber and show no real address.
+- Photos in `public/images/homes` are made for LiberDoor and show no real address.

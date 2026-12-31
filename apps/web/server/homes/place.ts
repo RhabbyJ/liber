@@ -17,7 +17,7 @@ const wrong = (field: keyof Typed, message: string) => invalid(message, { [field
 export async function placeOf({ city, street, unit, zip }: Typed): Promise<Place> {
   const { areas, search } = await areaCatalogue();
   const area = areas.find(({ name, type }) => type === "zip" && name === zip);
-  if (!area) throw wrong("zip", "Liber only covers Los Angeles County.");
+  if (!area) throw wrong("zip", "LiberDoor only covers Los Angeles County.");
   // "LA" is Los Angeles, "playa del rey" is Playa del Rey. A place that is not in the list keeps the name that was typed.
   const named = (name: string) => search(name).hits.find(({ area: { type }, match, part }) => match === "exact" && !part && (type === "city" || type === "neighborhood"))?.area.name ?? capitalized(name);
   const town = city ? named(city) : cityOf(area, areas);

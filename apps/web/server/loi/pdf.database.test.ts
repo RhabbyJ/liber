@@ -29,7 +29,7 @@ describe("the agreed terms on paper", () => {
     await endLetter(sellerId, "agree", await seen(tx, letterId));
     for (const userId of [buyerId, sellerId]) {
       const { bytes, name } = await alignedPdf(userId, letterId);
-      expect(name).toMatch(/^Liber LOI [\w -]+\.pdf$/);
+      expect(name).toMatch(/^LiberDoor LOI [\w -]+\.pdf$/);
       // Two pages for the letter, one for what it comes to.
       expect(await pagesOf(bytes)).toBe(3);
     }
@@ -58,7 +58,7 @@ describe("the agreed terms on paper", () => {
     expect(await pagesOf((await alignedPdf(long.buyerId, long.letterId)).bytes)).toBeGreaterThan(await pagesOf((await alignedPdf(short.buyerId, short.letterId)).bytes));
   }));
 
-  it.each([1, 3, 5, 7] as const)("print a letter from an earlier version of Liber (calculation %i)", (version) => undone(async (tx) => {
+  it.each([1, 3, 5, 7] as const)("print a letter from an earlier version of LiberDoor (calculation %i)", (version) => undone(async (tx) => {
     const { buyerId, letterId, sellerId } = await oldLetter(tx, version);
     await endLetter(sellerId, "agree", await seen(tx, letterId));
     // The very first letters had no sums, so there is no page for them.

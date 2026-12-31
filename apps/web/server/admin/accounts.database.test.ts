@@ -177,7 +177,7 @@ describe("the admin role", () => {
   it("cannot be taken away in testing mode, where everybody has it", () => undone(async (tx) => {
     const [avery, alex] = [await admin(tx), await admin(tx, "Alex Kim")];
     testingOn();
-    expect(await refusal(tx, () => removeAdmin(avery, alex))).toMatchObject({ message: "While Liber is in testing mode, everybody is an admin." });
+    expect(await refusal(tx, () => removeAdmin(avery, alex))).toMatchObject({ message: "While LiberDoor is in testing mode, everybody is an admin." });
   }));
 });
 
@@ -219,7 +219,7 @@ describe("the admins that testing mode made", () => {
     expect(await logged(tx, avery)).toHaveLength(2);
   }));
 
-  it("never leave Liber without one: the last one stays, and the second of two who press at once is not one any more", () => undone(async (tx) => {
+  it("never leave LiberDoor without one: the last one stays, and the second of two who press at once is not one any more", () => undone(async (tx) => {
     await nobodyElse(tx);
     const [avery, robin] = [await given(tx, await admin(tx, "Avery Test")), await given(tx, await admin(tx, "Robin Test"))];
     expect(await keepOnlyMe(avery)).toEqual({ removed: 1 });
@@ -234,7 +234,7 @@ describe("the admins that testing mode made", () => {
     const [avery, robin] = [await given(tx, await admin(tx, "Avery Test")), await given(tx, await admin(tx, "Robin Test"))];
     testingOn();
     expect(await names(avery)).toBeNull();
-    expect(await refusal(tx, () => keepOnlyMe(avery))).toMatchObject({ message: "While Liber is in testing mode, everybody is an admin." });
+    expect(await refusal(tx, () => keepOnlyMe(avery))).toMatchObject({ message: "While LiberDoor is in testing mode, everybody is an admin." });
     expect(await rolesOf(tx, [avery, robin])).toEqual([["ADMIN"], ["ADMIN"]]);
   }));
 

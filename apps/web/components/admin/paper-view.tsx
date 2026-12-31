@@ -102,7 +102,7 @@ function useFile(id: string | null) {
     read().catch((error: Error) => {
       if (leaving.signal.aborted) return;
       const isLost = error instanceof TypeError;
-      setLoaded({ problem: isLost ? (navigator.onLine ? "Liber didn't answer." : "You're offline.") : error.message });
+      setLoaded({ problem: isLost ? (navigator.onLine ? "LiberDoor didn't answer." : "You're offline.") : error.message });
       if (isLost) addEventListener("online", () => setAttempt((count) => count + 1), { once: true, signal: leaving.signal });
     });
     return () => {

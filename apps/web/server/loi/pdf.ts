@@ -5,7 +5,7 @@ import { PDFDocument, rgb, setLineWidth, setStrokingColor, setTextRenderingMode,
 import { isText, sellerRows } from "../../components/loi/fields";
 import { glanceLine } from "../../components/loi/glance";
 import { signed, type Sums } from "../../components/loi/sums";
-import { BRAND_MARK } from "../../lib/brand";
+import { WORDMARK_BOX, WORDMARK_DOORS, WORDMARK_LETTERS } from "../../lib/brand";
 import { date, exactMoney, listOf, plainSpaces } from "../../lib/format";
 import { placeText } from "../../lib/home-text";
 import { AppError } from "../core/errors";
@@ -16,7 +16,7 @@ export async function alignedPdf(viewerId: string, letterId: string) {
   const letter = await readExchange(viewerId, letterId);
   if (letter.state !== "aligned" || !letter.shown) throw new AppError("NOT_ALIGNED", "The PDF is ready once you both agree on the terms.", { status: 409 });
   const home = letter.home.name.normalize("NFKD").replace(/[^\w -]+/g, "").trim();
-  return { bytes: await letterPdf(letter, letter.shown), name: `Liber LOI ${home}.pdf` };
+  return { bytes: await letterPdf(letter, letter.shown), name: `LiberDoor LOI ${home}.pdf` };
 }
 
 // US letter, in points.
@@ -33,7 +33,7 @@ const fromHex = (hex: number) => rgb((hex >> 16) / 255, ((hex >> 8) & 255) / 255
 const INK = fromHex(0x111116);
 const SOFT = fromHex(0x4f4f59);
 const LINE = fromHex(0xdfdfe5);
-const GREEN = fromHex(0x78c457);
+const GREEN = fromHex(0x5bb43f);
 
 /** The letter itself is the same for both. What it comes to is on a last page of its own, only in the copy of the person it belongs to. */
 export async function letterPdf(letter: LetterView, shown: ShownVersion) {
@@ -45,7 +45,7 @@ export async function letterPdf(letter: LetterView, shown: ShownVersion) {
   const agreed = new Date(ended!.at);
   document.setTitle(`Letter of intent, ${home.name}`);
   document.setSubject("Not an offer, a contract or a signature");
-  for (const set of [document.setAuthor, document.setCreator, document.setProducer]) set.call(document, "Liber");
+  for (const set of [document.setAuthor, document.setCreator, document.setProducer]) set.call(document, "LiberDoor");
   document.setCreationDate(agreed);
   document.setModificationDate(agreed);
 
@@ -73,7 +73,7 @@ export async function letterPdf(letter: LetterView, shown: ShownVersion) {
     paper.write(`${open[0]!.charAt(0).toUpperCase()}${listOf(open).slice(1)}.`);
   }
   paper.write(`Letter ${letterId}`, { color: SOFT, gap: 24, size: 8 });
-  if (paper.unprintable()) paper.write("Some characters of this letter can't be printed and show as □ here. The letter on Liber has them.", { color: SOFT, gap: 2, size: 8 });
+  if (paper.unprintable()) paper.write("Some characters of this letter can't be printed and show as □ here. The letter on LiberDoor has them.", { color: SOFT, gap: 2, size: 8 });
   const pages = document.getPages();
   pages.forEach((page, index) => paper.foot(page, "Not an offer, a contract or a signature", `${index + 1} of ${pages.length}`));
 
@@ -118,10 +118,10 @@ function paperOf(document: PDFDocument, font: PDFFont) {
   const rule = (height: number) => page.drawLine({ color: LINE, end: { x: WIDTH - MARGIN, y: height }, start: { x: MARGIN, y: height }, thickness: 0.7 });
   const turn = () => {
     page = document.addPage([WIDTH, HEIGHT]);
-    const scale = 0.75;
-    page.drawSvgPath(BRAND_MARK, { color: GREEN, scale, x: MARGIN - 2 * scale, y: HEIGHT - 41 + 6 * scale });
-    y = HEIGHT - 55.5;
-    draw("Liber", MARGIN + 27, { bold: true, size: 15 });
+    const scale = 16 / WORDMARK_BOX.height;
+    const logo = { scale, x: MARGIN - WORDMARK_BOX.x * scale, y: HEIGHT - 41 + WORDMARK_BOX.y * scale };
+    page.drawSvgPath(WORDMARK_LETTERS, { ...logo, color: INK });
+    page.drawSvgPath(WORDMARK_DOORS, { ...logo, color: GREEN });
     y = HEIGHT - 84;
     return page;
   };

@@ -18,7 +18,8 @@ export async function readBoundedJson(request: Request, maxBytes: number): Promi
   }
 }
 
-async function readBoundedText(request: Request, maxBytes: number) {
+/** The words as they came, for a signature over exactly these. */
+export async function readBoundedText(request: Request, maxBytes: number) {
   const declared = request.headers.get("content-length");
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > maxBytes)) {
     throw new RequestBodyError("Request body is too large or invalid.", /^\d+$/.test(declared) ? 413 : 400);

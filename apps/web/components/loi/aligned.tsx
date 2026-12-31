@@ -55,7 +55,7 @@ export function Aligned({ findable, letter, shown }: { findable: boolean | null;
               <li>You both read the agreement and decide.</li>
               <li>An escrow company then holds the deposit until the closing.</li>
             </ol>
-            <p className="fine">Liber does not give legal advice and does not prepare contracts.</p>
+            <p className="fine">LiberDoor does not give legal advice and does not prepare contracts.</p>
             {role === "BUYER" && findable !== null ? (
               <div className={styles.found}>
                 <h3>Found your home?</h3>

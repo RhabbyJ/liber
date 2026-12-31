@@ -30,7 +30,7 @@ declare global {
   interface Window { mapboxgl?: Library }
 }
 
-/** How every street map of Liber looks. */
+/** How every street map of LiberDoor looks. */
 export const STREETS = "mapbox://styles/mapbox/streets-v12";
 const FILES = "https://api.mapbox.com/mapbox-gl-js/v3.24.0/mapbox-gl";
 const TIMEOUT_MS = 15_000;

@@ -54,7 +54,7 @@ export function MoreFilter({ withType = false }: { withType?: boolean }) {
       </section>
       <section className={styles.group}>
         <h3>The buyer</h3>
-        <Field group label="Checked by Liber" name="badges">
+        <Field group label="Checked by LiberDoor" name="badges">
           <Chips onValue={(value) => change({ badges: value as Badge[] })} options={[...BADGES]} value={query.badges} />
         </Field>
         {viewer.full ? (

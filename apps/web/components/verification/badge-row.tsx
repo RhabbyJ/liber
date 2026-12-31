@@ -18,6 +18,8 @@ type Props = {
   available: boolean;
   /** Offers the test badge. */
   canTest: boolean;
+  /** For the photo ID: what the check at Stripe costs. It takes the place of a document. */
+  price?: string | null;
   standing: Standing;
   /** How long a review usually takes, as a sentence. */
   time: string | null;
@@ -27,7 +29,7 @@ type Props = {
  * One badge: where it stands, what to do, and the box with the document. The box is the same one in every state, so a
  * document that waits or counts can always be looked at, replaced and taken back in the same place.
  */
-export function BadgeRow({ available, canTest, standing, time }: Props) {
+export function BadgeRow({ available, canTest, price = null, standing, time }: Props) {
   const { add, again, anchor, kind, loses, sentence, title, yours } = wordsOf(standing.type);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const paper = paperOf(standing);
@@ -51,7 +53,7 @@ export function BadgeRow({ available, canTest, standing, time }: Props) {
       label="Withdraw"
       title={`Withdraw your ${sentence}?`}
     >
-      <p>{counts ? `${loses} ` : null}Nobody at Liber will be able to open it.</p>
+      <p>{counts ? `${loses} ` : null}Nobody at LiberDoor will be able to open it.</p>
     </ConfirmButton>
   ) : null;
 
@@ -61,8 +63,10 @@ export function BadgeRow({ available, canTest, standing, time }: Props) {
         <h2 id={`${anchor}-title`} ref={headingRef} tabIndex={-1}>{title}</h2>
         <State standing={standing} />
       </div>
-      <Explanation standing={standing} time={time} />
-      {available ? (
+      <Explanation price={price} standing={standing} time={time} />
+      {price && (!paper || (standing.state === "VERIFIED" && standing.soon && !standing.next)) ? (
+        standing.state !== "VERIFIED" || standing.soon ? <Link className={`button secondary ${styles.check}`} href="/account/identity?next=/buyer/badges">{standing.state === "NONE" ? "Verify my ID" : "Verify my ID again"}</Link> : null
+      ) : available ? (
         <DocumentUpload
           current={paper && { id: paper.id, name: paper.name ?? title }}
           label={paper ? yours : standing.state === "NONE" || standing.state === "VERIFIED" ? add : again}
@@ -74,7 +78,7 @@ export function BadgeRow({ available, canTest, standing, time }: Props) {
       {canTest && standing.state !== "VERIFIED" ? (
         <ActionForm action={giveMyselfTestBadge} className={styles.test}>
           <SubmitButton className="button secondary sm">Give myself a test badge</SubmitButton>
-          <span className="meta">Only while Liber is in testing. It says that nothing was checked, and ends after 24 hours.</span>
+          <span className="meta">Only while LiberDoor is in testing. It says that nothing was checked, and ends after 24 hours.</span>
         </ActionForm>
       ) : null}
     </section>
@@ -105,13 +109,13 @@ function State({ standing }: { standing: Standing }) {
 }
 
 /** What happened, and what counts for whoever has to add a document. */
-function Explanation({ standing, time }: Pick<Props, "standing" | "time">) {
-  const accepts = <p className="soft">{wordsOf(standing.type).accepts}</p>;
+function Explanation({ price, standing, time }: Pick<Props, "price" | "standing" | "time">) {
+  const accepts = <p className="soft">{price ? `Stripe checks your ID and a selfie, for ${price}.` : wordsOf(standing.type).accepts}</p>;
   switch (standing.state) {
     case "NONE": return accepts;
     case "REVIEW": return <p className="soft">{time} We&apos;ll let you know when it&apos;s checked.</p>;
     case "REJECTED": return <><Reason>{standing.reason}</Reason>{accepts}</>;
-    case "ENDED": return <><Reason>{standing.reason ?? "A document counts for a limited time. Add a current one to get your badge back."}</Reason>{accepts}</>;
+    case "ENDED": return <><Reason>{standing.reason ?? (price ? "A check counts for a year. Have it done again to get your badge back." : "A document counts for a limited time. Add a current one to get your badge back.")}</Reason>{accepts}</>;
     case "VERIFIED": {
       if (standing.isTest) return <><p className="soft">Nothing was checked. The badge is labeled as a test everywhere, and ends by itself.</p>{accepts}</>;
       if (standing.wants) {
@@ -125,7 +129,7 @@ function Explanation({ standing, time }: Pick<Props, "standing" | "time">) {
       }
       if (standing.next?.state === "REVIEW") return <p className="soft">Your new document is in review since <span className={styles.date}>{date(standing.next.sentAt)}</span>. The badge you have still counts.</p>;
       if (standing.next) return <><p><strong>Your new document wasn&apos;t approved.</strong> The badge you have still counts.</p><Reason>{standing.next.reason}</Reason></>;
-      if (standing.soon) return <p className="soft">Add a new one in time, so your badge doesn&apos;t end.</p>;
+      if (standing.soon) return <p className="soft">{price ? "Have it checked again in time, so your badge doesn't end." : "Add a new one in time, so your badge doesn't end."}</p>;
       return standing.covers === null ? null : <p className="soft">For homes up to {money(standing.covers)}. If your budget is higher, sellers don&apos;t see it.</p>;
     }
   }

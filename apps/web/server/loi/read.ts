@@ -27,7 +27,7 @@ import { answered, isCounter, threadOf, type Ending, type Thread, type Version }
 export type LetterView = {
   /** First names of the other buyers a seller has agreed on terms with for this home. Only while they could agree with one more. */
   agreedWith: string[];
-  /** What Liber has checked about the buyer, for the seller who reads their letter. */
+  /** What LiberDoor has checked about the buyer, for the seller who reads their letter. */
   badges: BuyerBadge[];
   conversationId: string;
   deal: DealState;

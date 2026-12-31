@@ -38,7 +38,7 @@ describe("a new password", () => {
 
 describe("a code", () => {
   it.each([
-    ["12345678", "12345678"], [" 1234 5678 ", "12345678"], ["1234-5678", "12345678"], ["Your Liber code is 04821397. It works for 60 minutes.", "04821397"],
+    ["12345678", "12345678"], [" 1234 5678 ", "12345678"], ["1234-5678", "12345678"], ["Your LiberDoor code is 04821397. It works for 60 minutes.", "04821397"],
     ["liber.example 2026: 0482 1397", "04821397"], ["１２３４５６７８", "12345678"], ["12a34", "1234"], ["123456789", "12345678"], ["", ""], ["no digits", ""],
   ])("is found in %j", (text, code) => expect(codeFrom(text)).toBe(code));
 });

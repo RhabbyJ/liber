@@ -35,13 +35,13 @@ describe("an invite as the buyer sees it", () => {
     expect(await receivedInvite(buyerId, inviteId)).toMatchObject({ chat: { id: conversationId }, replied: true, state: { kind: "open" }, unseen: null });
   }));
 
-  it("never shows words that Liber removed, on the page or in a list", () => undone(async (tx) => {
+  it("never shows words that LiberDoor removed, on the page or in a list", () => undone(async (tx) => {
     const { buyerId, conversationId, inviteId, sellerId } = await waitingDeal(tx);
     await sentAgo(tx, inviteId, 25);
     expect(await as(sellerId, () => remindInvite(null, form({ inviteId })))).toMatchObject({ ok: true });
     expect((await receivedInvite(buyerId, inviteId)).reminder).toMatchObject({ text: INVITE_REMINDER.text });
     await tx.message.updateMany({ data: { moderationStatus: "REDACTED" }, where: { conversationId } });
-    const [removed, page] = ["This message was removed by Liber.", await receivedInvite(buyerId, inviteId)];
+    const [removed, page] = ["This message was removed by LiberDoor.", await receivedInvite(buyerId, inviteId)];
     expect(page).toMatchObject({ message: removed, reminder: { text: removed } });
     const lists = [await inviteList(buyerId, "BUYER", { steps: 1 }), await inviteList(sellerId, "SELLER", { steps: 1 })];
     expect(lists.map(({ rows }) => rows[0]!.message)).toEqual([removed, removed]);

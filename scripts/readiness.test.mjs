@@ -8,17 +8,18 @@ const enough = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_x",
 };
 const all = {
-  ...enough, ATTOM_API_KEY: "x", CRON_SECRET: "c".repeat(32), LIBER_SUPPORT_EMAIL: "help@liber.example", NEXT_PUBLIC_MAPBOX_TOKEN: "pk.x",
+  ...enough, MELISSA_LICENSE_KEY: "x", CRON_SECRET: "c".repeat(32), LIBER_SUPPORT_EMAIL: "help@liber.example", NEXT_PUBLIC_MAPBOX_TOKEN: "pk.x",
   LIBER_LOI_V1_COHORT_USER_IDS: "*", LIBER_LOI_V1_ENABLED: "true", LIBER_MESSAGING_V1_COHORT_USER_IDS: "*", LIBER_MESSAGING_V1_ENABLED: "true",
-  RESEND_API_KEY: "x", RESEND_FROM_EMAIL: "Liber <hello@liber.example>", SITE_URL: "https://liber.example",
+  RESEND_API_KEY: "x", RESEND_FROM_EMAIL: "LiberDoor <hello@liber.example>", SITE_URL: "https://liber.example",
+  STRIPE_SECRET_KEY: ["sk", "live", "x"].join("_"), STRIPE_WEBHOOK_SECRET: "whsec_x",
 };
 const names = (problems) => problems.map((problem) => problem.split(" ")[0]);
 
-test("a computer needs little to run Liber, the public needs everything", () => {
+test("a computer needs little to run LiberDoor, the public needs everything", () => {
   assert.deepEqual(settingsProblems(enough), []);
   assert.deepEqual(names(settingsProblems({})), ["DATABASE_URL", "DIRECT_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY", "AUTH_RATE_LIMIT_PEPPER"]);
   assert.deepEqual(settingsProblems(all, { launch: true }), []);
-  assert.deepEqual(names(settingsProblems(enough, { launch: true })), ["SITE_URL", "CRON_SECRET", "NEXT_PUBLIC_MAPBOX_TOKEN", "ATTOM_API_KEY", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "LIBER_SUPPORT_EMAIL", "LIBER_MESSAGING_V1_ENABLED", "LIBER_LOI_V1_ENABLED"]);
+  assert.deepEqual(names(settingsProblems(enough, { launch: true })), ["SITE_URL", "CRON_SECRET", "NEXT_PUBLIC_MAPBOX_TOKEN", "MELISSA_LICENSE_KEY", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "LIBER_SUPPORT_EMAIL", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "LIBER_MESSAGING_V1_ENABLED", "LIBER_LOI_V1_ENABLED"]);
 });
 
 test("values that cannot work are named, never shown", () => {
@@ -34,7 +35,7 @@ test("values that cannot work are named, never shown", () => {
   assert.deepEqual(wrong({ SITE_URL: "http://localhost:3004" }), []);
   assert.deepEqual(names(wrong({ SITE_URL: "http://localhost:3004" }, { launch: true })), ["SITE_URL"]);
   assert.deepEqual(names(settingsProblems({ ...enough, RESEND_API_KEY: "x" })), ["RESEND_API_KEY"]);
-  assert.deepEqual(names(wrong({ LIBER_SUPPORT_EMAIL: "Liber Help <help@liber.example>" })), ["LIBER_SUPPORT_EMAIL"]);
+  assert.deepEqual(names(wrong({ LIBER_SUPPORT_EMAIL: "LiberDoor Help <help@liber.example>" })), ["LIBER_SUPPORT_EMAIL"]);
 });
 
 test("messages and letters are on for everybody or for a list of accounts", () => {
@@ -51,7 +52,7 @@ test("a switch that does not switch anything on is named, and at the launch one 
   assert.deepEqual(names(settingsProblems({ ...all, LIBER_MESSAGING_V1_ENABLED: "false" }, { launch: true })), ["LIBER_MESSAGING_V1_ENABLED"]);
 });
 
-test("nothing that opens Liber for testing may be on when the public comes in", () => {
+test("nothing that opens LiberDoor for testing may be on when the public comes in", () => {
   const testing = { ...all, LIBER_PRODUCTION_TESTING_MODE: "enabled-until-launch" };
   assert.deepEqual(settingsProblems(testing), []);
   assert.deepEqual(names(settingsProblems(testing, { launch: true })), ["LIBER_PRODUCTION_TESTING_MODE"]);

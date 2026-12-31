@@ -119,12 +119,12 @@ describe("the case of a report", () => {
       reported: { name: "Nora Ellison", side: "Seller", suspended: false, suspendedBefore: false }, reporter: { name: "Maya Rivera", side: "Buyer" }, status: "OPEN",
       unfinished: { chats: 1, invites: 0 },
     });
-    // What Liber wrote itself, here that the invite was accepted, is nobody's message.
+    // What LiberDoor wrote itself, here that the invite was accepted, is nobody's message.
     expect(found.chat!.lines.map(({ body, by, reported }) => [by, body, reported])).toEqual([
       ["REPORTED", "Hello.", false], ["REPORTER", "May I see it on Saturday?", false], ["REPORTED", "Only if you wire me $500", false], ["REPORTED", "Then it is gone", true],
     ]);
     expect(Math.abs(Date.parse(found.chat!.lines.at(-1)!.at) - Date.now())).toBeLessThan(60_000);
-    expect(found.earlier).toMatchObject({ list: [{ by: "Maya Rivera", category: "Asks for payment outside Liber", decided: null, id: first.reportId, status: "OPEN" }], more: 0 });
+    expect(found.earlier).toMatchObject({ list: [{ by: "Maya Rivera", category: "Asks for payment outside LiberDoor", decided: null, id: first.reportId, status: "OPEN" }], more: 0 });
     await dismissReport(avery, { reason: "WITHIN_RULES", reportId, seen: found.seen });
     expect(await reportCase(reportId, avery)).toMatchObject({ decided: { by: "Avery Quinn", words: "Nothing in it goes against our rules." }, status: "DISMISSED" });
     expect((await openReport(first.reportId, avery)).earlier.list).toMatchObject([{ decided: { by: "Avery Quinn", words: "Nothing in it goes against our rules." } }]);
@@ -141,7 +141,7 @@ describe("the case of a report", () => {
     }
     const { reportId } = await reportedMessage(tx, deal);
     const { earlierMessages, lines } = (await openReport(reportId, avery)).chat!;
-    expect(lines.map(({ body }) => body)).toEqual([...Array.from({ length: 6 }, (_, index) => `Line ${index + 6}`), "Pay me outside of Liber"]);
+    expect(lines.map(({ body }) => body)).toEqual([...Array.from({ length: 6 }, (_, index) => `Line ${index + 6}`), "Pay me outside of LiberDoor"]);
     expect(earlierMessages).toBe(7); // "Hello." and the first six lines
   }));
 

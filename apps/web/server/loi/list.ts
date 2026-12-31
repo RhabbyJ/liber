@@ -17,7 +17,7 @@ import { listedFor, stateOf, stateSelect } from "./state";
 
 /** One exchange in a list, by its newest version. Only what this person may know: their own sums, nobody else's. */
 export type ListedLetter = Pick<LetterLine, "deadline" | "href" | "id" | "label" | "price" | "tone" | "turn"> & {
-  /** What Liber has checked about the buyer. For the seller who has to choose. */
+  /** What LiberDoor has checked about the buyer. For the seller who has to choose. */
   badges: BuyerBadge[];
   /** What has to stand beside `cash`, or it would mislead. */
   beside: string[];

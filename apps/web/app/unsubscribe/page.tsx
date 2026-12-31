@@ -27,7 +27,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   return (
     <div aria-live="polite">
       <Page
-        description={link.on ? "You see everything on Liber, with or without them." : `No more emails about ${about}. You still see everything on Liber.`}
+        description={link.on ? "You see everything on LiberDoor, with or without them." : `No more emails about ${about}. You still see everything on LiberDoor.`}
         title={link.on ? `You get emails about ${about}` : "You're unsubscribed"}
         width="narrow"
       >

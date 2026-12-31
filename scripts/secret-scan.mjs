@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 const PICTURES = /\.(avif|gif|ico|jpe?g|mov|mp[34]|png|ttf|webm|webp|woff2?)$/i;
 /** Nobody sees what is inside these, so they have no place here. */
 const SEALED = /\.(7z|bz2|db|gz|pdf|rar|sqlite|tar|tgz|zip)$/i;
-/** The outlines of the places. They have checksums, and Liber refuses any other content. */
+/** The outlines of the places. They have checksums, and LiberDoor refuses any other content. */
 const KNOWN = /^data\/geography\/.+\.geojson\.gz$/;
 /** These two are full of made-up secrets. */
 const OWN = ["scripts/secret-scan.mjs", "scripts/secret-scan.test.mjs"];
@@ -62,10 +62,10 @@ const RULES = [
   ["aws-key", looksLike(/\bAKIA[0-9A-Z]{16}\b/)],
   ["github-token", looksLike(/\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{20,})\b/)],
   ["slack-token", looksLike(/\bxox[baprs]-[A-Za-z0-9-]{20,}\b/)],
-  ["stripe-secret", looksLike(/\b[rs]k_(live|test)_[A-Za-z0-9]{20,}\b/)],
-  ["setting", assigned("(?!NEXT_PUBLIC_)[A-Z0-9_]*(?:API_KEY|CRON_SECRET|PEPPER|SERVICE_ROLE_KEY|_TOKEN)")],
+  ["stripe-secret", looksLike(/\b([rs]k_(live|test)|whsec)_[A-Za-z0-9]{20,}\b/)],
+  ["setting", assigned("(?!NEXT_PUBLIC_)[A-Z0-9_]*(?:API_KEY|LICENSE_KEY|SECRET_KEY|CRON_SECRET|WEBHOOK_SECRET|PEPPER|SERVICE_ROLE_KEY|_TOKEN)")],
   ["password", assigned("api[_-]?key|client[_-]?secret|service[_-]?role[_-]?key|access[_-]?token|refresh[_-]?token|password", 32)],
-  // Liber once had a way in without a password. It must not come back under its old names.
+  // LiberDoor once had a way in without a password. It must not come back under its old names.
   ["login-bypass", looksLike(/demo[-_](auth|session)|demo cookie|liber_demo/i)],
 ];
 

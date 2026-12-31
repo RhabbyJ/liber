@@ -13,7 +13,7 @@ export function defaultPathForSessionUser(user: Person) {
 }
 
 /**
- * Where somebody goes after signing in: on to `next`, else to their own start. A page of the other side of Liber says
+ * Where somebody goes after signing in: on to `next`, else to their own start. A page of the other side of LiberDoor says
  * itself that this account is not for it. Only somebody new (`first`) is spared that, and the map, where a buyer has
  * nothing to do yet.
  */

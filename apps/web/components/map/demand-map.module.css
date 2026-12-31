@@ -96,11 +96,11 @@
 
 .pin {
   align-items: center;
-  background: var(--green);
+  background: var(--brand);
   border: 2px solid #fff;
   border-radius: var(--r-pill);
   box-shadow: var(--shadow-pin);
-  color: var(--on-green);
+  color: var(--on-brand);
   cursor: pointer;
   display: flex;
   font-size: 0.9375rem;
@@ -146,8 +146,8 @@
 
 .pins > [data-active] .pin,
 .pin:is([aria-expanded="true"], :focus-visible) {
-  background: var(--ink);
-  color: #fff;
+  background: var(--green-bright);
+  color: var(--brand);
 }
 
 .pin:focus-visible {

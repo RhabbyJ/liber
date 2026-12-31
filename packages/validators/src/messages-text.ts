@@ -33,7 +33,7 @@ export const REPORT_REASONS = [
   { label: "Harassment or threats", value: "HARASSMENT_OR_THREAT" },
   { label: "Discrimination", value: "DISCRIMINATORY_CONTENT" },
   { label: "Fraud or a scam", value: "FRAUD_OR_SCAM" },
-  { label: "Asks for payment outside Liber", value: "OFF_PLATFORM_PAYMENT_REQUEST" },
+  { label: "Asks for payment outside LiberDoor", value: "OFF_PLATFORM_PAYMENT_REQUEST" },
   { label: "Asks for sensitive information", value: "SENSITIVE_INFORMATION_REQUEST" },
   { label: "Spam", value: "SPAM" },
   { label: "Something else", value: "OTHER" },

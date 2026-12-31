@@ -7,9 +7,9 @@ How to look at a change is in `.claude/skills/verify/SKILL.md`. This note says w
 | `npm run check` | Everything GitHub checks that needs no server, side by side: types, lint, unit tests, schema, secrets, ways around the login, known holes in packages. `-- build` adds the production build. |
 | `npm run test:database` | The rules on the real schema: who may see and do what, what a change causes, two people at the same moment. One area: `-- server/invites`. |
 | `SEARCH_SPEED=1 npm run test:database -- speed` | That the search stays fast with 25,000 buyers, and the jobs, the lists and the numbers for admins with 30,000 deals. On its own, with nothing beside it. |
-| `npm run journey` | The site itself, used by people in real browser windows: sign up, search, invite, write, plan a tour, agree on a letter, review papers, and what outsiders and forged requests must not get. One walk: `-- invites`. On the production build: `-- --built`. A failed step leaves a picture in `apps/web/.next/journey/`. |
+| `npm run journey` | The site itself, used by people in real browser windows: sign up, search, invite, write, plan a tour, agree on a letter, review papers, and what outsiders and forged requests must not get. One walk: `-- invites`. With paid ID checks: `ID_CHECKS=1 npm run journey`, a walk of its own. On the production build: `-- --built`. A failed step leaves a picture in `apps/web/.next/journey/`. |
 | `npm run smoke -- <address>` | A site that is already running, seen by a stranger: safe on the live site after a deploy. |
-| `npm run readiness` | That a set of settings is complete. `-- --database` compares a database with this code, `-- --launch` asks whether Liber may open to the public. |
+| `npm run readiness` | That a set of settings is complete. `-- --database` compares a database with this code, `-- --launch` asks whether LiberDoor may open to the public. |
 
 `check` uses placeholders and reaches nothing of ours; only `npm audit` asks npm. The database tests and the walks use the
 local copy (`npm run dev`) and need Docker.
@@ -62,7 +62,7 @@ for measuring speed, and for what only a build shows. Links load ahead only ther
 Moderate or higher in what ships and critical anywhere fail the checks. Take the smallest version that closes the hole and has
 been out for some weeks (`npm install --before=<date>`). Never run `npm audit fix --force`.
 
-The `overrides` in `package.json` are such patches for packages Liber does not choose itself: `deepmerge-ts`, `valibot`, `mysql2`,
+The `overrides` in `package.json` are such patches for packages LiberDoor does not choose itself: `deepmerge-ts`, `valibot`, `mysql2`,
 `hono` and `@hono/node-server` for Prisma, `postcss` for Next.js, `glob` for Sentry, `vite` for Vitest. Remove one when the package
 that needs it asks for a safe version and the audit stays clean without it. npm ignores a new override while `package-lock.json`
 holds another version: confirm with `npm ls <package>`.

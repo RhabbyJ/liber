@@ -10,7 +10,7 @@ export function WayIn() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const here = `${pathname}${search ? `?${search}` : ""}`;
-  // From the plain map and the page that explains Liber they lead to one's own start instead.
+  // From the plain map and the page that explains LiberDoor they lead to one's own start instead.
   const next = here === "/" || pathname === "/how-it-works" ? "" : here;
   // With a way back their address changes with every filter, so then they load ahead only for somebody who comes near them.
   const [nearAt, setNearAt] = useState("");

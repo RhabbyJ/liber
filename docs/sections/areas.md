@@ -1,6 +1,6 @@
 # Section: Areas
 
-Which places Liber covers, how people find them, and when a buyer's wish and a home count as the same place.
+Which places LiberDoor covers, how people find them, and when a buyer's wish and a home count as the same place.
 
 ## What there is
 
@@ -20,7 +20,7 @@ visit, and `lib/area-search.ts` searches it there, so suggestions appear while t
 is called; the county's "Acton (Unincorporated)" is "Acton" on the site, "Silverlake" is "Silver Lake", and a test checks that no
 two names are the same.
 
-What the county's list does not say about its places comes from three lists of Liber's own in the migration of 2026-12-24, beside
+What the county's list does not say about its places comes from three lists of LiberDoor's own in the migration of 2026-12-24, beside
 the regions. `geography_admin.describe_la_county_places()` writes them to the places:
 
 - `la_county_names()`: some 330 names people use. Whoever picks a place by the name of a part is told where that part is.
@@ -34,7 +34,7 @@ Fernando Valley. Two thirds of the Valley are Los Angeles, but it is no part of 
 ## Regions
 
 Whoever would live "anywhere in the Valley" cannot say so with five towns. A region is the sum of cities and neighborhoods that
-Liber has anyway, so search, matching and the map treat it like any other place. `geography_admin.la_county_regions()` lists what
+LiberDoor has anyway, so search, matching and the map treat it like any other place. `geography_admin.la_county_regions()` lists what
 each one is made of and what else people call it; `geography_admin.build_la_county_regions()` puts the outlines together.
 
 "Los Angeles County" is the twelfth, made of everything there is, for buyers who are open to all of it. They fit every home, and a

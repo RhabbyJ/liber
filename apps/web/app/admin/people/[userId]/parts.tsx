@@ -98,7 +98,7 @@ const PAPER: Record<Buyer["papers"]["list"][number]["status"], Words> = {
   APPROVED: { text: "Approved", tone: "good" }, PENDING: { text: "Not decided", tone: "wait" }, REJECTED: { text: "Rejected", tone: "bad" }, WITHDRAWN: { text: "Taken back" },
 };
 
-/** What somebody looks for, as sellers read it, with what Liber has checked. */
+/** What somebody looks for, as sellers read it, with what LiberDoor has checked. */
 export function BuyerPart({ active, buyer, person, suspended }: { active: boolean; buyer: Buyer; person: PersonPage["person"]; suspended: boolean }) {
   const { badges, facts, hidden, invites, papers, profileId, seen, status, unfinished } = buyer;
   const [name, fields] = [firstName(person), { buyerProfileId: profileId, seen }];

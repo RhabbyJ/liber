@@ -94,7 +94,7 @@ describe("a press", () => {
     server.mode = "silent";
     said.at(-1)!.action!.onClick!();
     await wait(200);
-    expect([said.at(-1)!.text, away()]).toEqual(["Liber didn't answer. Try again.", false]);
+    expect([said.at(-1)!.text, away()]).toEqual(["LiberDoor didn't answer. Try again.", false]);
   });
 
   it("counts once, however often somebody presses: only the last one is sent after the first", async () => {
@@ -130,7 +130,7 @@ describe("a press", () => {
     expect(await shown("maya", read("maya"))).toMatchObject({ hidden: false, saved: true });
     await wait(200);
     expect(await shown("maya", read("maya"))).toMatchObject({ hidden: true, saved: false });
-    expect(said.map(({ text }) => text)).toEqual(["Liber didn't answer. Try again."]);
+    expect(said.map(({ text }) => text)).toEqual(["LiberDoor didn't answer. Try again."]);
     vi.stubGlobal("navigator", { onLine: false });
     markBuyer({ id: "maya", name: "Maya", saved: false }, "SAVED");
     await wait(200);

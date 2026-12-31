@@ -68,7 +68,7 @@ export async function sentHome(tx: Tx, sellerId: string, { ago = 0, ...facts }: 
 /** The buyer reports a line the seller wrote. The database keeps the evidence. */
 export async function reportedMessage(
   tx: Tx, { buyerId, conversationId, sellerId }: { buyerId: string; conversationId: string; sellerId: string },
-  { ago = 0, body = "Pay me outside of Liber", category = "FRAUD_OR_SCAM" }: { ago?: number; body?: string; category?: string } = {},
+  { ago = 0, body = "Pay me outside of LiberDoor", category = "FRAUD_OR_SCAM" }: { ago?: number; body?: string; category?: string } = {},
 ) {
   const { id: messageId } = await write(tx, conversationId, sellerId, body);
   const [{ id }] = await tx.$queryRaw<{ id: string }[]>`

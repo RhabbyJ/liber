@@ -45,7 +45,7 @@ export const LOI_SECTIONS: { key: LoiSection; title: string }[] = [
 ];
 
 const dollars = (cents: number) => exactMoney(cents / 100);
-/** What Liber works out is read in whole dollars: cents would pretend to be exact. They only show in sums somebody entered. */
+/** What LiberDoor works out is read in whole dollars: cents would pretend to be exact. They only show in sums somebody entered. */
 export const wholeDollars = (cents: number) => Math.sign(cents) * Math.round(Math.abs(cents) / 100) * 100 || 0;
 /** What an amount comes to at this price, in cents, the way it is read. */
 export const amountAt = (amount: LoiAmount, price: number) => ("cents" in amount ? amount.cents : wholeDollars(centsOf(amount, price)));

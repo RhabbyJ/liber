@@ -12,7 +12,7 @@ export type Evidence = { ready: boolean; words: string };
 export type Funds = { covers: number | null; state: "CHECKED" | "MISSING" | "WAITING" };
 type Reader = Pick<typeof prisma, "buyerProfile">;
 
-/** What Liber has checked about a buyer, next to these terms. A pre-approval is for a loan from a lender and says nothing about cash. */
+/** What LiberDoor has checked about a buyer, next to these terms. A pre-approval is for a loan from a lender and says nothing about cash. */
 export const badgesFor = (terms: Pick<LoiTerms, "financing" | "price"> | undefined, badges: Parameters<typeof activeBadges>[0]) =>
   (terms ? activeBadges(badges, terms.price && terms.price / 100).filter(({ type }) => type !== "PRE_APPROVED" || terms.financing.type === "LOAN") : []);
 
@@ -47,7 +47,7 @@ export async function preApprovalOf(client: Reader, buyerId: string): Promise<Ev
   return { ready: false, words: missing(paper, badge) };
 }
 
-/** Null when there is nothing to say: none is there, and Liber takes no documents now. */
+/** Null when there is nothing to say: none is there, and LiberDoor takes no documents now. */
 export async function fundsOf(client: Reader, buyerId: string): Promise<Funds | null> {
   const { counts, covers, waits } = await proofOf(client, buyerId, "VERIFIED_FUNDS");
   if (waits && covers === null && !counts) return { covers: null, state: "WAITING" };

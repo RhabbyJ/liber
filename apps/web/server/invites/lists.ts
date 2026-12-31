@@ -29,7 +29,7 @@ export type InviteRow = {
   fit: MatchLine[];
   home: LineHome;
   id: string;
-  /** What the seller wrote, as the chat shows it: Liber may have removed it there. */
+  /** What the seller wrote, as the chat shows it: LiberDoor may have removed it there. */
   message: string;
   /** The other person. */
   person: Person;

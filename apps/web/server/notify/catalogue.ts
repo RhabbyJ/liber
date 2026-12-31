@@ -75,11 +75,11 @@ const paper = ({ counter }: Pick<Letter, "counter">) => (counter ? "counter" : "
 /** Nobody finds a profile that its buyer has paused or never published, hidden or not. */
 const foundAgain = ({ listed }: { listed: boolean }) => (listed ? "Sellers can find you again." : "");
 const ON_HOLD = "Invites and chats for this home are on hold until it is verified again.";
-/** `query`: a search that is one home and nothing else, as Liber keeps it for every home that is ready, reads like the home itself. */
+/** `query`: a search that is one home and nothing else, as LiberDoor keeps it for every home that is ready, reads like the home itself. */
 const newBuyers = (count: number, query: string, search: string) => (/^home=[^&]+(&sort=changed)?$/.test(query)
   ? `${count === 1 ? "1 new buyer fits" : `${count} new buyers fit`} your home` : `${count === 1 ? "1 new buyer matches" : `${count} new buyers match`} ${search}`);
 
-/** Everything Liber tells people, in one place. Each entry is one line in the bell and, with `mail`, one e-mail. */
+/** Everything LiberDoor tells people, in one place. Each entry is one line in the bell and, with `mail`, one e-mail. */
 export const NOTICES = {
   // Invites
   INVITE_RECEIVED: notice<Invite & { replyBy: string }>({
@@ -94,7 +94,7 @@ export const NOTICES = {
   }),
   INVITE_ACCEPTED: notice<Invite>({
     action: "Open chat", body: () => "You can write to each other now.", href: chat,
-    mail: { ...invite, subject: "A buyer accepted your invite", text: "You can write to each other on Liber now." },
+    mail: { ...invite, subject: "A buyer accepted your invite", text: "You can write to each other on LiberDoor now." },
     subject: ({ inviteId }) => inviteId, title: ({ buyer, home }) => `${buyer} accepted your invite to ${home}`,
   }),
   INVITE_DECLINED: notice<Invite>({
@@ -151,14 +151,14 @@ export const NOTICES = {
   }),
   TOUR_CONFIRMED: notice<Tour>({
     action: "View tour", body: ({ when }) => when, href: chat,
-    mail: { ...tour, subject: "Your tour is confirmed", text: ({ when }) => `${when}. The address is on Liber.` },
+    mail: { ...tour, subject: "Your tour is confirmed", text: ({ when }) => `${when}. The address is on LiberDoor.` },
     subject: ({ tourId }) => tourId, title: ({ home, who }) => `${who} confirmed your tour of ${home}`,
   }),
   TOUR_DECLINED: notice<Omit<Tour, "when"> & { times: number }>({
     action: "Open chat", body: ({ times }) => `Suggest ${times === 1 ? "another one" : "others"}.`, href: chat,
     mail: {
       ...tour, subject: ({ times }) => (times === 1 ? "The tour time you suggested doesn't fit" : "The tour times you suggested don't fit"),
-      text: ({ times }) => `You can suggest ${times === 1 ? "another one" : "others"} on Liber.`,
+      text: ({ times }) => `You can suggest ${times === 1 ? "another one" : "others"} on LiberDoor.`,
     },
     subject: ({ tourId }) => tourId, title: ({ home, times, who }) => `${who} can't make your tour ${times === 1 ? "time" : "times"} for ${home}`,
   }),
@@ -182,7 +182,7 @@ export const NOTICES = {
   // `again`: it was on hold in between, and is on after all.
   TOUR_REMINDER: notice<Omit<Tour, "who"> & { again?: boolean }>({
     action: "View your tours", body: ({ when }) => when, href: () => "/tours",
-    mail: { ...tour, subject: ({ when }) => `Your tour is on ${when}`, text: "The address is on Liber. Say so there if you can't make it.", wait: 0 },
+    mail: { ...tour, subject: ({ when }) => `Your tour is on ${when}`, text: "The address is on LiberDoor. Say so there if you can't make it.", wait: 0 },
     subject: ({ again, tourId }) => (again ? `${tourId}:again` : tourId), title: ({ home }) => `Your tour of ${home} is coming up`,
   }),
   TOUR_DONE: notice<Omit<Tour, "when">>({
@@ -213,7 +213,7 @@ export const NOTICES = {
   }),
   LOI_AGREED: notice<Letter>({
     action: "Open LOI", body: () => "The terms are ready for contract preparation.", href: terms,
-    mail: { ...letter, subject: "You both agree on the terms of a letter of intent", text: "This is not a contract. You can download the terms on Liber." },
+    mail: { ...letter, subject: "You both agree on the terms of a letter of intent", text: "This is not a contract. You can download the terms on LiberDoor." },
     subject: ({ negotiationId }) => negotiationId, title: ({ home, who }) => `${who} agreed to your terms for ${home}`,
   }),
   LOI_DECLINED: notice<Letter>({
@@ -232,7 +232,7 @@ export const NOTICES = {
   // Verification. A decision is part of the subject where a second one about the same thing says something else.
   DOCUMENT_REJECTED: notice<{ decision: string; documentId: string; href: string; label: string; reason: string }>({
     action: "Upload another", body: ({ reason }) => reason, href: itself,
-    mail: { ...account, subject: "One of your documents wasn't approved", text: "The reason is on Liber, where you can upload another." },
+    mail: { ...account, subject: "One of your documents wasn't approved", text: "The reason is on LiberDoor, where you can upload another." },
     subject: ({ decision, documentId }) => `${documentId}:${decision}`, title: ({ label }) => `Your ${label} wasn't approved`,
   }),
   /** `wants`: their highest price, when the paper is not enough for it. Then no seller sees the badge. */
@@ -244,16 +244,25 @@ export const NOTICES = {
     subject: ({ badgeId }) => badgeId, title: ({ badge, wants }) => (wants ? `${badge}: approved for part of your budget` : `${badge}: your badge is on your profile`),
   }),
   BADGE_EXPIRING: notice<Badge & { days: number; until: string }>({
-    action: "Renew", body: () => "Upload a current document to keep it.", href: itself,
+    action: "Renew", body: () => "Renew it to keep it.", href: itself,
     mail: {
-      ...account, rank: "last", subject: ({ until }) => `One of your badges expires on ${until}`, text: "Upload a current document to keep it on your profile.", wait: 0,
+      ...account, rank: "last", subject: ({ until }) => `One of your badges expires on ${until}`, text: "Renew it to keep it on your profile.", wait: 0,
     },
     subject: ({ badgeId, days }) => `${badgeId}:${days}`, title: ({ badge, until }) => `${badge}: your badge expires on ${until}`,
   }),
   BADGE_ENDED: notice<Badge & { reason: string }>({
     action: "View verification", body: ({ reason }) => reason, href: itself,
-    mail: { ...account, subject: "One of your badges has ended", text: "Sellers no longer see it on your profile. The reason is on Liber." },
+    mail: { ...account, subject: "One of your badges has ended", text: "Sellers no longer see it on your profile. The reason is on LiberDoor." },
     subject: ({ badgeId }) => badgeId, title: ({ badge }) => `${badge}: your badge has ended`,
+  }),
+  // Stripe checks IDs. Why one did not work is only said on its page.
+  ID_VERIFIED: notice<{ checkId: string }>({
+    action: "Continue", href: () => "/account/identity", mail: { ...account, subject: "Your ID is verified" }, subject: ({ checkId }) => checkId, title: () => "Your ID is verified",
+  }),
+  ID_CHECK_FAILED: notice<{ at: number; checkId: string }>({
+    action: "See why", body: () => "You can go on without paying again.", href: () => "/account/identity",
+    mail: { ...account, subject: "Your ID isn't verified yet", text: "Something didn't work out. You can go on without paying again." },
+    subject: ({ at, checkId }) => `${checkId}:${at}`, title: () => "Your ID isn't verified yet",
   }),
   // No promise that invites can go out: the seller's own account may still be in review.
   // `watched`: a saved search tells the owner about new buyers from now on.
@@ -263,14 +272,14 @@ export const NOTICES = {
   }),
   HOME_REJECTED: notice<Home & { decisionId: string; reason: string }>({
     action: "Open home", body: ({ reason }) => reason, href: ({ propertyId }) => `/seller/properties/${propertyId}/edit`,
-    mail: { ...account, subject: "Your home isn't verified yet", text: "We could not verify it with the papers you sent. The reason is on Liber." },
+    mail: { ...account, subject: "Your home isn't verified yet", text: "We could not verify it with the papers you sent. The reason is on LiberDoor." },
     subject: ({ decisionId, propertyId }) => `${propertyId}:${decisionId}`, title: ({ home }) => `${home} isn't verified yet`,
   }),
   // A home that was verified before. Says the rule and not what there is: many homes have no invite yet.
   HOME_UNVERIFIED: notice<Home & { decisionId: string; reason: string }>({
     action: "Open home", body: ({ reason }) => `${reason} ${ON_HOLD}`,
     href: ({ propertyId }) => `/seller/properties/${propertyId}/edit`,
-    mail: { ...account, subject: "Your home is no longer verified", text: `${ON_HOLD} The reason is on Liber.` },
+    mail: { ...account, subject: "Your home is no longer verified", text: `${ON_HOLD} The reason is on LiberDoor.` },
     subject: ({ decisionId, propertyId }) => `${propertyId}:${decisionId}`, title: ({ home }) => `${home} is no longer verified`,
   }),
 
@@ -282,17 +291,17 @@ export const NOTICES = {
   }),
   SELLER_REJECTED: notice<{ decision: string; reason: string }>({
     action: "Open account", body: ({ reason }) => reason, href: () => "/account",
-    mail: { ...account, subject: "Your seller account wasn't approved", text: "The reason is on Liber." },
+    mail: { ...account, subject: "Your seller account wasn't approved", text: "The reason is on LiberDoor." },
     subject: ({ decision }) => decision, title: () => "Your seller account wasn't approved",
   }),
   SELLER_SUSPENDED: notice<{ decision: string; reason: string }>({
     action: "Open account", body: ({ reason }) => reason, href: () => "/account",
-    mail: { ...account, always: true, subject: "Your seller account is on hold", text: "The reason is on Liber.", wait: 0 },
+    mail: { ...account, always: true, subject: "Your seller account is on hold", text: "The reason is on LiberDoor.", wait: 0 },
     subject: ({ decision }) => decision, title: () => "Your seller account is on hold",
   }),
   PROFILE_HIDDEN: notice<{ decision: string; reason: string }>({
     action: "Open profile", body: ({ reason }) => reason, href: () => "/buyer/profile",
-    mail: { ...account, always: true, subject: "Your buyer profile is hidden", text: "Sellers can't see it right now. The reason is on Liber.", wait: 0 },
+    mail: { ...account, always: true, subject: "Your buyer profile is hidden", text: "Sellers can't see it right now. The reason is on LiberDoor.", wait: 0 },
     subject: ({ decision }) => decision, title: () => "Your buyer profile is hidden",
   }),
   PROFILE_RESTORED: notice<{ decision: string; listed: boolean }>({
@@ -307,7 +316,7 @@ export const NOTICES = {
     action: "Open profile", body: () => "If not, pause your profile, and sellers stop inviting you.", href: () => "/buyer/profile",
     mail: {
       ...account, always: true, rank: "last", subject: "Are you still looking for a home?",
-      text: ({ seen, until }) => `You were last on Liber on ${seen}. If you don't come back by ${until}, sellers can no longer find you.`, wait: 0,
+      text: ({ seen, until }) => `You were last on LiberDoor on ${seen}. If you don't come back by ${until}, sellers can no longer find you.`, wait: 0,
     },
     subject: ({ profileId, until }) => `${profileId}:${until}`, title: () => "Are you still looking for a home?",
   }),
@@ -315,7 +324,7 @@ export const NOTICES = {
     action: "Open profile", body: ({ seen }) => `You were last here on ${seen}. One press, and sellers can find you again.`, href: () => "/buyer/profile",
     mail: {
       ...account, always: true, rank: "last", subject: "Your profile is paused",
-      text: ({ seen }) => `You were last on Liber on ${seen}. If you're still looking, one press brings your profile back.`, wait: 0,
+      text: ({ seen }) => `You were last on LiberDoor on ${seen}. If you're still looking, one press brings your profile back.`, wait: 0,
     },
     subject: ({ profileId, seen }) => `${profileId}:${seen}`, title: () => "Your profile is paused",
   }),
@@ -326,24 +335,24 @@ export const NOTICES = {
     subject: ({ profileId }) => profileId, title: () => "Your profile isn't published yet",
   }),
   ACCOUNT_RESTORED: notice<{ decision: string }>({
-    action: "Open account", body: () => "You can use Liber as before.", href: () => "/account",
-    mail: { ...account, always: true, subject: "Your Liber account is active again", text: "You can log in as before.", wait: 0 },
+    action: "Open account", body: () => "You can use LiberDoor as before.", href: () => "/account",
+    mail: { ...account, always: true, subject: "Your LiberDoor account is active again", text: "You can log in as before.", wait: 0 },
     subject: ({ decision }) => decision, title: () => "Your account is active again",
   }),
   NAME_CHANGED: notice<{ decision: string; name: string }>({
     action: "Open account", body: () => "Papers you send us have to show this name.", href: () => "/account",
-    mail: { ...account, always: true, subject: "We changed the name on your account", text: "The new one is on Liber. Papers you send us have to show it." },
+    mail: { ...account, always: true, subject: "We changed the name on your account", text: "The new one is on LiberDoor. Papers you send us have to show it." },
     subject: ({ decision }) => decision, title: ({ name }) => `We changed your name to ${name}`,
   }),
   ADMIN_ADDED: notice<{ decision: string }>({
     action: "Open the list", body: () => "You decide about homes, documents, people and reports.", href: () => "/admin",
-    mail: { ...account, always: true, subject: "You're an admin on Liber now", text: "You decide about homes, documents, people and reports." },
+    mail: { ...account, always: true, subject: "You're an admin on LiberDoor now", text: "You decide about homes, documents, people and reports." },
     subject: ({ decision }) => decision, title: () => "You're an admin now",
   }),
   // Never says that somebody reported it.
   MESSAGE_REMOVED: notice<{ conversationId: string; decision: string; home: string; reason: string }>({
     action: "Open chat", body: ({ home, reason }) => `${home}. ${reason}`, href: chat,
-    mail: { ...account, subject: "We removed a message you wrote", text: "The reason is on Liber." },
+    mail: { ...account, subject: "We removed a message you wrote", text: "The reason is on LiberDoor." },
     subject: ({ conversationId, decision }) => `${conversationId}:${decision}`, title: () => "We removed a message you wrote",
   }),
   // Not in the chat it came from: opening that would say who reported whom.
@@ -352,7 +361,7 @@ export const NOTICES = {
     subject: ({ reportId }) => reportId, title: () => "Your report was reviewed",
   }),
 
-  // Saved searches. `at` is when Liber looked for new buyers, `count` how many came since the seller last opened the search.
+  // Saved searches. `at` is when LiberDoor looked for new buyers, `count` how many came since the seller last opened the search.
   SEARCH_ALERT: notice<{ at: string; count: number; name: string; query: string; searchId: string }>({
     action: "See buyers", body: ({ name }) => name, href: ({ query }) => (query ? `/?${query}` : "/"),
     mail: { preference: "emailSearches", rank: "last", subject: ({ count, query }) => newBuyers(count, query, "your saved search"), wait: 2 },
@@ -391,6 +400,8 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
   HOME_REJECTED: HOME,
   HOME_UNVERIFIED: HOME,
   HOME_VERIFIED: HOME,
+  ID_CHECK_FAILED: ["ID_CHECK_FAILED"],
+  ID_VERIFIED: ["ID_CHECK_FAILED"],
   INVITE_MISSED: TO_ANSWER,
   INVITE_REMINDER: ["INVITE_RECEIVED", "INVITE_REMINDER"],
   INVITE_WITHDRAWN: TO_ANSWER,
@@ -430,21 +441,21 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
 export const MAIL_ONLY = {
   ACCOUNT_SUSPENDED: {
     always: true, preference: "emailAccount", replies: "Reply to this email if you think this is a mistake.",
-    subject: "Your Liber account is suspended", text: "You can't log in for now.",
+    subject: "Your LiberDoor account is suspended", text: "You can't log in for now.",
   },
   ADMIN_DAILY: {
-    action: "Open the list", preference: "emailAdmin", rank: "last", subject: "Decisions are waiting on Liber", text: ({ list }: { list: string }) => `${list}.`,
+    action: "Open the list", preference: "emailAdmin", rank: "last", subject: "Decisions are waiting on LiberDoor", text: ({ list }: { list: string }) => `${list}.`,
   },
   // The bell says who ended it, or that the home is gone. For somebody who has terms open or agreed that cannot wait.
   LETTER_OVER: {
     action: "Open chat", preference: "emailLetters", subject: "The chat about a letter of intent has ended", text: "Its terms can't be answered or changed anymore.", wait: 2,
   },
   MESSAGE: {
-    action: "Read message", preference: "emailMessages", subject: "You have an unread message on Liber", text: "For your privacy the message itself is only on Liber.", wait: 10,
+    action: "Read message", preference: "emailMessages", subject: "You have an unread message on LiberDoor", text: "For your privacy the message itself is only on LiberDoor.", wait: 10,
   },
   SIGNUP_AGAIN: {
     action: "Log in", always: true, preference: "emailAccount", rank: "first", second: { action: "Set a new password", href: "/forgot-password" },
-    subject: "You already have a Liber account", text: "Somebody tried to sign up with this address. If it wasn't you, there is nothing to do.",
+    subject: "You already have a LiberDoor account", text: "Somebody tried to sign up with this address. If it wasn't you, there is nothing to do.",
   },
 } as const satisfies Record<string, Mail & { action?: string }>;
 

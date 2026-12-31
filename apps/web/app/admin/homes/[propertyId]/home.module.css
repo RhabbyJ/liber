@@ -7,6 +7,8 @@
 }
 
 .notices {
+  display: grid;
+  gap: 8px;
   margin-bottom: 24px;
 }
 

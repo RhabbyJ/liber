@@ -84,7 +84,7 @@ export async function ask(
     if (response.ok && body && "total" in body) return body.viewer === viewer.id && (body.cards !== null) === viewer.full ? { answer: body, ok: true } : null;
     return { message: (body && "error" in body && body.code !== "FAILED" && body.error) || "Something went wrong on our side.", ok: false };
   } catch {
-    if (navigator.onLine || signal.aborted) return { message: "Liber didn't answer.", ok: false };
+    if (navigator.onLine || signal.aborted) return { message: "LiberDoor didn't answer.", ok: false };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);

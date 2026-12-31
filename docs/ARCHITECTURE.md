@@ -33,7 +33,7 @@ private data, and the person sees a general sentence. "Does not exist" and "not 
 
 - `app`: pages and routes, thin. `@overlay` shows a buyer, an invite form or the login over the page one came from.
 - `server/<area>`: what the area may do and how. `server/core` holds the wrappers above, `server/deals` everything about
-  two people dealing with each other, `server/notify` what Liber tells people, `server/jobs` what runs without a click.
+  two people dealing with each other, `server/notify` what LiberDoor tells people, `server/jobs` what runs without a click.
 - `components/<area>`, with `components/ui` for the shared parts and `components/shell` for the frame around every page.
 - `lib`: helpers that also run in the browser. Nothing in it may read a secret or the database.
 - `packages/validators`: input rules. `packages/db`: schema, migrations and the client. Its rules: `sections/database.md`.
@@ -87,10 +87,11 @@ are due (`server/jobs/list.ts`). Each works in small steps, may run twice at onc
 
 ## Outside services
 
-Supabase (accounts, database, storage, live hints), Mapbox (drawing the map, looking up addresses), ATTOM (facts about a home,
-off without a key), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
+Supabase (accounts, database, storage, live hints), Mapbox (drawing the map, looking up addresses), Melissa (facts about a home and
+its recorded owner, off without a key), Stripe (ID checks and their payment, off without its two keys), Resend (mail, off without a sender), Sentry (errors only, off without a key). Each has a time limit, is
 only called from the server when it costs money, and its absence must not break a page. What people type goes to them only
-when the feature needs it: an address to look it up, never anything about a person.
+when the feature needs it: an address to look it up, never anything about a person. Only an ID check goes further, and there people type everything
+into Stripe's own pages: we get the result and the name on the ID, and never see a card or a picture.
 
 ## Logs
 

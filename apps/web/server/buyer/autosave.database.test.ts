@@ -27,7 +27,7 @@ async function open(userId: string) {
     const result = await as(userId, () => SAVE[part](null, form));
     if (!isLost) return result;
     isLost = false;
-    return { code: "UNANSWERED", message: "Liber didn't answer.", ok: false };
+    return { code: "UNANSWERED", message: "LiberDoor didn't answer.", ok: false };
   });
   return { ...autosave, lose: () => { isLost = true; } };
 }
@@ -103,7 +103,7 @@ it("can take out a place that was closed meanwhile, also after somebody tried to
   await tx.serviceArea.updateMany({ data: { active: false }, where: { slug: "avalon" } });
 
   const refused = await online(userId);
-  expect(refused).toMatchObject({ errors: { areas: "Liber no longer covers Avalon. Remove it or choose another place." }, ok: false });
+  expect(refused).toMatchObject({ errors: { areas: "LiberDoor no longer covers Avalon. Remove it or choose another place." }, ok: false });
   // It is there, and wrong. Sending it once more would not help.
   expect(refused.ok || lackedIn(refused.errors)).toEqual([]);
   page.change({ areas: [place("venice")] });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { pause, publish } from "../../server/buyer/actions";
 import { call } from "../ui/call";
@@ -75,8 +76,9 @@ export function FindableSwitch({ on }: { on: boolean }) {
   );
 }
 
-/** For a profile that went offline by itself and is complete again. */
-export function PublishAgain() {
+/** For a profile that went offline by itself and is complete again. `first`: it never was online, and goes to its own page then. */
+export function PublishAgain({ first = false }: { first?: boolean }) {
+  const router = useRouter();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [pending, send] = useSending();
 
@@ -85,6 +87,7 @@ export function PublishAgain() {
     setRefusal(null);
     send(async (isHere) => {
       const result = await call(publish);
+      if (result.ok && result.next && isHere()) return () => router.push(result.next!);
       if (result.ok) toast(result.message!);
       else if (isHere()) setRefusal(result);
       else toastRefusal(result);
@@ -93,7 +96,7 @@ export function PublishAgain() {
 
   return (
     <>
-      <button className="button" data-busy={pending ? "" : undefined} onClick={press} type="button">Publish again</button>
+      <button className={first ? "button lg" : "button"} data-busy={pending ? "" : undefined} onClick={press} type="button">{first ? "Publish my profile" : "Publish again"}</button>
       {refusal ? <Trouble refusal={refusal} /> : null}
     </>
   );

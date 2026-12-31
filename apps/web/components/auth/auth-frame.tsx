@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark } from "../shell/brand";
+import { Wordmark } from "../shell/brand";
 import styles from "./auth-page.module.css";
 
 /**
@@ -13,8 +13,8 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className={styles.page} data-alone="" data-fixed-page="">
       <div className={styles.side}>
-        <Link aria-label="Liber, back to the map" className={`brand ${styles.brand}`} href="/">
-          <BrandMark />Liber
+        <Link aria-label="LiberDoor, back to the map" className={`brand ${styles.brand}`} href="/">
+          <Wordmark />
         </Link>
         <div className={styles.body}>{children}</div>
       </div>

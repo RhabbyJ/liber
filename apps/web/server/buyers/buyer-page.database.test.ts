@@ -62,7 +62,7 @@ describe("a buyer's page", () => {
     expect(await page(tx, mine, profileId)).toMatchObject({ updatedAt: null, was: null });
   }));
 
-  it("tells a seller neither the surname nor how to reach the buyer outside of Liber", () => undone(async (tx) => {
+  it("tells a seller neither the surname nor how to reach the buyer outside of LiberDoor", () => undone(async (tx) => {
     const { profileId, userId } = await buyer(tx, "Maya Rivera", { bio: "We look for a quiet street." });
     const { email } = await tx.user.findUniqueOrThrow({ select: { email: true }, where: { id: userId } });
     const told = JSON.stringify(await page(tx, await seller(tx), profileId));

@@ -57,7 +57,7 @@ export async function refused(error: AuthFailure, { doing, email }: { doing: str
     ? "This password has leaked somewhere before. Choose another one."
     : "This password is too easy to guess. Make it longer.");
   if (email && (error.code === "validation_failed" || error.code === "email_address_invalid")) return invalid(TYPO, { email: TYPO });
-  if (error.code === "signup_disabled") return new AppError("UNAVAILABLE", `Liber takes no new accounts right now.${writeToUs()}`);
+  if (error.code === "signup_disabled") return new AppError("UNAVAILABLE", `LiberDoor takes no new accounts right now.${writeToUs()}`);
   if (error.code === "over_email_send_rate_limit") return new AppError("RATE_LIMITED", "We can't send more email right now. Try again in a few minutes.", { retryAfter: 300 });
   if (email && error.status !== 429 && await isHeldByAnother(email)) return heldByAnother();
   await reportError(`Supabase Auth refused: ${doing}.`, error);
@@ -75,7 +75,7 @@ export const suspended = (reason: string | null) => new AppError(
 );
 
 /**
- * Supabase let somebody in. Now Liber: are they the person this account belongs to, and may they be here? If not, they
+ * Supabase let somebody in. Now LiberDoor: are they the person this account belongs to, and may they be here? If not, they
  * are signed out again and told why. Returns the page to go to.
  */
 export async function enter(auth: BrowserAuth, userId: string, { first = false, next }: { first?: boolean; next?: string } = {}) {

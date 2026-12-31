@@ -142,7 +142,7 @@ export async function reportCase(id: string, adminId: string): Promise<ReportCas
   };
 }
 
-/** What Liber wrote into a chat by itself is left out: the excerpt does not keep what it was about. */
+/** What LiberDoor wrote into a chat by itself is left out: the excerpt does not keep what it was about. */
 const SENDERS: Record<string, ReportLine["by"]> = { REPORTED_USER: "REPORTED", REPORTER: "REPORTER" };
 
 /** The database writes the excerpt. Whatever is not as expected is left out, and the reported message is always there. */

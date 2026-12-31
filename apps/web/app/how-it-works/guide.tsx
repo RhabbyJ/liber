@@ -7,6 +7,7 @@ import { Page } from "../../components/ui/page";
 import { PanelLink } from "../../components/ui/panel-link";
 import { Words } from "../../components/ui/words";
 import { supportEmail } from "../../server/account/support";
+import { checkPrice } from "../../server/identity/price";
 import { hasRole, type AppRole, type SessionUser } from "../../server/authz";
 import styles from "./how-it-works.module.css";
 
@@ -29,8 +30,12 @@ const selling: Step[] = [
 const limits = [
   ["Not a listing site", "Homes here are private. Only the buyers you invite see yours."],
   ["Not your agent", "We bring you together. We don't advise or negotiate for you."],
-  ["Not a bank or escrow", "No money moves through Liber, and an invite isn't an offer."],
+  ["Not a bank or escrow", "No money for a home moves through LiberDoor, and an invite isn't an offer."],
 ];
+
+/** Before the last step of each side. */
+const withCheck = (steps: Step[], price: string | null, when: string): Step[] =>
+  (price ? [...steps.slice(0, -1), ["Verify your ID", `Once, for ${price}, ${when}. Buyers and sellers both do it.`], steps.at(-1)!] : steps);
 
 type Way = [words: string, href: string];
 
@@ -40,6 +45,7 @@ type Way = [words: string, href: string];
  */
 export function Guide({ user }: { user?: SessionUser | null }) {
   const support = supportEmail();
+  const price = checkPrice();
   /** Nothing for somebody who is here for the other side. */
   const button = (role: AppRole, forGuests: Way, forThem: Way) => {
     if (user === undefined) return <span aria-hidden="true" className={`skeleton ${styles.unknown}`} />;
@@ -52,7 +58,7 @@ export function Guide({ user }: { user?: SessionUser | null }) {
         <header className={styles.hero}>
           <div>
             <h1><span>Buyers say what they want.</span> <span>Sellers invite them.</span></h1>
-            <p>Liber is a private directory of home buyers in Los&nbsp;Angeles&nbsp;County.</p>
+            <p>LiberDoor is a private directory of home buyers in Los&nbsp;Angeles&nbsp;County.</p>
             <div className={styles.ways}>
               <a className="button secondary lg" href="#buyers">I&apos;m buying</a>
               <a className="button secondary lg" href="#sellers">I&apos;m selling</a>
@@ -68,7 +74,7 @@ export function Guide({ user }: { user?: SessionUser | null }) {
           id="buyers"
           photo={{ alt: "A green craftsman home under an old tree", src: "/images/homes/house-2.webp" }}
           side="left"
-          steps={buying}
+          steps={withCheck(buying, price, "before sellers can find you")}
           title="Buying? Let&nbsp;sellers&nbsp;find&nbsp;you."
         />
         <Side
@@ -76,12 +82,12 @@ export function Guide({ user }: { user?: SessionUser | null }) {
           id="sellers"
           photo={{ alt: "A white farmhouse in front of dry hills", src: "/images/homes/house-6.webp" }}
           side="right"
-          steps={selling}
+          steps={withCheck(selling, price, "before your first invite")}
           title="Selling? Show your home only to buyers you choose."
         />
 
         <section aria-labelledby="limits-title" className={styles.limits}>
-          <h2 id="limits-title">What Liber isn&apos;t</h2>
+          <h2 id="limits-title">What LiberDoor isn&apos;t</h2>
           <ul>{limits.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ul>
         </section>
 
@@ -97,7 +103,7 @@ export function Guide({ user }: { user?: SessionUser | null }) {
   );
 }
 
-/** One side of Liber, from the first step to the last, beside a photo. */
+/** One side of LiberDoor, from the first step to the last, beside a photo. */
 function Side({ action, id, photo, side, steps, title }: {
   action: ReactNode;
   id: string;

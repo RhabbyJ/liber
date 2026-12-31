@@ -28,7 +28,7 @@ type Absent = { id: string; seen: Date; userId: string };
 
 /**
  * Once in each absence, with the day on which they are paused if they do not come back. A mail that did not go out has asked
- * nobody. While Liber cannot send any, nobody is asked, and so nobody is paused.
+ * nobody. While LiberDoor cannot send any, nobody is asked, and so nobody is paused.
  */
 export const askAbsent = (deadline: number) => mailSender().kind === "MISSING" ? Promise.resolve(0) : eachDue(deadline, (tx, skip) => tx.$queryRaw<Absent[]>`
   SELECT profile.id, profile."userId"::text AS "userId", ${SEEN} AS seen ${ABSENT} AND profile.id <> ALL (${skip}::text[])

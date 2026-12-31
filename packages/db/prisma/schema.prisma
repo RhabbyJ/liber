@@ -302,6 +302,7 @@ model User {
   suspensions              User[]                         @relation("UserSuspender")
   uploadSessions           UploadSession[]
   authOperations           AuthOperation[]
+  identityChecks           IdentityCheck[]
   conversationParticipants ConversationParticipant[]
   userBlocksCreated        UserBlock[]                    @relation("UserBlockBlocker")
   userBlocksReceived       UserBlock[]                    @relation("UserBlockBlocked")
@@ -749,6 +750,44 @@ model BuyersShown {
 }
 
 // One row per grant. A buyer has at most one ACTIVE badge of a type (SQL-only index BuyerBadge_active_key).
+enum IdentityCheckStatus {
+  UNPAID
+  PAID
+  PROCESSING
+  FAILED
+  OTHER_NAME
+  VERIFIED
+  REFUNDED
+}
+
+// A check of somebody's photo ID, paid for and done at Stripe. Pictures and numbers of an ID never come here.
+model IdentityCheck {
+  id                    String              @id @default(cuid())
+  userId                String              @db.Uuid
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  // OTHER_NAME: the ID is fine, but the account has another name.
+  status                IdentityCheckStatus @default(UNPAID)
+  amountCents           Int
+  checkoutSessionId     String?             @unique
+  paymentIntentId       String?             @unique
+  verificationSessionId String?             @unique
+  // Stripe's code for why the last try did not work.
+  problem               String?
+  nameOnId              String?
+  // Where the person was when they were asked for it.
+  next                  String?
+  paidAt                DateTime?
+  verifiedAt            DateTime?
+  expiresAt             DateTime?
+  // Each check gives the buyer's badge once: when an admin ends that badge, it stays ended.
+  badgeGivenAt          DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  // One that is not over for each person: SQL-only index IdentityCheck_open_key.
+  @@index([userId])
+}
+
 model BuyerBadge {
   id             String       @id @default(cuid())
   buyerProfileId String
@@ -819,6 +858,9 @@ model SellerProperty {
   identityVersion             Int                        @default(1)
   addressFingerprint          String?
   providerPropertyId          String?
+  // Whom the county has as the owner, and for which identityVersion that was asked. For admins only.
+  recordOwner                 String?
+  recordOwnerVersion          Int?
   // The version an admin approved in testing mode without evidence.
   testApprovedVersion         Int?
 

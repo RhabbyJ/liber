@@ -26,7 +26,7 @@ import { NumbersSkeleton } from "./skeletons";
 
 export const metadata: Metadata = { title: "Admin" };
 
-/** What waits for a decision, the oldest first, and how Liber goes. */
+/** What waits for a decision, the oldest first, and how LiberDoor goes. */
 export default async function DeskPage({ searchParams }: PageProps<"/admin">) {
   const { id } = await requireSessionRole("ADMIN", "/admin");
   const [{ show }, counts] = await Promise.all([searchParams, waitingCounts(id)]);

@@ -1,6 +1,6 @@
 # Section: Notifications
 
-What Liber tells people: one line in the bell and on `/notifications`, and one email for what cannot wait. How the emails get out
+What LiberDoor tells people: one line in the bell and on `/notifications`, and one email for what cannot wait. How the emails get out
 is in `email-maintenance.md`. Unread messages are not in here: they have their own count.
 
 ## Where things are

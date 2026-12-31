@@ -112,7 +112,7 @@ describe("asking the server", () => {
       expect(await ask(search({}), { signal, viewer })).toEqual({ message: "Something went wrong on our side.", ok: false });
     }
     answers(async () => { throw new TypeError("Failed to fetch"); });
-    expect(await ask(search({}), { signal, viewer })).toEqual({ message: "Liber didn't answer.", ok: false });
+    expect(await ask(search({}), { signal, viewer })).toEqual({ message: "LiberDoor didn't answer.", ok: false });
   });
 
   it("gives nothing to a page that was made for somebody else, or before they were approved", async () => {
@@ -167,6 +167,6 @@ describe("asking the server", () => {
     answers((_, { signal: stopped }) => new Promise((_, reject) => { stopped.addEventListener("abort", () => reject(new Error("Aborted."))); }));
     const waiting = ask(search({}), { signal, viewer });
     await vi.advanceTimersByTimeAsync(15_000);
-    expect(await waiting).toEqual({ message: "Liber didn't answer.", ok: false });
+    expect(await waiting).toEqual({ message: "LiberDoor didn't answer.", ok: false });
   });
 });

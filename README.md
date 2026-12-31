@@ -1,4 +1,4 @@
-# Liber
+# LiberDoor
 
 A private directory of real-estate buyers in Los Angeles County. Sellers search what
 buyers want, check the fit, and invite them to a private property.

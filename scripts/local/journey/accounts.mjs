@@ -40,7 +40,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
 
   // People who have nothing to do with each other.
   await Promise.all([
-    step("a guest sees what Liber is and is inside within a minute", async () => {
+    step("a guest sees what LiberDoor is and is inside within a minute", async () => {
       const page = await browser("nora", "/");
       await page.click("For sellers");
       await page.see("Selling? Show your home only to buyers you choose.");
@@ -71,7 +71,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       // Sent with Enter, so the box has the keyboard already, and focus says nothing.
       assert.match(await page.evaluate("document.querySelector('dialog[open] .field-error[role=alert]')?.textContent ?? ''"), /Wrong email or password/);
       await page.click("Create an account");
-      await page.see("How will you use Liber?");
+      await page.see("How will you use LiberDoor?");
       await page.click("css=dialog a[href^='/login']");
       await page.see("Forgot password?");
       await page.evaluate("history.back(); void 0");
@@ -113,12 +113,12 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await page.see("Forgot your password?");
       await page.fill("Email", `mistyped-${leo.email}`);
       await page.click("Send code");
-      await page.see(`If mistyped-${leo.email} has a Liber account, a code is on its way.`);
+      await page.see(`If mistyped-${leo.email} has a LiberDoor account, a code is on its way.`);
       await page.click("Use another address");
       await page.see("Forgot your password?");
       await page.fill("Email", leo.email);
       await page.click("Send code");
-      await page.see(`If ${leo.email} has a Liber account, a code is on its way.`);
+      await page.see(`If ${leo.email} has a LiberDoor account, a code is on its way.`);
       // Back from the mail through the page for logging in.
       await page.go("/login", { status: 200 });
       await page.click("Enter it");
@@ -163,11 +163,11 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await guest.click("I'm buying");
       await stands("After the link", guest, "buyers", onTop);
       await guest.click("Add your home");
-      await guest.see("How will you use Liber?");
+      await guest.see("How will you use LiberDoor?");
       const further = (pixels) => pixels < -200;
       const left = await stands("Behind the form", guest, "buyers", further);
       await guest.press("Escape");
-      await guest.gone("How will you use Liber?");
+      await guest.gone("How will you use LiberDoor?");
       await stands("Behind the closed form", guest, "buyers", (pixels) => Math.abs(pixels - left) <= 2);
       await guest.click("Look around the map");
       await guest.at("/");
@@ -233,7 +233,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
     await page.at("/login?next=%2Faccount");
   });
 
-  await step("other sites: no login, no logout, no way out of Liber", async () => {
+  await step("other sites: no login, no logout, no way out of LiberDoor", async () => {
     const plain = await formOn("/login", { email: maya.email, password: PASSWORD });
     const session = ({ headers }) => headers.getSetCookie().some((cookie) => /^sb-.*auth-token/.test(cookie));
     assert(session(await request(null, "/login", { expect: 303, form: plain })), "The form does nothing before its scripts have loaded.");
@@ -249,7 +249,7 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
     const heads = await Promise.all(["/how-it-works", "/login", "/signup", "/forgot-password"].map(async (page) => {
       const { text } = await request(null, page);
       assert(text.match(/<link rel="canonical" href="([^"]+)"/)?.[1].endsWith(page), `${page} names no address of its own.`);
-      return [text.match(/<title>(.+?) · Liber<\/title>/)?.[1], text.match(/<meta name="description" content="([^"]+)"/)?.[1]];
+      return [text.match(/<title>(.+?) · LiberDoor<\/title>/)?.[1], text.match(/<meta name="description" content="([^"]+)"/)?.[1]];
     }));
     for (const which of [0, 1]) assert.equal(new Set(heads.map((head) => head[which]).filter(Boolean)).size, heads.length, `Two pages share a title or a description: ${heads}`);
   });

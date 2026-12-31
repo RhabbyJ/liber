@@ -6,6 +6,7 @@ import { firstName } from "../../lib/person";
 import { inTransaction, isUniqueViolation, type Tx } from "../core/db";
 import { AppError } from "../core/errors";
 import { dealNames, endDeals } from "../deals/deals";
+import { requireIdentity } from "../identity/check";
 import { notify } from "../notify/notify";
 import { personSelect, publicPerson } from "../people";
 import { invitesLeft, lockSender } from "./limits";
@@ -49,6 +50,7 @@ export function sendInvite(sellerId: string, { buyerProfileId, homeId, note, ope
     if (sent?.endedAt) throw refused("ANSWERED");
     if (sent) return { conversationId: sent.conversation!.id, inviteId: sent.id, name };
 
+    await requireIdentity(tx, sellerId, "Verify your ID first, and then send this invite. What you wrote stays here.");
     const { left, nextAt } = await invitesLeft(sellerId, tx);
     if (!left) {
       throw new AppError("NONE_LEFT", `You sent ${INVITES_PER_DAY} invites in the last 24 hours. The next one is possible on ${endTime(nextAt!)}.`, { status: 429 });

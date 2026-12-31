@@ -111,7 +111,7 @@ export type LineLetter = {
 
 /**
  * For many lines of chats at once: the version each of them is about, by the line's `refId`. Lines of earlier versions of
- * Liber only know the letter: they lead to the newest version, and name no price when it could have been another one. A
+ * LiberDoor only know the letter: they lead to the newest version, and name no price when it could have been another one. A
  * line whose letter this person may not see is missing.
  */
 export async function lettersAt(viewerId: string, refs: string[]): Promise<Map<string, LineLetter>> {

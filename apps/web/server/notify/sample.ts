@@ -2,7 +2,7 @@ import { MAIL_KINDS, mailWords, NOTICES, type MailKind, type NoticeData, type No
 
 /** Two people and a home that do not exist, to look at every wording: for the preview of the mails and for the tests. */
 const SAMPLE = {
-  answerBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", at: "2026-12-24T16:00:00.000Z", badge: "Verified funds", badgeId: "badge", before: 1_250_000, budget: 1_300_000, buyer: "Maya R.", buyerProfileId: "profile",
+  answerBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", at: "2026-12-24T16:00:00.000Z", badge: "Verified funds", badgeId: "badge", before: 1_250_000, budget: 1_300_000, buyer: "Maya R.", buyerProfileId: "profile", checkId: "check",
   conversationId: "chat", count: 3, covers: 800_000, days: 14, decision: "2026-12-24T16:00:00.000Z", decisionId: "decision", documentId: "document", ends: 1_798_311_600_000, exchangeId: "letter", home: "118 Grove Ave", hours: 4,
   href: "/buyer/badges#funds", inviteId: "invite", label: "proof of funds", line: 7, list: "1 report and 2 documents", listed: true, name: "Up to $1.2M in Pasadena", negotiationId: "letter",
   missing: "", price: 1_195_000, profileId: "profile", propertyId: "home", query: "area=pasadena", reason: "The first page is missing.", replyBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", reportId: "report",
@@ -31,7 +31,7 @@ const OTHERWISE: { [T in NoticeType]?: Partial<NoticeData<T>>[] } = {
 };
 
 /** Where a word means something else than everywhere else: a person's name and not that of a search, a moment as a number. */
-const NAMED = { NAME_CHANGED: { name: "Maya Rivera" }, SAVED_CHANGED: { at: 1_798_128_000_000 } };
+const NAMED = { ID_CHECK_FAILED: { at: 1_798_128_000_000 }, NAME_CHANGED: { name: "Maya Rivera" }, SAVED_CHANGED: { at: 1_798_128_000_000 } };
 
 const samplesOf = (kind: MailKind): object[] => [{ ...SAMPLE, ...NAMED[kind as keyof typeof NAMED] }, ...(OTHERWISE[kind as NoticeType] ?? []).map((other) => ({ ...SAMPLE, ...other }))];
 

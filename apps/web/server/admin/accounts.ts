@@ -128,7 +128,7 @@ export async function addAdmin(actorId: string, userId: string) {
 }
 
 export async function removeAdmin(actorId: string, userId: string) {
-  if (testingMode()) throw conflict("While Liber is in testing mode, everybody is an admin.");
+  if (testingMode()) throw conflict("While LiberDoor is in testing mode, everybody is an admin.");
   if (userId === actorId) throw invalid("You can't take away your own admin role. Ask another admin.");
   return inTransaction(async (tx) => {
     await lockAdmins(tx, actorId);
@@ -145,7 +145,7 @@ export async function removeAdmin(actorId: string, userId: string) {
  * admins somebody has chosen. The role is read with every request, so it is gone at once and nobody has to be logged out.
  */
 export async function keepOnlyMe(actorId: string) {
-  if (testingMode()) throw conflict("While Liber is in testing mode, everybody is an admin.");
+  if (testingMode()) throw conflict("While LiberDoor is in testing mode, everybody is an admin.");
   return inTransaction(async (tx) => {
     await lockAdmins(tx, actorId);
     const testing = (await admins(tx)).filter((one) => one.testing).map(({ id }) => id);

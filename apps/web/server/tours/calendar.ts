@@ -23,7 +23,7 @@ export function calendarFile({ agreedAt, conversationId, minutes, place, startsA
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Liber//Tours//EN",
+    "PRODID:-//LiberDoor//Tours//EN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${conversationId}@liber`,

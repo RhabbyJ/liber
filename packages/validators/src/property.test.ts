@@ -116,12 +116,12 @@ describe("a text for buyers", () => {
     expect(messages(photoCaption.safeParse({ caption: "a".repeat(121), homeId: "h1", photoId: "p1", version: 1 }))).toEqual({ caption: "Keep it to 120 characters." });
   });
 
-  it("holds every number a home has, and no way around Liber", () => {
+  it("holds every number a home has, and no way around LiberDoor", () => {
     for (const text of [
       "Built in 1924, 1,850 sqft on a 6,000 sqft lot.", "Asking $1,150,000, reduced from $1,225,000.", "3 bed/2.5 bath, 90042.", "New roof 2019, new HVAC 2021, 200 amp panel.",
       "Open plan.Great light.", "ADU of 1,200 sq.ft/2 beds. HOA $350/month.", "2 miles from the 110 and 5 minutes to Metro's A line.", "Assessor's parcel 5732-012-034.", "10-year warranty, 24/7 security, R-1 zoning.",
     ]) expect(homeTextProblem(text, 2_000), text).toBe("");
-    expect(homeTextProblem("Call me: (310) 555-0100", 2_000)).toBe("This looks like a phone number. Leave it out: buyers reach you on Liber.");
+    expect(homeTextProblem("Call me: (310) 555-0100", 2_000)).toBe("This looks like a phone number. Leave it out: buyers reach you on LiberDoor.");
     expect(homeTextProblem("See www.1200oak.com", 2_000)).toContain("a link");
     expect(homeTextProblem("nora at example dot com", 120)).toContain("an email address");
   });

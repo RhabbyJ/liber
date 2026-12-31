@@ -46,6 +46,10 @@ describe("name and color", () => {
     await tx.verificationDocument.update({ data: { rejectionReason: "Not readable", reviewStatus: "REJECTED", reviewedAt: new Date() }, where: { id: paper.id } });
     // One word is a whole name for many people.
     expect(await act(saveName, { name: "李明" })).toMatchObject({ ok: true });
+
+    const now = new Date();
+    await tx.identityCheck.create({ data: { amountCents: 1_900, expiresAt: now, nameOnId: "MAYA RIVERA", paidAt: now, status: "VERIFIED", userId: id, verifiedAt: now } });
+    expect(await act(saveName, { name: "Somebody Else" })).toMatchObject({ code: "CONFLICT" });
   }));
 });
 
@@ -175,7 +179,7 @@ describe("a new email address", () => {
       await tx.$executeRaw`DELETE FROM app_private.rate_limit_buckets WHERE namespace LIKE 'login%'`;
       return act(startEmailChange, { current: PASSWORD, email: "nora.settings@liber.test" });
     };
-    for (let attempt = 0; attempt < 5; attempt += 1) expect(await ask()).toMatchObject({ errors: { email: "This address can't be used. It may have its own Liber account." } });
+    for (let attempt = 0; attempt < 5; attempt += 1) expect(await ask()).toMatchObject({ errors: { email: "This address can't be used. It may have its own LiberDoor account." } });
     expect(await ask()).toMatchObject({ code: "RATE_LIMITED" });
     expect(await newAddressOf(id)).toBeNull();
   }));

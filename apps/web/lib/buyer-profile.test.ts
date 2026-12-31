@@ -225,7 +225,7 @@ describe("the steps", () => {
     expect(mistakesIn("money", answers({ budgetMax: 850 }))).toEqual({ budgetMax: "Enter the full price, like 850,000." });
     expect(problemsIn("areas", NO_ANSWERS)).toEqual({ areas: "Choose at least one place." });
     expect(mistakesIn("areas", NO_ANSWERS)).toEqual({});
-    expect(mistakesIn("areas", answers({ areas: [place("altadena", true)] }))).toEqual({ areas: "Liber no longer covers Altadena. Choose another place." });
+    expect(mistakesIn("areas", answers({ areas: [place("altadena", true)] }))).toEqual({ areas: "LiberDoor no longer covers Altadena. Choose another place." });
     expect(mistakesIn("areas", answers({ areas: [place("pasadena"), place("altadena", true)] })).areas).toContain("Remove it or choose another place.");
     expect(problemsIn("features", NO_ANSWERS)).toEqual({});
   });

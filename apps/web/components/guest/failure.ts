@@ -20,7 +20,7 @@ type Failure = {
 export function explain(error: unknown, isOnline = true): Failure {
   if (!isOnline) return { text: "This page comes back as soon as you're connected.", title: "You're offline" };
   const digest = error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : undefined;
-  if (digest === OUTAGE) return { text: "This is on our side. Try again in a minute.", title: "Liber can't be reached right now" };
+  if (digest === OUTAGE) return { text: "This is on our side. Try again in a minute.", title: "LiberDoor can't be reached right now" };
   if (error instanceof Error && !digest && BROKE_OFF.test(error.message)) return { text: "The connection broke off. Try again.", title: "This page didn't load completely" };
   return { reference: digest, text: "This is on our side.", title: "Something went wrong", unexpected: true };
 }

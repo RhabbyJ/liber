@@ -9,10 +9,12 @@ export const title = "Notifications";
 const FOR_ADMINS = /^ADMIN_/;
 const FOR_BUYERS = /^(BADGE|DOCUMENT|LOI|PRICE|PROFILE)_|^INVITE_(MISSED|RECEIVED|REMINDER|WITHDRAWN)$/;
 const FOR_SELLERS = /^(HOME_(REJECTED|UNVERIFIED|VERIFIED)|SAVED_CHANGED|SEARCH_ALERT|STILL_INTERESTED)$|^SELLER_|^INVITE_(ACCEPTED|DECLINED|EXPIRED)$/;
+/** Only a site with paid ID checks tells anybody these, and has the page. The walk `identity` opens it there. */
+const NOT_HERE = /^ID_/;
 /** What the messages page says about a chat that is not there. The page as such answers all the same. */
 const GONE = /This chat isn(&#x27;|')t available/;
 
-/** What Liber tells people: in the bell, on the page and by email, where it leads, how to stop it, and whether it runs. */
+/** What LiberDoor tells people: in the bell, on the page and by email, where it leads, how to stop it, and whether it runs. */
 export default async function walk({ assert, cast, clock, db, fine, open, request, step }) {
   // Two homes of the walk share one sample photo, and the development server only looks at the second.
   fine(/Largest Contentful Paint/);
@@ -74,8 +76,8 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     const now = await emails(buyer);
     // The production build has no sender here. It says so, and loses nothing.
     if (text.includes("No email is sent.")) return assert.deepEqual([now.DOCUMENT_REJECTED, now.BADGE_EXPIRING], ["PENDING", "PENDING"]);
-    assert.deepEqual(now, { BADGE_ENDED: "CANCELLED They saw it on Liber first.", BADGE_EXPIRING: "PENDING", DOCUMENT_REJECTED: "SENT", NAME_CHANGED: "SENT" });
-    assert.equal((await emails(seller)).INVITE_DECLINED, "PENDING", "An email about an answer waits two minutes, in case it is read on Liber.");
+    assert.deepEqual(now, { BADGE_ENDED: "CANCELLED They saw it on LiberDoor first.", BADGE_EXPIRING: "PENDING", DOCUMENT_REJECTED: "SENT", NAME_CHANGED: "SENT" });
+    assert.equal((await emails(seller)).INVITE_DECLINED, "PENDING", "An email about an answer waits two minutes, in case it is read on LiberDoor.");
   });
 
   await step("30 at a time, then older ones, Back to the one somebody opened, and all of them read at once", async () => {
@@ -108,7 +110,8 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
     await page.see("You're all caught up");
   });
 
-  await step(`${Object.keys(NOTICES).length} kinds lead to a page their reader may open, also when the thing has ended`, async () => {
+  const kinds = Object.entries(NOTICES).filter(([kind]) => !NOT_HERE.test(kind));
+  await step(`${kinds.length} kinds lead to a page their reader may open, also when the thing has ended`, async () => {
     await endInvite(db, expired.conversationId, "EXPIRED", null);
     await endInvite(db, withdrawn.conversationId, "WITHDRAWN", seller.id);
     await addTour(db, closed.conversationId, { by: seller.id, slots: [atPacific(3, 11)] });
@@ -125,7 +128,7 @@ export default async function walk({ assert, cast, clock, db, fine, open, reques
       const facts = {
         ...deal, buyerProfileId: buyer.profileId, exchangeId: letter.id, href: "/buyer/badges#funds", propertyId: seller.homeIds[deal === closed ? 4 : 0], query: "area=pasadena", talking: deal === talking,
       };
-      for (const [kind, { href }] of Object.entries(NOTICES)) {
+      for (const [kind, { href }] of kinds) {
         const readers = FOR_ADMINS.test(kind) ? [admin] : FOR_BUYERS.test(kind) ? [buyer] : FOR_SELLERS.test(kind) ? [seller] : [buyer, seller];
         for (const reader of readers) {
           const address = href(facts);

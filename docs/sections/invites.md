@@ -24,6 +24,7 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 
 ## Rules
 
+- Where ID checks are on, a seller needs one before sending (`requireIdentity`), and comes back to the same invite afterwards.
 - An invite is sent by hand: one seller, one buyer, one home, nothing automatic. `MANUAL_ONLY` stands once where it is sent and once
   where it is answered.
 - At most 25 in any 24 hours, counted from the invites under a lock for each seller, so withdrawn and declined ones count too. One
@@ -67,7 +68,7 @@ accepts the invite and opens the chat. Buyers have `/buyer/invites` with a page 
 - Opening an invite marks it as seen, and that comes back as a live hint. `<LiveRefresh marksRead>` leaves it out: Back has to
   wait while a page refreshes.
 - It is seen when it is on the screen, not when the server has made the page: a tab in the background does not count.
-- The seller's words are read from the chat and not from the invite, because Liber may have removed them there.
+- The seller's words are read from the chat and not from the invite, because LiberDoor may have removed them there.
 - Messaging can be switched off (`chatsOn`). Then an invite can still be opened and declined, but not answered, and the seller's
   reminder stays unsent.
 - A draft lives in the tab and belongs to one seller and one buyer, because somebody else may log in in the same tab.

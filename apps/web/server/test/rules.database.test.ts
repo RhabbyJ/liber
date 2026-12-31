@@ -248,7 +248,7 @@ describe("a reported message", () => {
     });
     await at(60, "An hour before");
     for (let index = 0; index < 8; index += 1) await at(100 + index, `Line ${index}`, index % 2 ? sellerId : buyerId);
-    const { id: messageId } = await at(108, "Pay me outside of Liber");
+    const { id: messageId } = await at(108, "Pay me outside of LiberDoor");
     const report = (reporterUserId: string) => tx.$queryRaw<{ id: string }[]>`
       INSERT INTO public."MessageReport" ("reporterUserId", "reportedUserId", "conversationId", "messageId", category, "evidenceBodySnapshot", "evidenceContext", "updatedAt")
       VALUES (${reporterUserId}::uuid, ${reporterUserId}::uuid, ${conversationId}::uuid, ${messageId}::uuid, 'FRAUD_OR_SCAM', 'made up', '{}', now()) RETURNING id`;
@@ -257,7 +257,7 @@ describe("a reported message", () => {
     const [{ id }] = await report(buyerId);
     const read = () => tx.messageReport.findUniqueOrThrow({ select: { evidenceBodySnapshot: true, evidenceContext: true, reportedUserId: true, status: true }, where: { id } });
     const kept = await read();
-    expect(kept).toMatchObject({ evidenceBodySnapshot: "Pay me outside of Liber", reportedUserId: sellerId, status: "OPEN" });
+    expect(kept).toMatchObject({ evidenceBodySnapshot: "Pay me outside of LiberDoor", reportedUserId: sellerId, status: "OPEN" });
     const around = (kept.evidenceContext as { surroundingMessages: { body: string }[] }).surroundingMessages.map(({ body }) => body);
     expect(around).toHaveLength(7);
     expect(around).not.toContain("An hour before");

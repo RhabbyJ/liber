@@ -139,7 +139,7 @@ describe("the history", () => {
     ]);
     expect((await read({ person: avery })).map(({ note }) => note)).toEqual(expect.arrayContaining(["Spam", "Fine", null]));
     expect(await sentences({ kind: "other", person: avery })).toEqual(['Avery Hz did "message sent"']);
-    expect((await sentences({ kind: "other" }))[0]).toBe('Liber did "expire badges"');
+    expect((await sentences({ kind: "other" }))[0]).toBe('LiberDoor did "expire badges"');
   }));
 
   it("says what testing mode gave and what it took back", () => undone(async (tx) => {
@@ -154,7 +154,7 @@ describe("the history", () => {
       "Nora Hv got seller access from testing mode", "Nora Hv got seller access from testing mode",
       "Nora Hv got the admin role and seller access from testing mode", "Nora Hv got the admin role from testing mode",
     ]);
-    expect(await sentences({ kind: "homes" })).toContain("Liber took back what testing mode gave: 1 test home and 5 seller approvals");
+    expect(await sentences({ kind: "homes" })).toContain("LiberDoor took back what testing mode gave: 1 test home and 5 seller approvals");
   }));
 
   it("shows page after page without a gap or a double", () => undone(async (tx) => {

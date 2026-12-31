@@ -74,7 +74,7 @@ export function LiveActivity({ initial, userId }: { initial: Promise<Live | null
   // Something that was not seen in a chat counts as soon as somebody leaves it.
   useEffect(() => (pathname.startsWith("/messages/") ? refreshLive : undefined), [pathname]);
 
-  // "(2) Messages · Liber": the count follows every title the pages set, and names nobody.
+  // "(2) Messages · LiberDoor": the count follows every title the pages set, and names nobody.
   useEffect(() => {
     const prefix = unreadConversations ? `(${unreadConversations > 99 ? "99+" : unreadConversations}) ` : "";
     const apply = () => {

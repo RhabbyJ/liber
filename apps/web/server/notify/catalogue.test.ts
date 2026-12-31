@@ -17,7 +17,7 @@ describe("the lines of the bell", () => {
   });
 
   it("say already in the title which home, chat or person they are about, unless there is only one", () => {
-    const own = /^(ACCOUNT|ADMIN|BADGE|DOCUMENT|MESSAGE|NAME|PROFILE|REPORT|SEARCH|SELLER)_/;
+    const own = /^(ACCOUNT|ADMIN|BADGE|DOCUMENT|ID|MESSAGE|NAME|PROFILE|REPORT|SEARCH|SELLER)_/;
     for (const { title, type } of LINES) if (!own.test(type)) expect(title).toMatch(/118 Grove Ave|Maya|Nora/);
   });
 });

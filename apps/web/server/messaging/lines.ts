@@ -10,7 +10,7 @@ export const lineSelect = {
 } as const satisfies Prisma.MessageSelect;
 export type LineRow = Prisma.MessageGetPayload<{ select: typeof lineSelect }>;
 
-const REMOVED = "This message was removed by Liber.";
+const REMOVED = "This message was removed by LiberDoor.";
 
 /** A line as one of the two people sees it: "me" and "them" instead of ids, and nobody at all when it was an admin or the clock. */
 export function lineFor(row: LineRow, viewerId: string, otherId: string): Line {

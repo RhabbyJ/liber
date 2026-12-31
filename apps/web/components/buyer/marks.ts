@@ -41,7 +41,7 @@ type News = { by: string; recounted: number } & ({ blocked: string | null } | { 
 const tabs = typeof window === "undefined" ? undefined : tabChannel("liber-marks");
 tabs?.addEventListener("message", ({ data }: MessageEvent<News>) => {
   if (data.by !== currentPerson()) return;
-  recounted = Math.max(recounted, data.recounted ?? 0); // none from a tab with an older Liber
+  recounted = Math.max(recounted, data.recounted ?? 0); // none from a tab with an older LiberDoor
   if ("marks" in data) learn(data.id, data.marks); else keepBlocked(data.blocked);
 });
 
@@ -265,7 +265,7 @@ export class Refusal extends Error {
 function explain(error: unknown) {
   if (error instanceof Refusal) toastRefusal(error);
   // It may have arrived all the same. Pressing again does no harm: the server keeps the last answer to a press, not a count.
-  else toast(navigator.onLine ? "Liber didn't answer. Try again." : "You seem to be offline. Try again when you're connected.");
+  else toast(navigator.onLine ? "LiberDoor didn't answer. Try again." : "You seem to be offline. Try again when you're connected.");
 }
 
 const postMarks = (id: string, change: MarkChange) => post<ChangedMarks>(`/buyers/${encodeURIComponent(id)}/marks`, change);

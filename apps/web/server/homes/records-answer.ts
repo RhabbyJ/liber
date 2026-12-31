@@ -4,46 +4,55 @@ import { describes, LIMITS, SMALLEST_HOME, SQFT_PER_ACRE, type HomeType } from "
 export type HomeRecord = {
   facts: Partial<Record<"bathrooms" | "bedrooms" | "lotSize" | "parkingSpaces" | "squareFeet" | "stories" | "yearBuilt", number>>;
   id: string;
+  /** Whom the county has as the owner, in its own words: "RIVERA MAYA & JOSE". Only for the admin who checks the home. */
+  owner: string | null;
 };
 
-/** An address without a record is an ordinary answer, although it can come with the number of an error. */
-export const foundNothing = (body: unknown) => /without ?result/i.test(String(part(lower(body), "status").msg ?? ""));
+/** The parts of a record that are asked for, by Melissa's names. */
+export const COLUMNS = "GrpParcel,GrpPrimaryOwner,GrpPropertyUseInfo,GrpPropertySize,GrpIntRoomInfo,GrpParking";
 
-/** One answer as facts. Their field names change between capital and small letters, so only the letters count. */
+/** Why the question itself was refused: a wrong key, no credits left, a fault on their side. It comes with the number of a good answer. */
+export const refusedWith = (body: unknown) => /\b[GS]E\d\d\b/.exec(String(isFields(body) ? body.TransmissionResults ?? "" : ""))?.[0] ?? null;
+
+/** One answer as facts. Null for an address the records do not know, or know more than once. */
 export function recordOf(body: unknown, type: HomeType): HomeRecord | null {
-  const found = lower(body);
-  const [home] = Array.isArray(found.property) ? found.property as Fields[] : [];
-  if (!home) return null;
-  const [building, lot] = [part(home, "building"), part(home, "lot")];
-  const [parking, rooms, size, storeys] = [part(building, "parking"), part(building, "rooms"), part(building, "size"), part(building, "summary")];
-  const id = part(home, "identifier").attomid ?? part(home, "identifier").id;
-  if (!id) return null;
+  const [home] = isFields(body) && Array.isArray(body.Records) ? body.Records as unknown[] : [];
+  if (!isFields(home)) return null;
+  const codes = String(home.Results ?? "").split(",").map((code) => code.trim());
+  // YS01, 02, 06 and 07 found exactly this parcel or address. YS05 found several.
+  if (!codes.some((code) => ["YS01", "YS02", "YS06", "YS07"].includes(code)) || codes.includes("YS05")) return null;
+  const [owner, parcel, parking, rooms, size] = [part(home, "PrimaryOwner"), part(home, "Parcel"), part(home, "Parking"), part(home, "IntRoomInfo"), part(home, "PropertySize")];
+  const id = [parcel.FIPSCode, parcel.UnformattedAPN ?? parcel.FormattedAPN].map((one) => String(one ?? "").trim());
+  if (!id.every(Boolean)) return null;
 
   const within = (value: unknown, max: number, { min = 1, step = 1 } = {}) => {
     const number = Math.round(Number(value) / step) * step;
     return value !== null && value !== "" && number >= min && number <= max ? number : undefined;
   };
-  const [full, half] = [Number(rooms.bathsfull) || 0, Number(rooms.bathshalf) || 0];
   const has = describes(type);
   const facts: { [Fact in keyof HomeRecord["facts"]]: number | undefined } = {
     ...(has.rooms ? {
-      bathrooms: within(full ? full + half / 2 : rooms.bathstotal, LIMITS.baths, { min: 0.5, step: 0.5 }),
-      bedrooms: within(rooms.beds, LIMITS.beds),
-      parkingSpaces: within(parking.prkgspaces, LIMITS.parking),
-      squareFeet: within(size.livingsize || size.universalsize, LIMITS.feet, { min: SMALLEST_HOME }),
-      stories: within(storeys.levels, LIMITS.stories),
-      yearBuilt: within(part(home, "summary").yearbuilt, new Date().getFullYear(), { min: LIMITS.year.min }),
+      // Their number counts a half bath as a whole one.
+      bathrooms: within(Number(rooms.BathCount) - (Number(rooms.BathPartialCount) || 0) / 2, LIMITS.baths, { min: 0.5, step: 0.5 }),
+      bedrooms: within(rooms.BedroomsCount, LIMITS.beds),
+      parkingSpaces: within(parking.ParkingSpaceCount, LIMITS.parking),
+      squareFeet: within(size.AreaBuilding, LIMITS.feet, { min: SMALLEST_HOME }),
+      // Besides numbers they write "2+B" or "S/L": those are left to the seller.
+      stories: /^\d+$/.test(String(rooms.StoriesCount ?? "")) ? within(rooms.StoriesCount, LIMITS.stories) : undefined,
+      yearBuilt: within(part(home, "PropertyUseInfo").YearBuilt, new Date().getFullYear(), { min: LIMITS.year.min }),
     } : {}),
-    lotSize: has.lot ? within(lot.lotsize2, LIMITS.lot) ?? within(Number(lot.lotsize1) * SQFT_PER_ACRE, LIMITS.lot) : undefined,
+    lotSize: has.lot ? within(size.AreaLotSF, LIMITS.lot) ?? within(Number(size.AreaLotAcres) * SQFT_PER_ACRE, LIMITS.lot) : undefined,
   };
-  return { facts: Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined)), id: String(id) };
+  const names = [owner.Name1Full, owner.Name2Full].map((name) => String(name ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return { facts: Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined)), id: id.join("-"), owner: names.join(" & ").slice(0, 300) || null };
+}
+
+/** Whether the county's words can be this account: every word of the name is in them. "Bob" for "Robert" is for a person to see. */
+export function isNamed(owner: string, name: string) {
+  const [there, here] = [owner, name].map((text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1));
+  return here!.length > 1 && here!.every((word) => there!.includes(word));
 }
 
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
 const part = (fields: Fields, name: string): Fields => (isFields(fields[name]) ? fields[name] : {});
-
-function lower(value: unknown): Fields {
-  const read = (inner: unknown): unknown => (Array.isArray(inner) ? inner.map(read) : isFields(inner) ? lower(inner) : inner);
-  return isFields(value) ? Object.fromEntries(Object.entries(value).map(([name, inner]) => [name.toLowerCase(), read(inner)])) : {};
-}

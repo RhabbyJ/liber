@@ -50,7 +50,8 @@ buyers (`invites.md`). It is never a public listing: only its owner, the team an
 - Only Los Angeles County, decided by the ZIP code, which also suggests the town letters go to. A home has a position only when the
   lookup knows exactly this address. Otherwise it counts for its ZIP code: a guess would show the wrong buyers. `locatedAt` says
   that the lookup has answered; while it is empty, `positions.ts` asks again once a day.
-- Address lookups and public records cost money. An address that is saved is looked up at most 30 times a day for one seller. Both have limits for each person and for everybody together in a day, and
+- Address lookups and public records cost money. An address that is saved is looked up at most 30 times a day for one seller. Both have limits for each person and for everybody together in a day,
+  public records also for 30 days, because Melissa gives 1,000 free credits a month. The owner they name is kept for the admin, and
   typing the address by hand always works. What public records said is marked until the seller saves the details.
 - `changedAt` is when something buyers can see was changed last. A save that changes nothing does not count.
 - A seller who still waits for approval, or was refused, can do all of this, except find and invite buyers. One on hold sees every

@@ -21,5 +21,5 @@ export function streetPicture([lng, lat]: readonly [number, number], { height, w
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   if (!token) return null;
   const at = `${lng.toFixed(6)},${lat.toFixed(6)}`;
-  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+78c457(${at})/${at},${ZOOM},0/${width}x${height}@2x?access_token=${encodeURIComponent(token)}`;
+  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+103d29(${at})/${at},${ZOOM},0/${width}x${height}@2x?access_token=${encodeURIComponent(token)}`;
 }

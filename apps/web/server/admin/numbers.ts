@@ -28,7 +28,7 @@ const MEASURES = [
 type Key = (typeof MEASURES)[number]["key"];
 
 /**
- * How Liber goes, counted from the tables at this moment: nothing is tracked for it. Weeks are seven days back from now,
+ * How LiberDoor goes, counted from the tables at this moment: nothing is tracked for it. Weeks are seven days back from now,
  * so the present one is as long as the others. What was undone since does not count: a cancelled tour, a hidden profile.
  */
 export async function numbers(): Promise<Numbers> {

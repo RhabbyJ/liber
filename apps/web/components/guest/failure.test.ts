@@ -13,7 +13,7 @@ describe("what a failed page says", () => {
 
   it("knows an outage by what the server puts on it, and shows no number for it", () => {
     const failure = explain(withDigest(unavailable().digest));
-    expect(failure.title).toBe("Liber can't be reached right now");
+    expect(failure.title).toBe("LiberDoor can't be reached right now");
     expect(failure.reference).toBeUndefined();
     expect(failure.unexpected).toBeUndefined();
   });

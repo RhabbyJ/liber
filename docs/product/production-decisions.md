@@ -1,6 +1,6 @@
 # Production Decisions
 
-What must be true before Liber opens to the public, and the decisions that stand. Scope is in `V1_DEFINITION.md`, direction
+What must be true before LiberDoor opens to the public, and the decisions that stand. Scope is in `V1_DEFINITION.md`, direction
 in `CEO_ROADMAP.md`.
 
 `npm run readiness -- --launch`, or the GitHub workflow "Ready for launch?" with production's settings, checks everything
@@ -39,12 +39,19 @@ Papers
   an admin only when the scanner has cleared exactly that file; an unsafe or unscannable one is refused, removed, and told to
   its owner; a scanner that does not answer shows on the health page. Never a made-up clean result.
 
+ID checks
+
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` of LiberDoor's own Stripe account, with Identity switched on there. The webhook goes
+  to `/api/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+  `identity.verification_session.processing`, `.requires_input`, `.verified`, `.canceled` and `charge.refunded`.
+- One whole check with a real card and a real ID, and its refund. Our tests only know a stand-in for Stripe.
+
 Messages and letters of intent
 
 - Counsel approves the ready-made openings and replies, the mail texts (and whether they need a postal address), the rules for
   reports, the fields and wording of the letter, and how long chats, letters and papers are kept. 24 months is only a
   proposal; nothing is deleted by itself.
-- **Terms of use and a privacy policy.** Liber has neither, and no page asks people to agree to one. Counsel writes them; then
+- **Terms of use and a privacy policy.** LiberDoor has neither, and no page asks people to agree to one. Counsel writes them; then
   they get their pages, a line at sign-up and a link in the footer.
 - Somebody works the report queue, and somebody reads `LIBER_SUPPORT_EMAIL`, where replies to our mails go.
 - The release list in `docs/sections/loi-negotiation.md`.
@@ -57,7 +64,7 @@ Operations
 - Somebody hears of it when `/admin/health` shows a problem: the clock, a job, waiting mail.
 - What to do in an emergency, spending alerts at every provider, few people with access to them, and a restore that was tried.
 - A second Mapbox key for the address search (`MAPBOX_LOOKUP_TOKEN`), so that the one everybody can read in the map only works
-  on Liber's own address.
+  on LiberDoor's own address.
 - Credentials that were ever in a shared archive are changed. `npm run scan` reads what is in the repository, not what is kept
   elsewhere.
 - Supabase's advisors, also after every change of the schema. Known and left alone because Supabase owns them: the table
@@ -84,5 +91,5 @@ Operations
 
 ## Owner's list
 
-A partner for checking IDs, a lender for the pre-approval badge and a simpler pre-approval, and notes from daily use. Do not
+A lender for the pre-approval badge and a simpler pre-approval, and notes from daily use. Do not
 fake partners, lenders or badges.

@@ -12,9 +12,10 @@ const pooler = "postgresql://postgres.project:strong-db-password@aws-0-us-west-1
 
 test("settings with a secret in them are found, public ones and empty ones are not", () => {
   assert.deepEqual(rules([
-    `DATABASE_URL=${pooler}`, "RESEND_API_KEY=re_private-provider-key", "ATTOM_API_KEY=actual-example-secret-value", "CRON_SECRET=a-long-private-secret",
+    `DATABASE_URL=${pooler}`, "RESEND_API_KEY=re_private-provider-key", "MELISSA_LICENSE_KEY=actual-example-secret-value", "CRON_SECRET=a-long-private-secret",
     "AUTH_RATE_LIMIT_PEPPER=a-private-pepper-value", "VERCEL_TOKEN=a-private-deployment-token", "SUPABASE_SERVICE_ROLE_KEY=a-private-service-key", "MAPBOX_LOOKUP_TOKEN=a-private-lookup-token",
-  ]), ["1 database-address", "2 setting", "3 setting", "4 setting", "5 setting", "6 setting", "7 setting", "8 setting"]);
+    "STRIPE_SECRET_KEY=a-private-payment-key", "STRIPE_WEBHOOK_SECRET=a-private-webhook-secret", `${"whsec"}_0123456789abcdef012345`,
+  ]), ["1 database-address", "2 setting", "3 setting", "4 setting", "5 setting", "6 setting", "7 setting", "8 setting", "9 setting", "10 setting", "11 stripe-secret"]);
   assert.deepEqual(rules([
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_something_public", "NEXT_PUBLIC_MAPBOX_TOKEN=pk.eyJ1Ijoic29tZWJvZHkifQ.public", "CRON_SECRET=", "CRON_SECRET=${CRON_SECRET}",
     "CRON_SECRET=placeholder-at-least-32-characters-long", "AUTH_RATE_LIMIT_PEPPER: ci-only-not-a-secret-at-least-32-characters", "SUPABASE_SERVICE_ROLE_KEY=sb_secret_ci_only_not_real",

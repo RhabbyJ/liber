@@ -80,7 +80,7 @@ export const BADGE_ENDINGS = [
 export const SELLER_REJECTIONS = [
   { label: "Add the home you want to sell first, then ask again.", value: "NO_HOME" },
   { label: "Enter your full name as it is on your papers, then ask again.", value: "NAME" },
-  { label: "You already have another account on Liber.", value: "TWICE" },
+  { label: "You already have another account on LiberDoor.", value: "TWICE" },
   { label: "Seller accounts are for people with a home to sell.", value: "NOT_SELLING" },
   OTHER,
 ] as const satisfies readonly Reason[];
@@ -89,7 +89,7 @@ export const SELLER_REJECTIONS = [
 export const SUSPENSIONS = [
   { label: "Messages that go against our rules.", value: "MESSAGES" },
   { label: "Information that turned out to be wrong.", value: "FALSE_INFORMATION" },
-  { label: "Asking for money or a deal outside of Liber.", value: "OUTSIDE_PAYMENT" },
+  { label: "Asking for money or a deal outside of LiberDoor.", value: "OUTSIDE_PAYMENT" },
   { label: "Treating people differently for who they are.", value: "DISCRIMINATION" },
   OTHER,
 ] as const satisfies readonly Reason[];
@@ -109,7 +109,7 @@ export const PROFILE_HIDINGS = [
 export const DEAL_ENDINGS = [
   { label: "One of the two asked us to end it.", value: "ASKED" },
   { label: "Messages that go against our rules.", value: "MESSAGES" },
-  { label: "Asking for money or a deal outside of Liber.", value: "OUTSIDE_PAYMENT" },
+  { label: "Asking for money or a deal outside of LiberDoor.", value: "OUTSIDE_PAYMENT" },
   { label: "The invite was a mistake.", value: "MISTAKE" },
   OTHER,
 ] as const satisfies readonly Reason[];

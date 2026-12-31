@@ -16,7 +16,7 @@ import type { HomeTarget } from "./part";
 
 type Props = Pick<HomePage, "ownership" | "status" | "testing"> & { hasAddress: boolean; target: HomeTarget };
 
-/** Who owns this home: two papers and the seller's word, then somebody at Liber looks at them. */
+/** Who owns this home: two papers and the seller's word, then somebody at LiberDoor looks at them. */
 export function Ownership(props: Props) {
   return (
     <section aria-labelledby="ownership-title" className={`section ${part.part}`} id="ownership">
@@ -129,7 +129,7 @@ function Missing({ complete, refusal, what }: ComponentProps<typeof Refusal> & {
   return complete && refusal.code === "UPLOADING" ? <Alert live tone="wait">Both papers are uploaded. Now send them for review.</Alert> : null;
 }
 
-/** While only the team uses Liber. Everywhere the home then says that nobody checked it. */
+/** While only the team uses LiberDoor. Everywhere the home then says that nobody checked it. */
 export function TestApproval({ className = "button secondary sm", icon = false, target }: { className?: string; icon?: boolean; target: HomeTarget }) {
   return (
     <ConfirmButton action={testOwnHome} className={className} confirm="Test approval" danger={false} fields={target} label={icon ? <><Icon name="wrench" size={20} />Test approval</> : "Test approval"} title="Open this home for testing?">

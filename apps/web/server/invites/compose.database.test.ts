@@ -81,7 +81,7 @@ describe("writing an invite", () => {
     await sendInvite(await seller(tx, "Somebody Else"), { buyerProfileId: profileId, homeId: dear, note: "Not my home.", opening: "SELLER_NEXT_STEPS" }).catch(() => null);
     expect(await words()).toMatchObject({ [dear]: null, [fitting]: { note: "Also has a quiet yard.", opening: "SELLER_TIMING_AND_PLANS" } });
 
-    // Nobody reads the name of somebody else, and what Liber took away stays away.
+    // Nobody reads the name of somebody else, and what LiberDoor took away stays away.
     await send(0, dear, "Omar, the garden is large.");
     expect(await words()).toMatchObject({ [dear]: null });
     await tx.message.updateMany({ data: { moderationStatus: "REDACTED" }, where: { conversationId, kind: "INVITE" } });

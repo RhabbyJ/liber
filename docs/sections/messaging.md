@@ -69,8 +69,8 @@ tours, and see what happens to their deal. It should feel like the messenger on 
   and letters that lines are about are kept once for all of them (`about`), because an answer at one place changes every other.
 - The list keeps its order while somebody is about to click in it or walks through it with the keyboard.
 - Drafts and unsent messages are kept in this browser for `currentPerson()`, and removed once somebody else opens Messages in it.
-  What waits goes out from every page of Liber: the frame asks `isWaiting()` with each page and whenever somebody comes back to it,
-  and loads `outbox.ts` only then. What cannot go out stands in its chat. On another page a toast says so, once for each time Liber
+  What waits goes out from every page of LiberDoor: the frame asks `isWaiting()` with each page and whenever somebody comes back to it,
+  and loads `outbox.ts` only then. What cannot go out stands in its chat. On another page a toast says so, once for each time LiberDoor
   is loaded, until it was seen there.
 - `data-chat` on an open chat tells the frame what is in front of the reader, for counts and pop-ups.
 

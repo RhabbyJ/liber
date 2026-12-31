@@ -21,11 +21,11 @@ export async function SiteFooter() {
         </nav>
       )}
       <p>
-        Liber is a private directory of home buyers. Properties stay private and people decide every step themselves.
-        Liber is not an escrow, lender or transaction execution service. Invites are not offers, escrow instructions,
+        LiberDoor is a private directory of home buyers. Properties stay private and people decide every step themselves.
+        LiberDoor is not an escrow, lender or transaction execution service. Invites are not offers, escrow instructions,
         funds custody or automated transactions.
       </p>
-      <p>© {dayKey(new Date()).slice(0, 4)} Liber</p>
+      <p>© {dayKey(new Date()).slice(0, 4)} LiberDoor</p>
     </footer>
   );
 }

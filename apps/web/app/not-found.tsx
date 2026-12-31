@@ -10,7 +10,7 @@ import { hasRole, type SessionUser } from "../server/authz";
 import { getSessionUser } from "../server/session";
 
 // The root not-found shares the layout's segment, so the title is written out in full.
-export const metadata: Metadata = { title: { absolute: "Nothing here · Liber" } };
+export const metadata: Metadata = { title: { absolute: "Nothing here · LiberDoor" } };
 
 /** The same for a page that does not exist and for one that somebody else may see. Only what this account is not for says so. */
 export default async function NotFoundPage() {

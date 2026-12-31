@@ -97,7 +97,7 @@ export async function buyer(tx: Tx, name = "Maya Rivera", profile: Partial<Param
 export async function home(tx: Tx, ownerUserId: string, facts: Record<string, unknown> = {}) {
   const { id } = await tx.sellerProperty.create({
     data: {
-      addressLine1: `${Math.ceil(Math.random() * 99_999)} Test Grove Ave`, bathrooms: 2, bedrooms: 3, city: "Pasadena", ownerUserId, price: 1_100_000,
+      addressLine1: `${Math.ceil(Math.random() * 999_999_999)} Test Grove Ave`, bathrooms: 2, bedrooms: 3, city: "Pasadena", ownerUserId, price: 1_100_000,
       propertyType: "HOME", squareFeet: 1_600, state: "CA", zip: "91104", ...facts,
     },
     select: { id: true },

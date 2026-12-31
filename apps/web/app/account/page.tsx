@@ -25,6 +25,7 @@ import { isNameChecked, isOpenElsewhere } from "../../server/account/me";
 import { logOutOthers } from "../../server/account/settings";
 import { supportEmail, writeToUs } from "../../server/account/support";
 import { blockedPeople } from "../../server/blocks/blocks";
+import { checkPrice } from "../../server/identity/price";
 import { emailPreferences } from "../../server/notify/preferences";
 import { publicPerson } from "../../server/people";
 import { requireUser } from "../../server/session";
@@ -51,8 +52,9 @@ export default async function AccountPage() {
             <Setting action={isFixed ? null : <ChangeName name={user.name ?? ""} />} label="Name">
               <span className={styles.value}>{user.name}</span>
               <span className="meta">Others see {seen.name} <span className="fine">{seen.code}</span></span>
-              {isFixed ? <span className="meta">It&apos;s on papers you sent us.<Words text={writeToUs() ? `${writeToUs().replace(/\.$/, "")} if it has changed.` : ""} /></span> : null}
+              {isFixed ? <span className="meta">It&apos;s on your ID or on papers you sent us.<Words text={writeToUs() ? `${writeToUs().replace(/\.$/, "")} if it has changed.` : ""} /></span> : null}
             </Setting>
+            {checkPrice() ? <Setting action={<Link className={`link ${styles.change}`} href="/account/identity">Open<span className="visually-hidden"> your ID check</span></Link>} label="ID check" /> : null}
             {/* Somebody else can log in while the page stands here. */}
             <Setting action={<ColorSetting color={seen.color} key={user.id} name={user.name ?? ""} />} label="Color" />
           </ul>

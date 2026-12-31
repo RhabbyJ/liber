@@ -6,6 +6,7 @@ import { AskBeforeLeaving, LiveWhenSaved } from "../../../components/homes/unsav
 import { Alert, Empty } from "../../../components/ui/feedback";
 import { Page } from "../../../components/ui/page";
 import { BadgeRow } from "../../../components/verification/badge-row";
+import { checkPrice } from "../../../server/identity/price";
 import { verification } from "../../../server/buyer/verification";
 import { requireSessionRole } from "../../../server/session";
 import { testingMode } from "../../../server/testing-mode";
@@ -30,6 +31,7 @@ export default async function GetVerifiedPage() {
   const standings = await verification(user.id, profile.id, profile.financing);
   const time = standings.some(({ state }) => state === "REVIEW") ? await reviewTime("DOCUMENT").catch(() => null) : null;
   const available = confidentialDocumentAccessEnabled();
+  const price = checkPrice();
   return (
     <Page
       back={{ href: "/buyer/profile", label: "Profile" }}
@@ -43,7 +45,7 @@ export default async function GetVerifiedPage() {
       ) : null}
       <AskBeforeLeaving>
         {standings.map((standing) => (
-          <BadgeRow available={available} canTest={standing.type === "PRE_APPROVED" && testingMode()} key={standing.type} standing={standing} time={time} />
+          <BadgeRow available={available} canTest={standing.type === "PRE_APPROVED" && testingMode()} key={standing.type} price={standing.type === "VERIFIED_IDENTITY" ? price : null} standing={standing} time={time} />
         ))}
         <LiveWhenSaved asOf={new Date().toISOString()} />
       </AskBeforeLeaving>

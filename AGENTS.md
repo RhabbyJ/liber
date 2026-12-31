@@ -1,4 +1,4 @@
-# Liber
+# LiberDoor
 
 A private directory of home buyers in Los Angeles County: sellers search it, invite a buyer to a private property, and the two continue in one conversation. Next.js App Router, TypeScript, Prisma and Supabase (Auth, Postgres, Storage, Realtime), hosted on Vercel.
 

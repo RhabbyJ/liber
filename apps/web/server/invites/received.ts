@@ -74,7 +74,7 @@ export async function receivedInvite(buyerId: string, inviteId: string): Promise
   const { full, home } = homeForBuyer(invite.property, { shown: deal.homeShown, snapshot: conversation.propertySnapshot, version: homeVersion });
   const wishes = buyerWishes(profile);
   const replied = deal.acceptedAt !== null;
-  // The seller's words come from the conversation, where Liber may have removed them. Before a reply the only other
+  // The seller's words come from the conversation, where LiberDoor may have removed them. Before a reply the only other
   // prepared line can be the reminder; afterwards everything is said in the conversation.
   const [opening, reminder] = conversation.messages.map((line) => lineFor(line, buyerId, deal.otherId));
   const { lastReadSeq, newsSeq } = conversation.participants[0]!;

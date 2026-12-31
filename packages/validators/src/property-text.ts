@@ -9,5 +9,5 @@ export const CAPTION_MAX = 120;
 export function homeTextProblem(text: string, most: number) {
   if ([...text.trim()].length > most) return `Keep it to ${most.toLocaleString("en-US")} characters.`;
   const found = contactDetailIn(text);
-  return found ? `This looks like ${found}. Leave it out: buyers reach you on Liber.` : "";
+  return found ? `This looks like ${found}. Leave it out: buyers reach you on LiberDoor.` : "";
 }

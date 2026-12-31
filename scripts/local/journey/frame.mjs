@@ -36,7 +36,7 @@ export default async function walk({ assert, cast, db, fine, open, request, step
         if (BUILT) assert.deepEqual(await page.moves(), [], `${path} moves for ${who.name}.`);
         const wide = await page.evaluate("document.documentElement.scrollWidth - innerWidth");
         assert(wide <= 0, `${path} is ${wide} px wider than the window for ${who.name}.`);
-        if (path !== "/") assert.match(await page.evaluate("document.title"), /. · Liber$/, `${path} has no title of its own.`);
+        if (path !== "/") assert.match(await page.evaluate("document.title"), /. · LiberDoor$/, `${path} has no title of its own.`);
         // The title, or the white card it stands in.
         edges.add(await page.evaluate("(() => { const title = document.querySelector('.page h1'); return Math.round((title?.closest('.section') ?? title)?.getBoundingClientRect().left ?? 0); })()"));
       }

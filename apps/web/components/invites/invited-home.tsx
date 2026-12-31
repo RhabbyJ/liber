@@ -25,7 +25,7 @@ export function InvitedHome({ aside, children, heading: Heading = "h2", home, ju
   jump?: ReactNode;
   /** False once the listing itself may not be seen any more. */
   photos?: boolean;
-  /** Liber has checked who owns it. */
+  /** LiberDoor has checked who owns it. */
   verified?: boolean;
 }) {
   const Part = Heading === "h1" ? "h2" : "h3";

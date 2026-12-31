@@ -9,7 +9,7 @@ address. The job "Send emails" (`server/notify/outbox.ts`) takes the rows whose 
 catalogue, a cancelled tour before all, a morning alert after all), then what has waited longest.
 
 1. It marks the next row as its own, with everything else this person would be told within five minutes and can switch off together:
-   that is one email. For each it asks why nobody needs it any more: seen on Liber, replaced by something newer, switched off,
+   that is one email. For each it asks why nobody needs it any more: seen on LiberDoor, replaced by something newer, switched off,
    account suspended, no longer true. Then the row is cancelled and says which.
 2. It writes the email (`template.ts`) and hands it to Resend (`sender.ts`) with a key that makes a second attempt the same email.
    Should the server stop in between, the lease ends and the next run takes the same rows again. Nothing waits with a lock.

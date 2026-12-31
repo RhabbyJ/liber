@@ -54,7 +54,7 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
   const { found, me } = await read(propertyId);
   const href = hrefOf(propertyId);
   const [frame, waiting] = await Promise.all([openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id)]);
-  const { address, attestedAt, decisions, home, owner, papers, rival, seen, status } = found;
+  const { address, attestedAt, checked, decisions, home, owner, papers, recorded, rival, seen, status } = found;
   const open = confidentialDocumentAccessEnabled();
   const features = featureNames(home.features);
   const needs = [...papers.photoId ? [{ id: papers.photoId.id, name: "photo ID" }] : [], ...papers.address ? [{ id: papers.address.id, name: "bill or tax statement" }] : []];
@@ -76,6 +76,16 @@ export default async function HomeCasePage({ params, searchParams }: Route) {
             <Alert action={<Link className="link" href={rival.href}>See that home</Link>} tone="bad">
               {rival.verified ? `This address is already verified for ${rival.owner}.` : `${rival.owner} has sent papers for this address too.`}
             </Alert>
+          </div>
+        ) : null}
+        {recorded || checked ? (
+          <div className={styles.notices}>
+            {recorded ? (
+              <Alert tone={recorded.matches ? "good" : "wait"}>
+                County records name {recorded.matches ? "the same owner" : "another owner"}: <strong>{recorded.owner}</strong>.{recorded.matches ? "" : " It can be a trust, a company, a spouse or a sale that isn't recorded yet."}
+              </Alert>
+            ) : null}
+            {checked ? <Alert tone="good">Stripe checked an ID with the name <strong>{checked.name}</strong>, <Ago at={checked.at} sentence />.</Alert> : null}
           </div>
         ) : null}
         <ToDecision />

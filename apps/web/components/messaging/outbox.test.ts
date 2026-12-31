@@ -9,7 +9,7 @@ let arrived: { body: string; clientMessageId: string }[];
 let tries: number;
 /** What it says to the next messages instead of taking them. */
 let trouble: (() => unknown)[];
-/** Whether Liber can be reached at all. */
+/** Whether LiberDoor can be reached at all. */
 let isUp: boolean;
 
 const lost = () => { throw new TypeError("Failed to fetch"); };
@@ -55,7 +55,7 @@ describe("sending", () => {
     expect(arrived[0]!.clientMessageId).toBe(clientId);
   });
 
-  it("asks when Liber is there and a message still doesn't get through, and takes it along when somebody writes on", async () => {
+  it("asks when LiberDoor is there and a message still doesn't get through, and takes it along when somebody writes on", async () => {
     trouble = [lost, lost, lost, lost];
     page.send(A, "Could we meet at ten?");
     await later(15_000);
@@ -66,7 +66,7 @@ describe("sending", () => {
     expect(waiting()).toEqual([]);
   });
 
-  it("only waits while Liber doesn't answer at all, and goes on by itself", async () => {
+  it("only waits while LiberDoor doesn't answer at all, and goes on by itself", async () => {
     isUp = false;
     page.send(A, "Hello");
     await later(5 * MINUTE);
@@ -115,7 +115,7 @@ describe("sending", () => {
     page.send(A, "Second");
     await later(1);
     expect(waiting()).toEqual(["First: This chat has ended.", "Second: This chat has ended."]);
-    // Liber was away for a moment and is there again. That changes nothing about a refusal.
+    // LiberDoor was away for a moment and is there again. That changes nothing about a refusal.
     page.setReach("away");
     page.setReach("");
     await later(1);
@@ -295,7 +295,7 @@ it("keeps nothing in this tab once its person has logged out", async () => {
   expect(Object.keys(localStorage)).toEqual([]);
 });
 
-describe("on the other pages of Liber", () => {
+describe("on the other pages of LiberDoor", () => {
   /** Somebody closes Messages with this, and comes back so many minutes later to another page. */
   async function comeBack(minutes: number, text = "I'm running ten minutes late") {
     trouble = [lost, lost, lost, lost];
@@ -378,7 +378,7 @@ describe("on the other pages of Liber", () => {
     page.enter();
     await later(1);
     expect(browser.said).toEqual([said]);
-    // Only Liber knows whose chat it is, and does not answer when the page opens.
+    // Only LiberDoor knows whose chat it is, and does not answer when the page opens.
     isUp = false;
     page = await browser.load();
     await later(MINUTE);

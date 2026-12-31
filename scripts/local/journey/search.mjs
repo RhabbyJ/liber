@@ -78,7 +78,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
   });
 
   const [guest, desk] = await Promise.all([calm(null, here, { width: 375 }), calm(nora, "/")]);
-  await step("a guest reads what Liber is, and a card opens the way in, which leads back to this search", async () => {
+  await step("a guest reads what LiberDoor is, and a card opens the way in, which leads back to this search", async () => {
     await guest.see("Buyers say what they want, and sellers invite them privately");
     await guest.see("Rosa Q.");
     await guest.see("Sign up to sell");
@@ -145,7 +145,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
     await desk.locate(null);
     await desk.click(box);
     await desk.click("Current location");
-    await desk.see("Your browser doesn't share your location with Liber.");
+    await desk.see("Your browser doesn't share your location with LiberDoor.");
     await desk.locate([37.775, -122.419]);
     await desk.press("ArrowDown");
     await desk.press("Enter");
