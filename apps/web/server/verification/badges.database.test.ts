@@ -4,14 +4,12 @@ import { suspendPerson } from "../admin/accounts";
 import { admin, buyerPaper, logged, minutesAgo, told } from "../admin/fixtures.test-helper";
 import { waitingCases } from "../admin/waiting";
 import type { Tx } from "../core/db";
-import { buyer, refusal, undone } from "../test/database";
+import { buyer, inDays, refusal, undone } from "../test/database";
 import { approveDocument as approve, documentState, endBadge, rejectDocument } from "./badges";
 
 /** Enough for everything the buyer of these tests looks for, unless a test says another price. */
 const approveDocument = (who: string, input: Parameters<typeof approve>[1]) => approve(who, { covers: 1_200_000, ...input });
 
-const DAY = 86_400_000;
-const inDays = (days: number) => dayKey(new Date(Date.now() + days * DAY));
 async function seen(tx: Tx, documentId: string) {
   return documentState(await tx.verificationDocument.findUniqueOrThrow({
     select: { badgeEvidence: { select: { id: true, status: true } }, reviewedAt: true, reviewStatus: true }, where: { id: documentId },
@@ -113,7 +111,7 @@ describe("a buyer's paper", () => {
     const [avery, maya] = [await admin(tx), await buyer(tx)];
     const documentId = await buyerPaper(tx, maya, { ago: 81 * 24 * 60 });
     await approveDocument(avery, { documentId, seen: await seen(tx, documentId) });
-    await tx.buyerBadge.updateMany({ data: { createdAt: minutesAgo(80 * 24 * 60) }, where: { evidenceDocumentId: documentId } });
+    await tx.buyerBadge.updateMany({ data: { createdAt: new Date(`${inDays(-80)}T20:00:00Z`) }, where: { evidenceDocumentId: documentId } });
     expect(await approveDocument(avery, { documentId, seen: await seen(tx, documentId) })).toMatchObject({ changed: true, day: inDays(10) });
     await rejectDocument(avery, { documentId, reason: "NOT_CONFIRMED", seen: await seen(tx, documentId) });
     await tx.buyerBadge.updateMany({ data: { createdAt: minutesAgo(95 * 24 * 60) }, where: { evidenceDocumentId: documentId } });

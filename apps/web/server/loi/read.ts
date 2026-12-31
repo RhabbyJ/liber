@@ -106,7 +106,7 @@ export async function readExchange(viewerId: string, letterId: string, number?: 
   const state = stateOf(letter, role);
   const [agreedWith, badges, deal, home, other, draft, counts, noted] = await Promise.all([
     role === "SELLER" && (state === "mine" || state === "expired") ? othersAgreed(viewerId, letter.propertyId) : [],
-    role === "BUYER" ? [] : prisma.buyerBadge.findMany({ select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { buyerProfile: { userId: otherId }, status: "ACTIVE" } }),
+    role === "BUYER" ? [] : prisma.buyerBadge.findMany({ orderBy: { badgeType: "asc" }, select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { buyerProfile: { userId: otherId }, status: "ACTIVE" } }),
     findMyDeal(prisma, viewerId, { conversationId: letter.conversationId }),
     prisma.sellerProperty.findUniqueOrThrow({ select: homeSelect, where: { id: letter.propertyId } }),
     prisma.user.findUniqueOrThrow({ select: personSelect, where: { id: otherId } }),

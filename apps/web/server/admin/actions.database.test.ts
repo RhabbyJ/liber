@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { date, dayKey } from "../../lib/format";
+import { date } from "../../lib/format";
 import type { Tx } from "../core/db";
-import { as, buyer, form, person, seller, undone, waitingDeal } from "../test/database";
+import { as, buyer, form, inDays, person, seller, undone, waitingDeal } from "../test/database";
 import { documentCase } from "../verification/document-case";
 import { homeCase } from "../verification/home-case";
 import * as actions from "./actions";
@@ -100,10 +100,9 @@ describe("the decisions of admins", () => {
     const house = async () => ({ propertyId: homeId, seen: (await homeCase(homeId, avery))!.seen });
     const profile = async () => ({ buyerProfileId: deal.profileId, seen: (await personPage(deal.buyerId, avery))!.buyer!.seen });
     const access = async () => ({ seen: await stateOf(deal.sellerId), userId: deal.sellerId });
-    const day = (days: number) => dayKey(new Date(Date.now() + days * 86_400_000));
     const said = [
-      [actions.approveDocument, async () => ({ ...await badge(), covers: "$1.2m", validUntil: day(30) }), `Badge given to Maya Rivera: Pre-approved, up to $1,200,000 until ${date(`${day(30)}T12:00:00Z`)}`],
-      [actions.approveDocument, async () => ({ ...await badge(), covers: "900k", noDate: "on" }), `Maya Rivera's badge Pre-approved counts up to $900,000 until ${date(`${day(90)}T12:00:00Z`)} now`],
+      [actions.approveDocument, async () => ({ ...await badge(), covers: "$1.2m", validUntil: inDays(30) }), `Badge given to Maya Rivera: Pre-approved, up to $1,200,000 until ${date(`${inDays(30)}T12:00:00Z`)}`],
+      [actions.approveDocument, async () => ({ ...await badge(), covers: "900k", noDate: "on" }), `Maya Rivera's badge Pre-approved counts up to $900,000 until ${date(`${inDays(90)}T12:00:00Z`)} now`],
       [actions.rejectDocument, async () => ({ ...await badge(), reason: "NO_LONGER_VALID" }), "Maya Rivera's badge Pre-approved has ended"],
       [actions.rejectDocument, async () => ({ ...await badge(), reason: "EXPIRED" }), "Maya Rivera's pre-approval letter was rejected"],
       [actions.approveHome, house, "Nora Ellison's home 12 Oak Street is verified"],

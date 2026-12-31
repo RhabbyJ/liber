@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { dayKey } from "../../lib/format";
 import { acceptDeal, lockMyDeal } from "../deals/deals";
-import { buyer, person, seller, undone, waitingDeal, write } from "../test/database";
+import { buyer, inDays, person, seller, undone, waitingDeal, write } from "../test/database";
 import { approveDocument, rejectDocument } from "../verification/badges";
 import { documentCase } from "../verification/document-case";
 import { homeCase } from "../verification/home-case";
@@ -13,7 +12,6 @@ import { personPage } from "./person";
 import { reportCase } from "./report-case";
 import { dismissReport } from "./reports";
 
-const inDays = (days: number) => dayKey(new Date(Date.now() + days * 86_400_000));
 
 describe("the case of a home", () => {
   it("has what the papers must show, and a state that a decision accepts", () => undone(async (tx) => {

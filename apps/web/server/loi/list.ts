@@ -96,7 +96,7 @@ async function listedLetters(viewerId: string, role: LoiRole, rows: Row[]): Prom
     dealsOf(prisma, viewerId, { conversationIds: rows.map(({ conversationId }) => conversationId) }),
     prisma.loiNegotiation.findMany({
       select: {
-        buyer: { select: { ...personSelect, buyerProfile: { select: { badges: { select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { status: "ACTIVE" } } } } } },
+        buyer: { select: { ...personSelect, buyerProfile: { select: { badges: { orderBy: { badgeType: "asc" }, select: { badgeType: true, coversBudget: true, expiresAt: true, isTest: true }, where: { status: "ACTIVE" } } } } } },
         currentRevision: { select: { computedSummary: true, responseDeadline: true, terms: true } }, drafts: { select: { terms: true }, where: { ownerUserId: viewerId } }, id: true,
         property: { select: homeSelect }, propertyIdentityVersion: true, propertySnapshot: true, seller: { select: personSelect },
       },
