@@ -91,7 +91,6 @@ function html({ button, more, origin, others, second, subject, text, ways, why }
 .ink{color:#f3f3f6!important}
 .soft{color:#c6c6ce!important}
 .meta,.meta a{color:#a3a3ad!important}
-.button{background:#91e66a!important;color:#103d29!important}
 }
 @media (max-width:480px){
 .outer{padding:0!important}
@@ -108,13 +107,13 @@ function html({ button, more, origin, others, second, subject, text, ways, why }
 <table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%">
 <tr><td class="card" style="background:#ffffff;border:1px solid #ebebef;border-radius:16px;padding:32px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td width="32" height="32" valign="middle" style="background:#103d29;border-radius:8px"><img src="${escape(origin)}/images/icons/icon-192.png" width="32" height="32" alt="" style="border:0;border-radius:8px;display:block"></td>
+<td width="32" height="32" valign="middle" style="background:#78c457;border-radius:8px"><img src="${escape(origin)}/images/icons/icon-192.png" width="32" height="32" alt="" style="border:0;border-radius:8px;display:block"></td>
 <td class="ink" style="${FONT};color:#111116;font-size:22px;font-weight:800;letter-spacing:-0.03em;line-height:32px;padding-left:10px">LiberDoor</td>
 </tr></table>
 <h1 class="ink" style="${FONT};color:#111116;font-size:24px;font-weight:800;letter-spacing:-0.02em;line-height:32px;margin:28px 0 0;text-wrap:balance">${words(subject)}</h1>
 ${text ? `<p class="soft" style="${FONT};color:#4f4f59;font-size:16px;line-height:24px;margin:8px 0 0">${words(text)}</p>` : ""}
 ${button ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:24px">
-<a class="button" href="${escape(button.address)}" style="${FONT};background:#103d29;border-radius:12px;color:#ffffff;display:inline-block;font-size:16px;font-weight:700;line-height:24px;padding:12px 24px;text-decoration:none">${escape(button.words)}</a>
+<a class="button" href="${escape(button.address)}" style="${FONT};background:#78c457;border-radius:12px;color:#ffffff;display:inline-block;font-size:16px;font-weight:700;line-height:24px;padding:12px 24px;text-decoration:none">${escape(button.words)}</a>
 </td></tr></table>` : ""}
 ${second ? `<p style="margin:8px 0 0">${link(second)}</p>` : ""}
 ${others.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px"><tr><td class="line" style="border-top:1px solid #ebebef;padding-top:20px">
@@ -135,4 +134,4 @@ ${escape(why)}${ways.map(({ address, words }, index) => `${index ? " &middot; " 
 
 /** A line of its own, high enough for a finger. */
 const link = ({ address, words: name }: Link) =>
-  `<a class="ink" href="${escape(address)}" style="${FONT};color:#111116;display:inline-block;font-size:16px;font-weight:600;line-height:24px;padding:10px 0;text-decoration:underline;text-decoration-color:#5bb43f;text-decoration-thickness:2px;text-underline-offset:4px">${words(name)}</a>`;
+  `<a class="ink" href="${escape(address)}" style="${FONT};color:#111116;display:inline-block;font-size:16px;font-weight:600;line-height:24px;padding:10px 0;text-decoration:underline;text-decoration-color:#78c457;text-decoration-thickness:2px;text-underline-offset:4px">${words(name)}</a>`;

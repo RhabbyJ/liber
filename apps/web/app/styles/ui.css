@@ -162,12 +162,12 @@
      .button (main, green), .secondary (outlined), .ghost (underlined words), .danger. One main button per view. */
 
   .button {
-    --fg: var(--on-brand);
+    --fg: var(--on-green);
     --icon-line: 2.1; /* white lines look thinner than ink */
 
     align-items: center;
-    background: var(--brand);
-    border: 1px solid var(--brand);
+    background: var(--green);
+    border: 1px solid var(--green);
     border-radius: var(--r-md);
     color: var(--fg);
     cursor: pointer;
@@ -205,8 +205,8 @@
   }
 
   .button:active {
-    background: var(--brand-hover);
-    border-color: var(--brand-hover);
+    background: var(--green-hover);
+    border-color: var(--green-hover);
   }
 
   .button:is(.secondary, .ghost, .danger-quiet) {
@@ -346,8 +346,8 @@
 
   @media (hover: hover) and (pointer: fine) {
     .button:hover {
-      background: var(--brand-hover);
-      border-color: var(--brand-hover);
+      background: var(--green-hover);
+      border-color: var(--green-hover);
     }
 
     .button.secondary:hover,
@@ -728,14 +728,14 @@
   }
 
   input[type="checkbox"]:checked {
-    background-color: var(--brand);
+    background-color: var(--green);
     background-image: var(--tick);
-    border-color: var(--brand);
+    border-color: var(--green);
   }
 
   input[type="radio"]:checked {
-    background: var(--on-brand) padding-box;
-    border: 6px solid var(--brand);
+    background: var(--on-green) padding-box;
+    border: 6px solid var(--green);
   }
 
   input:is([type="checkbox"], [type="radio"]):disabled {
@@ -777,7 +777,7 @@
   }
 
   input.switch:checked {
-    background: var(--brand);
+    background: var(--green);
   }
 
   input.switch:checked::before {
@@ -1161,9 +1161,9 @@
   }
 
   .count {
-    background: var(--brand);
+    background: var(--green);
     border-radius: var(--r-pill);
-    color: var(--on-brand);
+    color: var(--on-green);
     display: inline-block;
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
@@ -1875,7 +1875,7 @@
 
   .toast > :is(a, button) {
     border-radius: var(--r-sm);
-    color: var(--green-bright);
+    color: var(--green);
     font-weight: 600;
     min-height: 32px;
     padding: 4px 8px;

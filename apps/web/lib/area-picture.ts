@@ -36,7 +36,7 @@ export function polyline(ring: LngLat[]) {
 export function aerialPicture(places: Rings[], token: string) {
   const north = places.flat(2).map(([, lat]) => lat);
   const sharp = Math.max(...north) - Math.min(...north) > FAR ? 3 : 2;
-  const shapes = places.flat().map((ring) => `path-${2.5 * sharp}+ffffff-1+5bb43f-0.5(${encodeURIComponent(polyline(ring))})`);
+  const shapes = places.flat().map((ring) => `path-${2.5 * sharp}+ffffff-1+78c457-0.5(${encodeURIComponent(polyline(ring))})`);
   return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${shapes.join(",")}/auto/${PICTURE.width * sharp}x${PICTURE.height * sharp}`
     + `?padding=${[48, 44, 16, 44].map((side) => side * sharp).join(",")}&attribution=false&logo=false&access_token=${encodeURIComponent(token)}`;
 }

@@ -132,10 +132,11 @@ adds `:not([data-leaving])`.
 
 ## Easy to get wrong
 
-- What is filled and holds white is `--brand`, the deep green of the logo; lighter on hover (`--brand-hover`). The leaf green `--green` is
-  for icons, lines and the two doors in the wordmark, never under white words (2.6:1) and never for text. On white and on the pale greens
-  text and icons are `--ink`. A button that a page paints white needs `--fg: var(--ink)`. A `.link` is ink with a green line under it. What is
-  chosen lies on `--green-tint-strong` with a line of `--ink` around it.
+- Green fills, and what lies in it is `--on-green`, white: the owner's choice. White is faint there (2.1:1), so it is bold and at least
+  as large as in `.button`, `.count` and `.pin`. A button that a page paints white needs `--fg: var(--ink)`. On white and on the pale
+  greens text and icons are `--ink`; the green is too faint for a thin line. A `.link` is ink with a green line under it. What is
+  chosen lies on `--green-tint-strong` with a line of `--ink` around it. There is no darker green, also not for a hover: the button
+  gets lighter.
 - One filled button on a screen. The others are outlined, a link, or in a menu.
 - A dialog is the browser's own `<dialog>`: everything outside is out of reach while it is open, so it draws its own toasts: the
   ones said since it opened, at the top, away from its buttons. A chat has its own as well, under its head, and there the head says

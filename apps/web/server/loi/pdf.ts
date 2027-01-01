@@ -37,7 +37,7 @@ const fromHex = (hex: number) => rgb((hex >> 16) / 255, ((hex >> 8) & 255) / 255
 const INK = fromHex(0x111116);
 const SOFT = fromHex(0x4f4f59);
 const LINE = fromHex(0xdfdfe5);
-const GREEN = fromHex(0x5bb43f);
+const GREEN = fromHex(0x78c457);
 
 async function newDocument(title: string, subject: string, at: Date) {
   const document = await PDFDocument.create();

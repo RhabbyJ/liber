@@ -1,16 +1,15 @@
 /* Design tokens. Use these instead of literals; docs/DESIGN.md says what each is for. */
 @layer tokens {
   :root {
-    /* LiberDoor's greens, from the logo and www.liberdoor.com. The deep one holds what is written in white, 12:1. The leaf green
-       never holds words: it is a line, a bar or a dot. */
-    --brand: #103d29; /* main buttons, pins, counts, ticks, the shield of what was checked */
-    --brand-hover: #175539; /* … under the mouse and pressed */
-    --on-brand: #fff; /* words, numbers, icons and ticks in it */
-    --green: #5bb43f; /* the doors of the logo, bars, dots, the line under where you are and under a link */
-    --green-bright: #91e66a; /* the same on something dark */
-    --green-line: #b9dcab; /* bars beside the green ones */
-    --green-tint: #f3fbef;
-    --green-tint-strong: #e3f5da; /* behind what is chosen, with a thin line of --ink around it */
+    /* Brand green, the lighter one of the owner's first pictures of the site, with white in it as there. It has no darker shade.
+       White on it holds 2.1:1, so what is written there is bold, never small, and never the only place that says it. On white it
+       fills and --ink draws: a thin green line would be as faint. */
+    --green: #78c457; /* main buttons, pins, counts, bars, the line under where you are */
+    --green-hover: #84cb65; /* … under the mouse and pressed */
+    --on-green: #fff; /* words, numbers, icons and ticks in it */
+    --green-line: #bde3af; /* bars beside the green ones */
+    --green-tint: #f0f8eb;
+    --green-tint-strong: #e0f4d9; /* behind what is chosen, with a thin line of --ink around it */
 
     /* Ink and lines */
     --ink: #111116;
@@ -102,13 +101,21 @@
 
     /* Initials avatars: white text holds 4.5:1 on each. Order is stored per account; never reorder. */
     --avatar-color-0: #5f6b7c;
-    --avatar-color-1: #2f7279;
-    --avatar-color-2: #3f659c;
-    --avatar-color-3: #5d5a9e;
-    --avatar-color-4: #8a4f7d;
-    --avatar-color-5: #a04a5f;
-    --avatar-color-6: #99582f;
-    --avatar-color-7: #75569a;
+    --avatar-color-1: #007ba3;
+    --avatar-color-2: #2563eb;
+    --avatar-color-3: #6d4fe0;
+    --avatar-color-4: #b83a9b;
+    --avatar-color-5: #d6336c;
+    --avatar-color-6: #c8500a;
+    --avatar-color-7: #9a45c0;
+  }
+
+  /* Whoever asks their system for more contrast reads ink on the green. */
+  @media (prefers-contrast: more) {
+    :root {
+      --on-green: var(--ink);
+      --tick: var(--tick-ink);
+    }
   }
 
   /* Breakpoints used everywhere: 480, 640, 768, 1008 (links in the top bar instead of tabs at the bottom), 1280, 1600. */

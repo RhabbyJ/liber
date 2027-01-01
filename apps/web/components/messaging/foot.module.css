@@ -75,9 +75,9 @@
 
 .send {
   align-self: end;
-  background: var(--brand);
+  background: var(--green);
   border-radius: 50%;
-  color: var(--on-brand);
+  color: var(--on-green);
   flex: none;
   height: 34px;
   margin: 4px;
@@ -105,7 +105,7 @@
 }
 
 .send:not([data-empty]):active {
-  background: var(--brand-hover);
+  background: var(--green-hover);
 }
 
 .under {
@@ -197,7 +197,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .send:not([data-empty]):hover {
-    background: var(--brand-hover);
+    background: var(--green-hover);
   }
 }
 

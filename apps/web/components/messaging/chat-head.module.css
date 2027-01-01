@@ -163,10 +163,6 @@
   display: none;
 }
 
-.step > [data-good] > :global(.icon):first-child {
-  color: var(--green);
-}
-
 .step > [data-turn] > :global(.icon):first-child {
   color: var(--wait-dot);
 }
@@ -230,11 +226,11 @@
   }
 
   .step > [data-turn] {
-    --fg: var(--on-brand);
+    --fg: var(--on-green);
     --icon-line: 2.1;
 
-    background: var(--brand);
-    border-color: var(--brand);
+    background: var(--green);
+    border-color: var(--green);
     font-weight: 700;
   }
 
@@ -309,7 +305,7 @@
   }
 
   .step > [data-turn]:hover {
-    background: var(--brand-hover);
-    border-color: var(--brand-hover);
+    background: var(--green-hover);
+    border-color: var(--green-hover);
   }
 }

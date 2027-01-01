@@ -86,7 +86,7 @@ function Step({ chat, now, onTimes, onTour, zone }: { chat: Chat; now: Date; zon
   const isOpen = stateNow(chat.state, now).kind === "open";
   const go = <Icon className={styles.go} name="chevron-right" size={20} />;
   const toLetter = (words: string) => (
-    <Link className="button sm" data-good={letter!.tone === "good" ? "" : undefined} data-turn={letter!.turn === "you" ? "" : undefined} href={letter!.href}>
+    <Link className="button sm" data-turn={letter!.turn === "you" ? "" : undefined} href={letter!.href}>
       <Icon name="doc" size={18} /><span>{words}</span>{go}
     </Link>
   );

@@ -7,12 +7,11 @@ import { WORDMARK_BOX, WORDMARK_DOORS, WORDMARK_LETTERS } from "../lib/brand";
 // Takes the place of the whole document when the frame around all pages fails. No stylesheet, font or navigation is
 // left then, so everything it needs is in here, in the colors of app/styles/tokens.css.
 const ink = "#111116";
-const green = "#5bb43f";
-const brand = "#103d29";
+const green = "#78c457";
 const styles = {
   body: { background: "#f6f6f8", color: ink, font: '16px/24px Inter, system-ui, "Segoe UI", Roboto, sans-serif', margin: 0 },
   brand: { alignItems: "center", color: ink, display: "inline-flex", minHeight: 44 },
-  button: { background: brand, border: 0, borderRadius: 12, color: "#fff", cursor: "pointer", font: "inherit", fontWeight: 700, marginTop: 24, minHeight: 44, padding: "10px 20px" },
+  button: { background: green, border: 0, borderRadius: 12, color: "#fff", cursor: "pointer", font: "inherit", fontWeight: 700, marginTop: 24, minHeight: 44, padding: "10px 20px" },
   header: { background: "#fff", borderBottom: "1px solid #dfdfe5", display: "flex", padding: "9px clamp(16px, 2.3vw, 32px) 10px" },
   link: { color: ink, fontWeight: 600, textDecorationColor: green, textDecorationLine: "underline", textDecorationThickness: 2, textUnderlineOffset: 4 },
   main: { boxSizing: "border-box", margin: "0 auto", maxWidth: 688, padding: "min(24vh, 240px) 24px 64px", textAlign: "center" },

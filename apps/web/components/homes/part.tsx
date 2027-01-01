@@ -76,7 +76,8 @@ export function Part<T>({ action, asks, before, children, id, saved, target, tit
     // Typed before the scripts were there. What was saved is not known then, so all of it is.
     const early = [...formOf(part.current)?.elements ?? []].some(isChanged);
     baseline.current = early ? "" : typedIn(part.current);
-    if (early) setChanges((count) => count + 1);
+    // Also when it is not: new boxes that come together with the answer were compared before they were ready.
+    setDirty(early);
   }, [filled.round]);
   useLayoutEffect(() => {
     // The box somebody pressed Enter in was just replaced by a new one.

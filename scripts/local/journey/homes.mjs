@@ -97,6 +97,16 @@ async function homes({ assert, cast, db, fine, id, open, request, step }) {
       assert.equal((await homesOf(owner))[0].yearBuilt, 1_948);
     });
 
+    await step("what public records say is confirmed with one press, and then nothing is left to save", async () => {
+      await db.query(`UPDATE public."SellerProperty" SET "providerPropertyId" = $2 WHERE id = $1`, [homeId, `06037-${id}`]);
+      await desk.go(`/seller/properties/${homeId}/edit`, { status: 200 });
+      await desk.click("Looks right");
+      await desk.see("Details saved");
+      await desk.gone("From public records.");
+      await desk.settle();
+      assert.equal(await desk.evaluate("document.querySelectorAll('[data-typed]').length"), 0, "The page still thinks that something is not saved.");
+    });
+
     await step("photos: one that is broken stops nobody, the last can become the cover, and a deleted one comes back", async () => {
       fine(/422 \(.*\/finish/);
       await desk.upload("Add photos", PICTURE("house-2"), file("broken.jpg", "not a picture at all"), PICTURE("house-5"), PICTURE("house-6"));
