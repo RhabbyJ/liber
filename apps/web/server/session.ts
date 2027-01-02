@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { after, connection } from "next/server";
 import { cache } from "react";
 import { logInAgainFor } from "../lib/login-link";
+import { TERMS_VERSION } from "../lib/terms";
+import { secondStepFor } from "./account/second-step";
 import { isAuthOutage } from "./auth-client";
 import { defaultPathForSessionUser, pathForSignedInAuthIntent } from "./auth-intent";
 import { hasRole, type AppRole, type SellerStatus, type SessionUser } from "./authz";
@@ -16,15 +18,19 @@ export { defaultPathForSessionUser, pathForSignedInAuthIntent };
 const SEEN_EVERY_MS = 60 * 60_000;
 
 type Person = {
+  /** This login has shown the code from a phone that still counts. */
+  adminCode: boolean;
   avatarVariant: string | null;
   buyerProfileHidden: boolean | null;
   buyerProfileId: string | null;
   buyerProfileStatus: "ACTIVE" | "DRAFT" | "PAUSED" | null;
   email: string;
+  hasAdminCode: boolean;
   lastActiveAt: Date | null;
   name: string | null;
   roles: AppRole[];
   sellerStatus: SellerStatus | null;
+  termsVersion: string | null;
 };
 
 /**
@@ -52,7 +58,11 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!person.lastActiveAt || Date.now() - person.lastActiveAt.getTime() > SEEN_EVERY_MS) {
     after(() => prisma.user.update({ data: { lastActiveAt: new Date() }, select: { id: true }, where: { id: session.userId } }).catch(() => {}));
   }
+  // Everybody is an admin while testing mode is on, and nobody would set up their phone for that.
+  const isLocked = person.roles.includes("ADMIN") && !person.adminCode && !testingMode();
   return {
+    ...(person.termsVersion !== TERMS_VERSION && { hasOldTerms: true as const }),
+    ...(isLocked && { adminStep: person.hasAdminCode ? "ENTER" : "SET_UP" }),
     avatarVariant: person.avatarVariant,
     buyerProfile: person.buyerProfileId && person.buyerProfileStatus
       ? { hidden: person.buyerProfileHidden === true, id: person.buyerProfileId, status: person.buyerProfileStatus }
@@ -60,7 +70,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     email: person.email,
     id: session.userId,
     name: person.name,
-    roles: person.roles,
+    roles: isLocked ? person.roles.filter((one) => one !== "ADMIN") : person.roles,
     sellerStatus: person.sellerStatus,
   };
 });
@@ -77,6 +87,7 @@ export async function requireSessionRole(role: AppRole, next = "") {
   const user = await getSessionUser();
   if (!user) redirect(logInAgainFor(next));
   if (!hasRole(user, role)) {
+    if (user.adminStep && (role === "ADMIN" || !user.roles.length)) redirect(secondStepFor(next));
     // Somebody new has one question left to answer first.
     if (!user.roles.length) redirect("/account");
     notFound();
@@ -96,12 +107,14 @@ async function verifiedSession() {
 async function readPerson({ sessionId, userId }: { sessionId: string; userId: string }) {
   const [person] = await prisma.$queryRaw<Person[]>`
     SELECT person.email, person.name, person."avatarVariant", person.roles::text[] AS roles, person."lastActiveAt",
-      access.status::text AS "sellerStatus",
+      coalesce(session.aal::text, 'aal1') = 'aal2' AND phone.works AS "adminCode", phone.works AS "hasAdminCode",
+      person."termsVersion", access.status::text AS "sellerStatus",
       profile.id AS "buyerProfileId", profile.status::text AS "buyerProfileStatus", profile."hiddenAt" IS NOT NULL AS "buyerProfileHidden"
     FROM public."User" person
     JOIN auth.users account ON account.id = person.id AND lower(btrim(account.email)) = lower(btrim(person.email))
     JOIN auth.sessions session ON session.user_id = person.id AND session.id = ${sessionId}::uuid
       AND (session.not_after IS NULL OR session.not_after > now())
+    CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM auth.mfa_factors WHERE user_id = person.id AND status = 'verified') AS works) phone
     LEFT JOIN public."SellerAccess" access ON access."userId" = person.id
     LEFT JOIN public."BuyerProfile" profile ON profile."userId" = person.id
     WHERE person.id = ${userId}::uuid AND person.status = 'ACTIVE'

@@ -7,6 +7,7 @@
 //   npm run journey                people use the site in real browsers
 //   ID_CHECKS=1 npm run dev        the same with paid ID checks: scripts/local/stripe.mjs stands in for Stripe
 //   npm run dev -- run <command>   run any command against the local database
+//   npm run dev -- code            the login code that admin@liber.test is asked for after the password
 //   npm run dev -- reset           wipe the local data and seed it again
 //   npm run dev -- stop            stop the containers and keep the data
 //
@@ -22,6 +23,7 @@ import { gunzipSync } from "node:zlib";
 import pg from "pg";
 import { writeBaseline } from "../generate-current-baseline.mjs";
 import { compareMigrations, migrationFiles } from "../readiness.mjs";
+import { loginCode } from "./login-code.mjs";
 import { seedPeople } from "./people.mjs";
 import { startStripe, STRIPE_ENVIRONMENT } from "./stripe.mjs";
 
@@ -241,13 +243,14 @@ function follow(child) {
 
 async function main([action = "site", ...rest]) {
   if (action === "stop") return void supabase("stop");
+  if (action === "code") return void console.log(loginCode());
   if (action === "reset") {
     supabase("stop --no-backup");
     await up();
     return void console.log("The local data is fresh.");
   }
   if (action !== "site" && !(action === "run" && rest.length)) {
-    throw new Error("Usage: npm run dev [-- --built | run <command> | reset | stop]");
+    throw new Error("Usage: npm run dev [-- --built | run <command> | code | reset | stop]");
   }
   const keys = await up();
   if (action === "site") return void follow(startSite(keys));

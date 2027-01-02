@@ -32,7 +32,7 @@ export const approvedOn = ({ badgeEvidence }: { badgeEvidence: { createdAt: Date
 
 const documentSelect = {
   badgeEvidence: { select: { coversBudget: true, createdAt: true, endedBy: { select: personSelect }, endedReason: true, expiresAt: true, id: true, status: true } }, buyerProfileId: true,
-  documentType: true, id: true, rejectionReason: true, reviewedAt: true, reviewedBy: { select: personSelect }, reviewStatus: true, uploadedAt: true, userId: true,
+  documentType: true, fileRemovedAt: true, id: true, rejectionReason: true, reviewedAt: true, reviewedBy: { select: personSelect }, reviewStatus: true, uploadedAt: true, userId: true,
 } as const satisfies Prisma.VerificationDocumentSelect;
 type Document = Prisma.VerificationDocumentGetPayload<{ select: typeof documentSelect }>;
 
@@ -107,6 +107,7 @@ export async function approveDocument(actorId: string, { covers, validUntil, ...
     const amount = amountOf(document);
     const answer = { changed: sawBadge(input.seen), covers: amount, day, name, rule };
     if (done) return answer;
+    if (document.fileRemovedAt) throw conflict("The file was deleted. The buyer has to send the document again.");
     if (isAboutMoney(rule) && amount === null) throw invalid(`Enter the highest price this ${rule.short} is enough for.`, { covers: `Enter the highest price this ${rule.short} is enough for.` });
     if (longest(document) < dayKey(now)) throw conflict(`This ${rule.short} has counted for ${rule.days} days already. The buyer has to send a current one.`);
     if (day < dayKey(now)) throw invalid(`That day is over. Reject the ${rule.short} as out of date.`, { validUntil: `That day is over. Reject the ${rule.short} as out of date.` });

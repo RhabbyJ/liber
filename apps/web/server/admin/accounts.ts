@@ -1,7 +1,9 @@
 import { prisma, Prisma } from "@liber/db";
 import { isOurMistake, PROFILE_HIDINGS, reasonText, SELLER_HOLDS, SELLER_REJECTIONS, SUSPENSIONS } from "@liber/validators";
 import { profileWords } from "../../lib/admin-profile";
-import { CLOSED } from "../account/door";
+import { date } from "../../lib/format";
+import { CLOSED, COMES_BACK_DAYS } from "../account/door";
+import { forgetLoginCodes } from "../account/second-step";
 import { audit } from "../audit";
 import { buyerFacts, buyerSelect } from "../buyers/facts";
 import { inTransaction, type Tx } from "../core/db";
@@ -35,7 +37,7 @@ async function lockPerson(tx: Tx, userId: string) {
   await tx.$queryRaw`SELECT 1 FROM public."User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
   const person = await tx.user.findUnique({
     select: {
-      buyerProfile: { select: { id: true } }, email: true, id: true, lastActiveAt: true, name: true, roles: true, status: true, suspendedAt: true, suspendedBy: { select: personSelect },
+      buyerProfile: { select: { id: true } }, email: true, erasedAt: true, id: true, lastActiveAt: true, name: true, roles: true, status: true, suspendedAt: true, suspendedBy: { select: personSelect },
       suspendedReason: true,
     },
     where: { id: userId },
@@ -91,7 +93,8 @@ export async function closeAccount(userId: string) {
     if (person.status === "SUSPENDED") return;
     if (person.roles.includes("ADMIN") && !testingMode()) throw conflict("You're an admin. Ask another admin to take that role first.");
     const { at, ended } = await shut(tx, person, userId, CLOSED);
-    await queueMail(tx, { eventKey: `ACCOUNT_CLOSED:${at}`, href: "/login", kind: "ACCOUNT_CLOSED", subjectId: at, userId });
+    const until = date(new Date(Date.parse(at) + COMES_BACK_DAYS * 86_400_000));
+    await queueMail(tx, { data: { until }, eventKey: `ACCOUNT_CLOSED:${at}`, href: "/login", kind: "ACCOUNT_CLOSED", subjectId: at, userId });
     await audit(tx, { action: "person.closed", actorId: userId, details: ended, target: { id: userId, type: "user" } });
   });
 }
@@ -103,6 +106,7 @@ export async function restorePerson(actorId: string, { seen, userId }: { seen: s
   return inTransaction(async (tx) => {
     const person = await lockPerson(tx, userId);
     if (person.status === "ACTIVE") return { name: person.name };
+    if (person.erasedAt) throw conflict("This account was deleted. There is nothing left to restore.");
     if (personState(person) !== seen) throw decidedAlready("suspended this account again", person.suspendedBy, actorId);
     const now = new Date();
     // The job for plans has stopped it since (settleDue in plans/plans.ts).
@@ -160,7 +164,22 @@ export async function removeAdmin(actorId: string, userId: string) {
     const person = await lockPerson(tx, userId);
     if (!person.roles.includes("ADMIN")) return { name: person.name };
     await tx.user.update({ data: { roles: person.roles.filter((role) => role !== "ADMIN") }, select: { id: true }, where: { id: userId } });
+    await forgetLoginCodes(tx, [userId]);
     await audit(tx, { action: "admin.removed", actorId, target: { id: userId, type: "user" } });
+    return { name: person.name };
+  });
+}
+
+/** For an admin whose phone is gone. They are logged out everywhere, and set up another one with their next login. */
+export async function resetLoginCode(actorId: string, userId: string) {
+  if (userId === actorId) throw invalid("Ask another admin to reset your login code.");
+  return inTransaction(async (tx) => {
+    await lockAdmins(tx, actorId);
+    const person = await lockPerson(tx, userId);
+    if (!await forgetLoginCodes(tx, [userId])) return { name: person.name };
+    await tx.$executeRaw`DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid`;
+    await audit(tx, { action: "admin.code_reset", actorId, target: { id: userId, type: "user" } });
+    await notify(tx, "ADMIN_CODE_RESET", userId, { decision: new Date().toISOString() });
     return { name: person.name };
   });
 }
@@ -179,6 +198,7 @@ export async function keepOnlyMe(actorId: string) {
     await tx.$executeRaw`
       UPDATE public."User" SET roles = array_remove(roles, 'ADMIN'::public."UserRole"), "updatedAt" = timezone('utc', now())
       WHERE id IN (SELECT id FROM public."User" WHERE id = ANY (${leaving}::uuid[]) ORDER BY id FOR NO KEY UPDATE)`;
+    await forgetLoginCodes(tx, leaving);
     for (const id of leaving) await audit(tx, { action: "admin.removed", actorId, target: { id, type: "user" } });
     await audit(tx, { action: "admin.kept", actorId, details: { self: true }, target: { id: actorId, type: "user" } });
     return { removed: leaving.length };

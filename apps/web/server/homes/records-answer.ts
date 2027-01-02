@@ -6,10 +6,12 @@ export type HomeRecord = {
   id: string;
   /** Whom the county has as the owner, in its own words: "RIVERA MAYA & JOSE". Only for the admin who checks the home. */
   owner: string | null;
+  /** The address the record is of, as they write it. They answer a question they half understand with a neighbor. */
+  place: { street: string; zip: string } | null;
 };
 
 /** The parts of a record that are asked for, by Melissa's names. */
-export const COLUMNS = "GrpParcel,GrpPrimaryOwner,GrpPropertyUseInfo,GrpPropertySize,GrpIntRoomInfo,GrpParking";
+export const COLUMNS = "GrpParcel,GrpPrimaryOwner,GrpPropertyAddress,GrpPropertyUseInfo,GrpPropertySize,GrpIntRoomInfo,GrpParking";
 
 /** Why the question itself was refused: a wrong key, no credits left, a fault on their side. It comes with the number of a good answer. */
 export const refusedWith = (body: unknown) => /\b[GS]E\d\d\b/.exec(String(isFields(body) ? body.TransmissionResults ?? "" : ""))?.[0] ?? null;
@@ -44,20 +46,35 @@ export function recordOf(body: unknown, type: HomeType): HomeRecord | null {
     lotSize: has.lot ? within(size.AreaLotSF, LIMITS.lot) ?? within(Number(size.AreaLotAcres) * SQFT_PER_ACRE, LIMITS.lot) : undefined,
   };
   const names = [owner.Name1Full, owner.Name2Full].map((name) => String(name ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
-  return { facts: Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined)), id: id.join("-"), owner: names.join(" & ").slice(0, 300) || null };
+  const at = part(home, "PropertyAddress");
+  const [street, zip] = [at.Address, at.Zip].map((one) => String(one ?? "").trim());
+  return {
+    facts: Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined)), id: id.join("-"), owner: names.join(" & ").slice(0, 300) || null,
+    place: street && /^\d{5}/.test(zip!) ? { street, zip: zip!.slice(0, 5) } : null,
+  };
 }
 
-/** Whether the county's words can be this account: every word of the name is in them. "Bob" for "Robert" is for a person to see. */
+/**
+ * Whether these words, the county's or those on an ID, can be this account: every word of the name is in them. "Bob" for "Robert" is for
+ * a person to see. Some people have one name only, or a last name of one letter: then both have to say exactly the same.
+ */
 export function isNamed(owner: string, name: string) {
-  const [there, here] = [owner, name].map((text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1));
-  return here!.length > 1 && here!.every((word) => there!.includes(word));
+  const [there, here] = [owner, name].map((text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)) as [string[], string[]];
+  if (here.length && [...here].sort().join(" ") === [...there].sort().join(" ")) return true;
+  const words = here.filter((word) => word.length > 1);
+  return words.length > 1 && words.every((word) => there.includes(word));
 }
 
 /** Words that say how somebody owns, not who they are. */
 const ABOUT_OWNING = new Set("and as co etal et al family jr living of revocable sr the tr trs trust trustee trustees ii iii iv".split(" "));
 /** Somebody who carries the name of a company need not be the one who decides for it. */
-const COMPANY = /\b(assn|association|bank|church|city|co|company|corp|corporation|county|district|foundation|fund|group|holdings|homes|inc|investments|llc|llp|lp|ltd|partners|partnership|properties|realty|state|university|ventures)\b/;
+const COMPANY = /\b(assn|association|assoc|bank|builders|capital|church|city|co|company|construction|corp|corporation|county|developers|development|district|enterprises?|foundation|fund|group|holdings?|homes|inc|industries|investments?|investors|l ?l ?c|l ?l ?p|l ?p|ltd|management|ministries|partners|partnership|properties|property|real estate|realty|rentals|services|solutions|state|university|ventures)\b/;
+/** Whoever carries the name of somebody who has died need not be the heir. */
+const LEFT_BEHIND = /\b(dec|decd|deceased|est|estate|heirs?)\b/;
 const wordsOf = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\p{N}]+/u).filter((word) => word && !ABOUT_OWNING.has(word));
+
+/** "RIVERA, L.L.C." as "rivera l l c". */
+const plainly = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
 
 /** "JR", "III": which one of a family. */
 const generationOf = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter((word) => ["jr", "sr", "ii", "iii", "iv"].includes(word)).join();
@@ -71,7 +88,7 @@ const generationOf = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).fi
 export function isOwnerOnRecord(owner: string, nameOnId: string) {
   const id = wordsOf(nameOnId);
   const [first, last] = [id[0], id.at(-1)];
-  if (!first || !last || first === last || first.length < 2 || last.length < 2 || COMPANY.test(owner.toLowerCase())) return false;
+  if (!first || !last || first === last || first.length < 2 || last.length < 2 || [COMPANY, LEFT_BEHIND].some((words) => words.test(plainly(owner)))) return false;
   const people = owner.split(/&|;|\band\b/i).map((text) => ({ generation: generationOf(text), words: wordsOf(text) })).filter(({ words }) => words.length);
   return people.some(({ generation, words }, index) => {
     const shared = words.length === 1 && index > 0 && people[0]!.words.includes(last) ? [...words, last] : words;

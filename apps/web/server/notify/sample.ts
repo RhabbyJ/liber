@@ -5,7 +5,7 @@ const SAMPLE = {
   answerBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", at: "2026-12-24T16:00:00.000Z", badge: "Verified funds", badgeId: "badge", before: 1_250_000, budget: 1_300_000, buyer: "Maya R.", buyerProfileId: "profile", cancelled: false, category: "Fraud or a scam", checkId: "check",
   conversationId: "chat", count: 3, covers: 800_000, days: 14, decision: "2026-12-24T16:00:00.000Z", decisionId: "decision", documentId: "document", ends: 1_798_311_600_000, fits: 8, free: "1 home and 3 invites in 30 days", exchangeId: "letter", gone: "Altadena", held: false, home: "118 Grove Ave", hours: 4,
   href: "/buyer/badges#funds", inviteId: "invite", label: "proof of funds", line: 7, list: "1 report and 2 documents", listed: true, name: "Up to $1.2M in Pasadena", negotiationId: "letter",
-  missing: "", money: false, plan: "Plus", price: 1_195_000, profileId: "profile", propertyId: "home", query: "area=pasadena", reason: "The first page is missing.", replyBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", reportId: "report",
+  missing: "", money: false, monthly: "$19", plan: "Plus", price: 1_195_000, profileId: "profile", propertyId: "home", query: "area=pasadena", reason: "The first page is missing.", replyBy: "Sat,\u00a0Dec\u00a026, 11:00\u00a0AM\u00a0PT", reportId: "report",
   revision: 1, round: 1, searchId: "search", seen: "Nov\u00a024,\u00a02026", seller: "Nora E.", selling: true, since: 7, subscriptionId: "subscription", talking: true, times: 3, tip: "Another place shows it to more of them.", tourId: "tour", until: "Jan\u00a07,\u00a02027", version: 1, views: 3, wants: null, was: "fell", watched: true, when: "Sat,\u00a0Dec\u00a026 at 11:00\u00a0AM\u00a0PT", who: "Nora E.",
 };
 

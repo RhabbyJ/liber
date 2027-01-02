@@ -14,6 +14,7 @@ export function RoleForm({ name }: { name: string }) {
       <RoleField />
       <NameField defaultValue={name} />
       <SubmitButton className="button lg block">Continue</SubmitButton>
+      <p className="fine">By going on you say that you are 18 or older, and agree to our <a className="link" href="/terms" target="_blank">terms</a> and <a className="link" href="/privacy" target="_blank">privacy policy</a>.</p>
     </ActionForm>
   );
 }

@@ -9,8 +9,8 @@ export type Place = Pick<Area, "name" | "slug">;
 type Position = { lat: number; lng: number };
 
 /** The place a typed street address lies in: its neighborhood, otherwise its ZIP code, otherwise the city. */
-export async function placeOfAddress(text: string): Promise<{ address: string; area: Place }> {
-  const [hit] = await findAddresses(text);
+export async function placeOfAddress(text: string, { guest = false }: { guest?: boolean } = {}): Promise<{ address: string; area: Place }> {
+  const [hit] = await findAddresses(text, { guest });
   const area = hit && await placeAt(hit, ["neighborhood", "zip", "city"]);
   if (!hit || !area) throw notFound(`We don't know “${text.trim()}”. Try a city, a ZIP code or a full address.`);
   return { address: hit.line1, area };

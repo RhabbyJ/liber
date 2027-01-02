@@ -24,7 +24,7 @@ export const GET = route({ limit: { max: 60, name: "document-read", per: 60 }, n
   async ({ params: { documentId }, user }) => {
     const document = await prisma.verificationDocument.findUnique({
       select: {
-        documentType: true, id: true, isRendered: true, mimeType: true, property: { select: { addressLine1: true, addressLine2: true, city: true, propertyType: true } }, reviewStatus: true, storageBucket: true,
+        documentType: true, fileRemovedAt: true, id: true, isRendered: true, mimeType: true, property: { select: { addressLine1: true, addressLine2: true, city: true, propertyType: true } }, reviewStatus: true, storageBucket: true,
         storagePath: true, userId: true,
       },
       where: { id: documentId },
@@ -32,6 +32,7 @@ export const GET = route({ limit: { max: 60, name: "document-read", per: 60 }, n
     const mine = document?.userId === user.id;
     // What its owner took back is nobody else's business any more.
     if (!document || (!mine && (!hasRole(user, "ADMIN") || document.reviewStatus === "WITHDRAWN"))) throw notFound();
+    if (document.fileRemovedAt) throw notFound("This file was deleted, because nobody needs it anymore.");
     // Each one can be 20 MB, and staff read more of them in a day than any owner.
     if (mine) await limit({ max: 200, name: "document-read-day", per: 86_400 }, user.id);
 

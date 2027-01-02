@@ -81,13 +81,19 @@ async function walk(name) {
   let made = 0;
   let steps = 0;
 
+  /** Who is being made with this connection, and logs in afterwards. */
+  const waiting = new Map();
+
   /** Makes accounts and everything they own, all or nothing. */
   const make = async (build) => {
     const client = await db.connect();
     try {
       await client.query("BEGIN");
+      waiting.set(client, []);
       const result = await build(client);
       await client.query("COMMIT");
+      // Only now Supabase knows of an admin's login code.
+      await Promise.all(waiting.get(client).map(async (someone) => { someone.cookies = await signIn(keys, someone.email); }));
       return result;
     } catch (error) {
       await client.query("ROLLBACK");
@@ -99,9 +105,9 @@ async function walk(name) {
   const person = async (client, role, called) => {
     const email = `${name}-${id}-${made += 1}@liber.test`;
     const [userId] = await createAccounts(client, adminClient(keys), [{ email, name: called, role }]);
-    const cookies = await signIn(keys, email);
-    const someone = { cookies, email, id: userId, name: called };
+    const someone = { cookies: null, email, id: userId, name: called };
     people.push(someone);
+    waiting.get(client).push(someone);
     everyone.push(someone);
     return someone;
   };

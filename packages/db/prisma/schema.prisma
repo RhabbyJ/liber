@@ -282,6 +282,13 @@ model User {
   suspendedReason   String?
   // Moved forward at most once an hour while the person uses the site.
   lastActiveAt      DateTime?
+  // The terms and the privacy policy they said yes to, by the day these are from (lib/terms.ts).
+  termsVersion      String?
+  termsAcceptedAt   DateTime?
+  // Nothing personal is left. The row stays, because chats and letters of others point to it.
+  erasedAt          DateTime?
+  // The page at Stripe where they can still pay for a plan.
+  planCheckoutId    String?
 
   buyerProfile             BuyerProfile?                  @relation("BuyerProfileOwner")
   notificationPreference   NotificationPreference?
@@ -789,6 +796,8 @@ model IdentityCheck {
   expiresAt             DateTime?
   // Each check gives the buyer's badge once: when an admin ends that badge, it stays ended.
   badgeGivenAt          DateTime?
+  // Stripe has deleted the pictures and the numbers.
+  redactedAt            DateTime?
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
@@ -983,6 +992,8 @@ model VerificationDocument {
   propertyIdentityVersion Int?
   // The stored file is one the server made from what was sent, see server/uploads/render.ts.
   isRendered              Boolean                @default(false)
+  // The file is gone, because nobody needed it any more. What was decided on it stays.
+  fileRemovedAt           DateTime?
 
   badgeEvidence            BuyerBadge[]                   @relation("BadgeEvidence")
   governmentIdDecisions    PropertyVerificationDecision[] @relation("GovernmentIdDecision")
@@ -998,6 +1009,7 @@ model VerificationDocument {
   @@index([propertyId, propertyIdentityVersion, reviewStatus], map: "VerificationDocument_propertyId_propertyIdentityVersion_reviewS")
   @@index([reviewedByUserId])
   @@index([reviewStatus])
+  // Papers whose file is still there: SQL-only index VerificationDocument_stored_idx.
 }
 
 // Facts only. The state it is in: app_private.deals.

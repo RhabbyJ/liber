@@ -32,6 +32,7 @@ export async function SiteFooter() {
         LiberDoor is not an escrow, lender or transaction execution service. Invites are not offers, escrow instructions,
         funds custody or automated transactions.
       </p>
+      <p>Equal housing opportunity. <Link className="link" href="/terms">Our terms</Link> say that nobody is turned down because of who they are.</p>
       <p>© {dayKey(new Date()).slice(0, 4)} LiberDoor</p>
     </footer>
   );

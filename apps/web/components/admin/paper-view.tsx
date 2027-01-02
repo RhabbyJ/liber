@@ -39,7 +39,8 @@ export function PaperView({ children, letter, paper, title, titled = true }: {
   /** What has been drawn, or the document that was opened beside this page. */
   const [seen, setSeen] = useState<string>();
   const [broken, setBroken] = useState<string>();
-  const state: PaperState = wanted === false ? (seen === id ? "shown" : "away") : loaded && (!url || broken === url) ? "failed" : url && seen === url ? "shown" : "loading";
+  const isGone = paper?.kind === "GONE";
+  const state: PaperState = isGone ? "failed" : wanted === false ? (seen === id ? "shown" : "away") : loaded && (!url || broken === url) ? "failed" : url && seen === url ? "shown" : "loading";
   const tell = useDeciding()?.tell;
   // Together with what is drawn: "Approve", pressed as soon as the document is there, would do nothing otherwise.
   useLayoutEffect(() => {
@@ -55,11 +56,12 @@ export function PaperView({ children, letter, paper, title, titled = true }: {
           <h2 className={titled ? undefined : "visually-hidden"}>{title}</h2>
           {paper ? <p className="meta"><span className={styles.name}>{paper.name ?? "Without a name"}</span><span>Sent <Ago at={paper.sentAt} sentence /></span></p> : null}
         </div>
-        {file && wanted !== false ? <a aria-label={`${title} in a new tab`} className="icon-button" title="Open in a new tab" {...file}><Icon name="external" size={20} /></a> : null}
+        {file && !isGone && wanted !== false ? <a aria-label={`${title} in a new tab`} className="icon-button" title="Open in a new tab" {...file}><Icon name="external" size={20} /></a> : null}
       </header>
       <div className={styles.check}>{children}</div>
       <div className={styles.view} data-short={!paper || wanted === false || (loaded && !url) ? "" : undefined}>
         {!paper || !file ? <Notice>Not sent yet</Notice>
+          : isGone ? <Notice>This file was deleted, because nobody needs it anymore. What was decided on it stays.</Notice>
           : wanted === false ? <Notice action={<a aria-keyshortcuts={letter} className="button secondary" {...file}>Open</a>}>{paper.kind === "PDF" ? "This device can't show PDFs here." : "This file can't be shown here."}</Notice>
             : !loaded ? <div aria-busy="true" className={styles.loading} role="status"><span className="visually-hidden">Loading {title}</span><Skeleton height="100%" radius={0} /></div>
               : "problem" in loaded ? <Notice action={<button className="button secondary" onClick={again} type="button">Try again</button>}>{loaded.problem}</Notice>

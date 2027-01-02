@@ -8,6 +8,8 @@ import { buyerFacts, buyerSelect } from "../buyers/facts";
 import { findDeals, unfinishedDeals } from "../deals/deals";
 import { homeFacts, homeSelect, numberOf } from "../homes/facts";
 import { homeStatuses, type HomeStatus } from "../homes/status";
+import { hasLoginCode } from "../account/second-step";
+import { sameNames } from "../identity/same-name";
 import { failedMail, type FailedMail } from "../notify/health";
 import { hasStripe } from "../payments/stripe";
 import { personSelect } from "../people";
@@ -69,6 +71,8 @@ export type PersonPage = {
   lostMail: FailedMail | null;
   /** It is the admin who asks, and there is another one to decide about them. */
   mine: boolean;
+  /** An admin's login code is set up. */
+  hasLoginCode: boolean;
   /** The name of the account, empty for somebody who has not said it yet. */
   name: string;
   person: AccountPerson;
@@ -85,13 +89,15 @@ export type PersonPage = {
     seen: string;
     /** Since when an admin has to decide about the access. Null for whoever just has no verified home yet. */
     since: string | null;
-    /** Other accounts with the same name, a few at most: the first thing to know about somebody who may be here twice. */
-    twins: { email: string; href: string }[];
     unfinished: DealCount;
   } | null;
   /** The login service has not heard yet that this account was suspended or restored. */
   signIn: { failed: boolean; givenUp: boolean } | null;
   suspended: Step | null;
+  /** Other accounts that go by the same name, a few at most: the first thing to know about somebody who may be here twice. */
+  twins: { email: string; href: string; /** An admin has shut it. */ shut: boolean }[];
+  /** Nothing of theirs is here any more. */
+  isDeleted: boolean;
   /** What suspending the account would end for good. */
   unfinished: DealCount;
 };
@@ -110,7 +116,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
   const aboutMe = isWatched ? { reportedUserId: { not: adminId } } : {};
   const row = await prisma.user.findUnique({
     select: {
-      ...personSelect, createdAt: true, lastActiveAt: true, roles: true, status: true, suspendedAt: true, suspendedBy: { select: personSelect }, suspendedReason: true,
+      ...personSelect, createdAt: true, erasedAt: true, lastActiveAt: true, roles: true, status: true, suspendedAt: true, suspendedBy: { select: personSelect }, suspendedReason: true,
       buyerProfile: { select: { ...buyerSelect, hiddenAs: true, hiddenAt: true, hiddenBy: { select: personSelect }, hiddenReason: true, status: true } },
       sellerAccess: { select: { reason: true, reviewedAt: true, reviewedBy: { select: personSelect }, status: true, updatedAt: true } },
     },
@@ -153,14 +159,12 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
     ]),
     knownAbout(id, adminId),
     failedMail(1, id),
-    row.name?.trim() && row.roles.includes("SELLER") ? prisma.user.findMany({
-      orderBy: { createdAt: "desc" }, select: { email: true, id: true }, take: 3, where: { id: { not: id }, name: { equals: row.name.trim(), mode: "insensitive" } },
-    }) : [],
+    sameNames(prisma, id),
   ]);
   const unfinished = [...new Set([...selling, ...buying])];
   const going = [...new Set([...unfinished, ...sales.map(({ inviteId }) => inviteId)])];
-  const [deals, found, idCheck, mine] = await Promise.all([
-    openDeals(id, going, DEALS), findDeals(prisma, unfinished), idCheckOf(id), hasStripe() ? planOf(prisma, id) : null,
+  const [deals, found, idCheck, mine, isCodeSet] = await Promise.all([
+    openDeals(id, going, DEALS), findDeals(prisma, unfinished), idCheckOf(id), hasStripe() ? planOf(prisma, id) : null, row.roles.includes("ADMIN") && hasLoginCode(id),
   ]);
   const countOf = (ids: string[]) => countDeals(found.filter(({ inviteId }) => ids.includes(inviteId)));
   const admin = row.roles.includes("ADMIN");
@@ -173,6 +177,7 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
   return {
     admin,
     adminFromTesting: admin && !testingMode() && await hasRoleFromTesting(id),
+    hasLoginCode: isCodeSet,
     buyer: facts && {
       badges: await Promise.all(badges.map(async ({ badgeType, coversBudget, evidenceDocument, expiresAt, id: badgeId, isTest }) => ({
         again: await canGoBack(prisma, evidenceDocument), covers: numberOf(coversBudget), id: badgeId, isTest, type: badgeType, until: expiresAt?.toISOString() ?? null,
@@ -220,11 +225,12 @@ export async function personPage(id: string, adminId: string): Promise<PersonPag
       plan: mine && planText(mine),
       seen: sellerState(access),
       since: access?.status === "PENDING" && (access.reviewedAt || [...statuses.values()].some(({ kind }) => kind === "READY")) ? access.updatedAt.toISOString() : null,
-      twins: twins.map((twin) => ({ email: twin.email, href: `/admin/people/${twin.id}` })),
       unfinished: countOf(selling),
     } : null,
     signIn,
+    isDeleted: row.erasedAt !== null,
     suspended: row.status === "SUSPENDED" ? stepOf(row.suspendedAt, row.suspendedBy, row.suspendedReason) : null,
+    twins: twins.map(({ email, id: twinId, shut }) => ({ email, href: `/admin/people/${twinId}`, shut })),
     unfinished: countDeals(found),
   };
 }

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { loginCode } from "../login-code.mjs";
 import { PASSWORD } from "../people.mjs";
 
 export const title = "Accounts";
@@ -8,7 +9,8 @@ export const title = "Accounts";
 export default async function walk({ assert, cast, db, fine, id, open, request, step }) {
   // How another tab of somebody who logs out finds out.
   fine(/401 \(Unauthorized\) \S+\/api\/(notifications|realtime-token)$/);
-  const [maya, ann, leo, ida, tom, vera, sam, omid, rosa] = await Promise.all([
+  const [boss, maya, ann, leo, ida, tom, vera, sam, omid, rosa] = await Promise.all([
+    cast.admin("Blair Boss"),
     ...["Maya Rivera", "Ann Example", "Leo Marsh", "Ida Olsen", "Tom", "Vera Lind"].map((name) => cast.newcomer("BUYER", { name })),
     ...["Sam", "Omid Nazari"].map((name) => cast.newcomer("SELLER", { access: "PENDING", name })), cast.buyer("Rosa Bell", { badges: [] }),
   ]);
@@ -117,6 +119,45 @@ export default async function walk({ assert, cast, db, fine, id, open, request, 
       await tablet.fill("Password", PASSWORD);
       await tablet.press("Enter");
       await tablet.at("/buyer/profile");
+    }),
+
+    step("an admin's password alone opens nothing: a code from the phone does, set up at the first login", async () => {
+      await db.query("DELETE FROM auth.mfa_factors WHERE user_id = $1", [boss.id]);
+      const desk = await browser("desk", "/login?next=%2Fadmin%2Fpeople");
+      await logIn(desk, boss.email);
+      await desk.see("Set up your login code");
+      await desk.go("/admin");
+      await desk.at("/login/code?next=%2Fadmin");
+      await desk.click("Start");
+      await desk.click("Can't scan it?");
+      const secret = (await desk.evaluate(`document.querySelector("[class*=key]").textContent`)).replaceAll(" ", "");
+      await desk.fill("6-digit code", "111111");
+      await desk.see("That's not the code.");
+      await desk.fill("6-digit code", loginCode(secret));
+      await desk.at("/admin");
+      // The next login is asked for one, too.
+      const phone = await browser("pocket", "/login?next=%2Fadmin", 375);
+      await logIn(phone, boss.email);
+      await phone.see("Enter your login code");
+      await phone.fill("6-digit code", loginCode(secret));
+      await phone.at("/admin");
+    }),
+
+    step("new terms are asked about once, on whichever page somebody is", async () => {
+      await db.query(`UPDATE public."User" SET "termsVersion" = NULL WHERE id = $1`, [ida.id]);
+      const page = await open(ida, "/buyer/profile", { width: 375 });
+      await page.see("We have new terms and a new privacy policy.");
+      await page.click("I agree");
+      await page.gone("We have new terms");
+      await page.go("/messages", { status: 200 });
+      await page.gone("We have new terms");
+    }),
+
+    step("everybody can take along what LiberDoor knows about them", async () => {
+      const { headers, text } = await request(rosa, "/account/data");
+      assert.match(headers.get("content-disposition"), /^attachment/);
+      assert.equal(JSON.parse(text).account.email, rosa.email);
+      await request(null, "/account/data", { expect: [307, 401] });
     }),
 
     step("a forgotten password: a code, a new one, and everybody else is out", async () => {

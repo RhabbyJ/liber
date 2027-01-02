@@ -464,6 +464,34 @@
     }
   }
 
+  /* A question that everybody has to answer once. It leaves the page usable, and lies below messages and dialogs. */
+  .new-terms {
+    align-items: center;
+    background: var(--surface);
+    border-radius: var(--r-lg);
+    bottom: calc(16px + var(--tabbar-h));
+    box-shadow: var(--shadow-pop);
+    display: flex;
+    gap: 16px;
+    left: 16px;
+    margin-inline: auto;
+    max-width: 560px;
+    padding: 12px 16px;
+    position: fixed;
+    right: 16px;
+    z-index: calc(var(--z-toast) - 1);
+  }
+
+  .new-terms > form {
+    flex: none;
+  }
+
+  /* Where the page has something of its own at the bottom, such as the box for a message, it lies below the top rows. */
+  .shell:has(.action-bar:not([hidden]), [data-immersive]) .new-terms {
+    bottom: auto;
+    top: calc(var(--bar-h) + 72px);
+  }
+
   /* Footer: one quiet line for people who are signed in, links and the legal text for guests. */
   .footer {
     border-top: 1px solid var(--line);

@@ -3,6 +3,7 @@ import { BADGES, labelOf } from "@liber/validators";
 import { countOf, inSentence } from "../../lib/format";
 import { badgeUntil } from "../../lib/home-text";
 import { CLOSED } from "../account/door";
+import { mayBeBack } from "../identity/same-name";
 import { testingMode } from "../testing-mode";
 import { idCheckOf } from "./id-check";
 
@@ -40,6 +41,8 @@ export type Known = {
   open: number;
   /** About them, without those that were dismissed. */
   reports: number;
+  /** Somebody of this name was shut out, or refused, with another account. */
+  sameName: boolean;
   /** The account or the seller access, and not only now: what is shut at the moment stands on the page itself. */
   suspendedBefore: boolean;
 };
@@ -49,7 +52,8 @@ export type Known = {
  * themselves: they would learn that somebody has reported them. In words: knownText().
  */
 export async function knownAbout(userId: string, adminId: string): Promise<Known> {
-  if (userId === adminId) return { open: 0, reports: 0, suspendedBefore: false };
+  if (userId === adminId) return { open: 0, reports: 0, sameName: false, suspendedBefore: false };
+  const sameName = await mayBeBack(prisma, userId);
   const [{ before, open, reports }] = await prisma.$queryRaw<[{ before: number; open: number; reports: number }]>`
     SELECT
       (SELECT count(*)::integer FROM public."AdminAuditLog" entry WHERE entry."targetType" = 'user' AND entry."targetId" = ${userId} AND (${SUSPENDED}))
@@ -57,5 +61,5 @@ export async function knownAbout(userId: string, adminId: string): Promise<Known
         - (SELECT count(*)::integer FROM public."SellerAccess" WHERE "userId" = ${userId}::uuid AND status = 'SUSPENDED') AS before,
       (SELECT count(*)::integer FROM public."MessageReport" WHERE "reportedUserId" = ${userId}::uuid AND status <> 'DISMISSED') AS reports,
       (SELECT count(*)::integer FROM public."MessageReport" WHERE "reportedUserId" = ${userId}::uuid AND status NOT IN ('ACTIONED', 'DISMISSED')) AS open`;
-  return { open, reports, suspendedBefore: before > 0 };
+  return { open, reports, sameName, suspendedBefore: before > 0 };
 }

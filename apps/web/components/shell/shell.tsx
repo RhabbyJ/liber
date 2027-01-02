@@ -13,6 +13,7 @@ import { Wordmark } from "./brand";
 import { LiveActivity } from "./live-activity";
 import { ShellNav } from "./nav";
 import { navItems } from "./nav-items";
+import { NewTerms } from "./new-terms";
 import { ScrollPlace } from "./scroll-place";
 import { WhoseTab } from "./whose-tab";
 
@@ -52,12 +53,12 @@ export async function Shell({ children }: { children: ReactNode }) {
   }
 
   const messagingEnabled = featureOn("MESSAGING", user.id);
-  const extras = navItems(user.roles, messagingEnabled).filter((item) => item.phoneExtra);
+  const extras = navItems(user.roles, messagingEnabled, Boolean(user.adminStep)).filter((item) => item.phoneExtra);
   return (
     <div className="shell" data-user="">
       <header className="shell-bar">
         {brand}
-        <ShellNav messagingEnabled={messagingEnabled} roles={user.roles} />
+        <ShellNav adminStep={Boolean(user.adminStep)} messagingEnabled={messagingEnabled} roles={user.roles} />
         <div className="shell-actions">
           <Bell />
           <AccountMenu
@@ -73,6 +74,7 @@ export async function Shell({ children }: { children: ReactNode }) {
       <WhoseTab person={user.id} />
       {main}
       <LiveActivity initial={readActivity(user).catch(() => null)} key={user.id} userId={user.id} />
+      {user.hasOldTerms ? <NewTerms /> : null}
       {toasts}
     </div>
   );

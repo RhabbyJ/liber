@@ -43,8 +43,14 @@ it("names other accounts with the same name, and the newest email that did not a
   const [avery, first, buying, second] = [await admin(tx), await seller(tx, "Tess Twin"), await person(tx, ["BUYER"], "tess twin"), await person(tx, ["SELLER"], "Una Twin")];
   const { email } = await tx.user.findUniqueOrThrow({ where: { id: buying } });
   const page = async (id: string) => (await personPage(id, avery))!;
-  expect((await page(first)).seller!.twins).toEqual([{ email, href: `/admin/people/${buying}` }]);
-  expect([(await page(second)).seller!.twins, (await page(first)).lostMail]).toEqual([[], null]);
+  expect((await page(first)).twins).toEqual([{ email, href: `/admin/people/${buying}`, shut: false }]);
+  expect([(await page(second)).twins, (await page(first)).lostMail]).toEqual([[], null]);
+  // Whoever was shut out comes back with another account and another spelling, and the ID still says who it is.
+  await suspendPerson(avery, { reason: "MESSAGES", userId: first });
+  const again = await person(tx, ["BUYER"], "T. Smith");
+  await tx.identityCheck.create({ data: { amountCents: 0, expiresAt: new Date(Date.now() + 1e9), nameOnId: "TÉSS TWIN", paidAt: new Date(), status: "VERIFIED", userId: again, verifiedAt: new Date() } });
+  expect(await page(again)).toMatchObject({ known: { sameName: true, suspendedBefore: false }, twins: [{ href: `/admin/people/${first}`, shut: true }, { shut: false }] });
+  expect((await page(second)).known.sameName).toBe(false);
   await tx.emailOutbox.create({ data: { idempotencyKey: randomUUID(), kind: "WELCOME", lastError: "Resend: No such address.", status: "FAILED", userId: first } });
   expect((await page(first)).lostMail).toMatchObject({ reason: "Resend: No such address." });
   expect((await page(second)).lostMail).toBeNull();

@@ -5,6 +5,7 @@ const auth = vi.hoisted(() => ({ getClaims: vi.fn() }));
 vi.unmock("./session");
 vi.mock("./supabase", () => ({ sessionAuth: async () => auth }));
 
+import { TERMS_VERSION } from "../lib/terms";
 import type { Tx } from "./core/db";
 import { getSessionUser, requireSessionRole, requireUser } from "./session";
 import { buyer, person, seller, undone } from "./test/database";
@@ -23,6 +24,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("who is signed in", () => {
   it("comes from the database, whatever the token claims", () => undone(async (tx) => {
     const { profileId, userId } = await buyer(tx);
+    await tx.user.update({ data: { termsVersion: TERMS_VERSION }, where: { id: userId } });
     await signIn(tx, userId);
     expect(await getSessionUser()).toEqual({
       avatarVariant: expect.any(String), buyerProfile: { hidden: false, id: profileId, status: "ACTIVE" }, email: `${userId}@test.invalid`, id: userId,

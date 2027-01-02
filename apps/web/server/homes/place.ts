@@ -50,6 +50,12 @@ export async function isSameAddress(client: Pick<typeof prisma, "$queryRaw">, pl
   return same;
 }
 
+/** Whether two people who write differently mean the same address, the unit included. */
+export async function isSamePlace(client: Pick<typeof prisma, "$queryRaw">, one: Place, other: Place) {
+  const [{ same }] = await client.$queryRaw<[{ same: boolean }]>`SELECT coalesce(${keyOf(one)} = ${keyOf(other)}, false) AS same`;
+  return same;
+}
+
 /**
  * This seller's home with the same address, however it was typed. One on the list goes before an archived one. `added`:
  * a moment ago, so the seller has just pressed the button twice, or the first answer got lost.

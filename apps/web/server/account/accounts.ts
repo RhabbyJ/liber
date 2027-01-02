@@ -2,6 +2,7 @@ import { prisma, Prisma } from "@liber/db";
 import type { SignupRole } from "@liber/validators/src/account";
 import { randomUUID } from "node:crypto";
 import type { AppRole } from "../authz";
+import { TERMS_VERSION } from "../../lib/terms";
 import { mailPauseLeft } from "./limits";
 import { sign } from "./sealed";
 
@@ -91,10 +92,12 @@ export function signupRole(roles: AppRole[]): SignupRole | undefined {
 /**
  * Writes what somebody said about themselves when they signed up. An account takes it only until somebody has been
  * inside, or while it has no role. After that its name may stand on papers that were checked, and no way in may change it.
+ * Every form that leads here says that they agree to the terms.
  */
 export async function introduce(id: string, { name, role }: { name: string; role: SignupRole }) {
   await prisma.$executeRaw`
-    UPDATE public."User" SET name = ${name}, roles = ${[...ROLES[role]]}::text[]::public."UserRole"[], "updatedAt" = now() AT TIME ZONE 'utc'
+    UPDATE public."User" SET name = ${name}, roles = ${[...ROLES[role]]}::text[]::public."UserRole"[],
+      "termsVersion" = ${TERMS_VERSION}, "termsAcceptedAt" = now() AT TIME ZONE 'utc', "updatedAt" = now() AT TIME ZONE 'utc'
     WHERE id = ${id}::uuid AND status = 'ACTIVE' AND (cardinality(roles) = 0 OR "lastActiveAt" IS NULL)`;
 }
 
@@ -106,7 +109,7 @@ export async function introduce(id: string, { name, role }: { name: string; role
 export async function undoSignUp(id: string) {
   await prisma.$executeRaw`
     WITH unused AS (
-      UPDATE public."User" SET name = '', roles = '{}', "updatedAt" = now() AT TIME ZONE 'utc' WHERE id = ${id}::uuid AND "lastActiveAt" IS NULL RETURNING id
+      UPDATE public."User" SET name = '', roles = '{}', "termsVersion" = NULL, "termsAcceptedAt" = NULL, "updatedAt" = now() AT TIME ZONE 'utc' WHERE id = ${id}::uuid AND "lastActiveAt" IS NULL RETURNING id
     )
     UPDATE auth.users account SET encrypted_password = NULL FROM unused WHERE account.id = unused.id`;
 }

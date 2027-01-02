@@ -22,7 +22,8 @@ export async function addHome(user: SessionUser, { type, ...typed }: { city: str
   const known = await sameHome(prisma, user.id, place);
   if (known) return again(known);
   await refuseWhenListFull(prisma, user.id); // before the lookups, which cost money
-  const [located, record] = await Promise.all([locate(place), lookUpRecords(user.id, place, type)]);
+  const located = await locate(place);
+  const record = await lookUpRecords(user.id, located, type); // by the address as it is really written
 
   return inTransaction(async (tx) => {
     await lockList(tx, user.id); // the second press of a double click finds the home of the first
@@ -46,6 +47,8 @@ export type ListFull = {
   /** How many have to go before there is room for another one. After a plan has ended that can be several. */
   archive: number;
   homes: number;
+  /** They pay for a plan already, so another one is a change of it. */
+  isPaying: boolean;
   /** Of the plan they have. */
   name: string;
   /** The smallest plan with room for one more, or null when there is none. */
@@ -60,7 +63,7 @@ export async function listFull(client: Pick<Tx, "sellerSubscription" | "sellerPr
   const { homes: room, name = "LiberDoor" } = await limitsOf(client, sellerId);
   const homes = await client.sellerProperty.count({ where: { archivedAt: null, ownerUserId: sellerId } });
   if (homes < room) return null;
-  return { archive: homes - room + 1, homes, name, plan: PAID_PLANS.find((plan) => PLANS[plan].homes > homes) ?? null, room };
+  return { archive: homes - room + 1, homes, isPaying: room > PLANS.FREE.homes, name, plan: PAID_PLANS.find((plan) => PLANS[plan].homes > homes) ?? null, room };
 }
 export async function refuseWhenListFull(client: Pick<Tx, "sellerSubscription" | "sellerProperty">, sellerId: string) {
   const full = await listFull(client, sellerId);

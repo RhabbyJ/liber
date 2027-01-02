@@ -1,4 +1,4 @@
-import { CODE_LENGTH, cleanEmail, codeFrom, passwordProblem, SIGNUP_ROLES } from "@liber/validators/src/account";
+import { CODE_LENGTH, cleanEmail, codeFrom, LOGIN_CODE_LENGTH, passwordProblem, SIGNUP_ROLES } from "@liber/validators/src/account";
 import { z } from "zod";
 import { ASK_LAST_NAME, isOneWord, normalizeSignupName } from "../../lib/public-identity";
 import { safeInternalPath } from "../../lib/redirect";
@@ -31,8 +31,12 @@ export const fullName = z.string({ error: "Enter your name." }).transform((value
 
 export const role = z.enum(SIGNUP_ROLES, { error: "Choose one, so we know where to start." });
 
-export const code = z.string({ error: "Enter the code." }).transform(codeFrom)
+export const code = z.string({ error: "Enter the code." }).transform((value) => codeFrom(value))
   .refine((digits) => digits.length === CODE_LENGTH, `Enter all ${CODE_LENGTH} digits.`);
+
+/** From the app on an admin's phone. */
+export const loginCode = z.string({ error: "Enter the code." }).transform((value) => codeFrom(value, LOGIN_CODE_LENGTH))
+  .refine((digits) => digits.length === LOGIN_CODE_LENGTH, `Enter all ${LOGIN_CODE_LENGTH} digits.`);
 
 /** A page of ours, or nothing. */
 export const next = z.string().optional().transform((value) => safeInternalPath(value) || undefined);

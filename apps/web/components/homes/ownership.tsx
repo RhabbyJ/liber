@@ -44,7 +44,7 @@ function Proof(props: Props) {
   const [isIdBusy, setIdBusy] = useState(false);
   const [isBillBusy, setBillBusy] = useState(false);
   if (review === "APPROVED") {
-    const sent = [{ label: "Photo ID", paper: papers.photoId }, { label: "Tax bill or deed", paper: papers.address }].flatMap(({ label, paper }) => (paper ? [{ ...paper, label }] : []));
+    const sent = [{ label: "Photo ID", paper: papers.photoId }, { label: "Tax bill or deed", paper: papers.address }].flatMap(({ label, paper }) => (paper && !paper.isGone ? [{ ...paper, label }] : []));
     return (
       <>
         <p><span className="mark"><Icon name="verified" size={18} />Ownership verified</span></p>
@@ -63,8 +63,8 @@ function Proof(props: Props) {
     );
   }
   const isTest = status.kind === "READY";
-  /** Stripe has checked it, so nobody asks for a photo of it. */
-  const isIdChecked = !toSend.photoId && !papers.photoId;
+  /** Stripe has checked it, so nobody asks for a photo of it, also when there was one that is deleted. */
+  const isIdChecked = !toSend.photoId && (!papers.photoId || papers.photoId.isGone);
   const complete = !toSend.photoId && !toSend.address;
   const waiting = [talks?.invites && countOf(talks.invites, "invite"), talks?.conversationIds.length && countOf(talks.conversationIds.length, "chat")].filter((part) => typeof part === "string");
   /** The home was verified before: buyers wait until it is again. */
@@ -103,7 +103,7 @@ function Proof(props: Props) {
         ) : null}
         <DocumentUpload
           current={toSend.address ? null : papers.address}
-          hint="A property tax bill, deed or mortgage statement with the owner's name and this address. If a trust or a company owns it, add the page that names you."
+          hint="A property tax bill, deed or mortgage statement with the owner's name and this address. If a trust or a company owns it, add the page that names you. Black out loan and account numbers."
           label="Tax bill or deed"
           name="Paper"
           onBusy={setBillBusy}

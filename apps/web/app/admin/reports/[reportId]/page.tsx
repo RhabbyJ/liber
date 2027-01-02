@@ -79,7 +79,7 @@ export default async function ReportPage({ params, searchParams }: Route) {
           <aside className="rail">
             <section className="section">
               <h2>About</h2>
-              <PersonLine known={{ open: 0, reports: 0, suspendedBefore: reported.suspendedBefore }} person={reported}>{reported.side}, joined {date(reported.since)}</PersonLine>
+              <PersonLine known={{ open: 0, reports: 0, sameName: false, suspendedBefore: reported.suspendedBefore }} person={reported}>{reported.side}, joined {date(reported.since)}</PersonLine>
               {reported.suspended ? <Status tone="bad">Suspended</Status> : reported.closed ? <Status tone="wait">Closed by them</Status> : null}
               <ul className={`soft ${styles.facts}`}>{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
             </section>

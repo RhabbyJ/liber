@@ -2,15 +2,15 @@ import { Prisma } from "@liber/db";
 
 /** What paperOf() reads. */
 export const paperSelect = {
-  id: true, mimeType: true, originalFilename: true, rejectionReason: true, reviewedAt: true, reviewStatus: true, uploadedAt: true,
+  fileRemovedAt: true, id: true, mimeType: true, originalFilename: true, rejectionReason: true, reviewedAt: true, reviewStatus: true, uploadedAt: true,
 } as const satisfies Prisma.VerificationDocumentSelect;
 type Row = Prisma.VerificationDocumentGetPayload<{ select: typeof paperSelect }>;
 
 /** A private paper as its reviewers see it. */
 export type Paper = {
   id: string;
-  /** What the viewer can show inside the page. */
-  kind: "FILE" | "PDF" | "PICTURE";
+  /** What the viewer can show inside the page. `GONE`: the file was deleted, see old-papers.ts. */
+  kind: "FILE" | "GONE" | "PDF" | "PICTURE";
   /** The name it had on its owner's computer. */
   name: string | null;
   reason: string | null;
@@ -18,8 +18,8 @@ export type Paper = {
   status: Row["reviewStatus"];
 };
 
-export const paperOf = ({ id, mimeType, originalFilename, rejectionReason, reviewStatus, uploadedAt }: Row): Paper => ({
-  id, kind: mimeType === "application/pdf" ? "PDF" : mimeType?.startsWith("image/") ? "PICTURE" : "FILE", name: originalFilename?.trim() || null,
+export const paperOf = ({ fileRemovedAt, id, mimeType, originalFilename, rejectionReason, reviewStatus, uploadedAt }: Row): Paper => ({
+  id, kind: fileRemovedAt ? "GONE" : mimeType === "application/pdf" ? "PDF" : mimeType?.startsWith("image/") ? "PICTURE" : "FILE", name: originalFilename?.trim() || null,
   reason: rejectionReason, sentAt: uploadedAt.toISOString(), status: reviewStatus,
 });
 

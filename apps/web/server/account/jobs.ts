@@ -1,5 +1,6 @@
 import { inTransaction } from "../core/db";
 import { repeat, type Job } from "../jobs/job";
+import { eraseClosed } from "./erase";
 
 const BATCH = 100;
 
@@ -24,4 +25,5 @@ const forgetUnconfirmed = (deadline: number) => repeat(deadline, BATCH, () => in
 
 export const jobs: Job[] = [
   { every: 24 * 60, name: "Forget sign-ups nobody confirmed", run: async ({ deadline }) => ({ removed: await forgetUnconfirmed(deadline) }) },
+  { every: 24 * 60, name: "Delete closed accounts", run: async ({ deadline }) => ({ deleted: await eraseClosed(deadline) }), seconds: 50 },
 ];

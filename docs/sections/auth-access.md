@@ -9,7 +9,7 @@ for sellers and suspending in `admin-ops.md`.
   out and that turns a refusal of Supabase into words. `sign-up.ts`, `codes.ts`, `links.ts`, `passwords.ts`, `addresses.ts`: one part
   each. `sides.ts`: adding buying or selling. `limits.ts`: how often. `notes.ts`: the sealed cookies that remember who waits for a
   code, who may choose a new password, and which emails have logged in here before. `jobs.ts`: forgets a sign-up that nobody
-  confirmed for 30 days.
+  confirmed for 30 days, and deletes closed accounts. `second-step.ts`: the login code of admins.
 - `server/auth-client.ts`: how Supabase Auth is asked, always by our server and with its own key. `server/session.ts`: who is asking,
   with every request. `server/auth-intent.ts`: where somebody goes after logging in, also with
   what a guest had searched for.
@@ -40,6 +40,8 @@ for sellers and suspending in `admin-ops.md`.
 - "Buy, sell or both" is asked once, at sign-up. Whoever chose one side adds the other on `/account`, or on a page they were
   refused (`<OtherSide />`). `addSide()` in `sides.ts` is the only way, for oneself alone, and never takes a side away. Selling
   begins with the access of a new seller: whole profiles wait for the first verified home.
+- Signing up, and choosing a side later, means being 18 and agreeing to the terms. Which ones is kept (`User.termsVersion`). When they
+  change, whoever is logged in reads so at the bottom of every page until they agree (`personal-data.md`).
 - Roles and names come from our tables, never from Supabase's `user_metadata`, and nobody becomes an admin by themselves, except
   in testing mode.
 - A browser stays logged in for 60 days after the last visit. `authOf()` says so, because the library would keep it for 400.
@@ -50,6 +52,19 @@ for sellers and suspending in `admin-ops.md`.
 - No email in an address. Every `next` goes through `safeInternalPath`.
 - A form can arrive twice, because people press again when an answer got lost. So every action first looks whether its work is done.
   `again()` tests that.
+
+## The login code of admins
+
+Admins see everybody's papers, so their password alone opens none of that. Each login also takes a code from an app on their phone
+(TOTP, kept by Supabase Auth). Until it was entered the account has no admin role anywhere: `getSessionUser()` leaves it out and says what is
+missing (`adminStep`), and every admin page leads to `/login/code`, which also sets it up the first time. In testing mode nobody is
+asked, because everybody is an admin then.
+
+- Adding and resetting one is written down and mailed to the admin.
+- A lost phone: another admin presses "Reset login code" on the person's page, which also logs them out. The only admin there is has it deleted
+  by hand in Supabase, under Authentication, Users, and sets up a new one. Keep two admins.
+- Supabase wants the code before such an account changes its password or email. The pages say so.
+- On this computer `npm run dev -- code` prints the code for the test admins.
 
 ## Logging in over the page
 
@@ -81,6 +96,7 @@ ever reaches the other party of a letter of intent. Once it stands on papers tha
 | Email | "Confirm email" on, 8 digits, good for one hour, both mailboxes confirm a new address |
 | Bot check (CAPTCHA) | on: Turnstile with Cloudflare's test key `2x0000000000000000000000000000000AA`, which nobody passes. Our server does not need it, because it asks with the secret key. Everybody who asks Supabase directly is refused: no sign-ups, logins or mails past this site, and a stranger does not learn who has an account. Somebody who is logged in can still ask Supabase whether an email is taken, and only its own limits hold that back |
 | Passwords | at least 12 characters, no rules about their kind, leaked ones refused |
+| Multi-factor | "App authenticator (TOTP)" on, or no admin gets in once testing mode is off |
 | Changing a password | only with the present one (`security_update_password_require_current_password`), or somebody at an open laptop could go past our form. After a code from the mail nobody is asked. By hand in the project: `config.toml` has no line for it, and `npm run readiness` cannot see it |
 | Notes to the owner | "Password changed" and "Email changed" on |
 | Data API | off. Nothing here uses it. Should it ever be on again, the shut schema `public` still keeps strangers out (`database.md`); `npm run readiness -- --launch` tries it |
@@ -95,7 +111,8 @@ ever reaches the other party of a letter of intent. Once it stands on papers tha
   closing ends has to be named there.
 - Closing it is no way around a suspension: the admin who decides a report can still suspend them, and that reason takes the place
   of `CLOSED`.
-- Nothing is erased. An admin restores the account from the person's page when they ask for it.
+- For 30 days an admin can restore the account from the person's page when they ask for it. Then everything personal is deleted by itself
+  (`personal-data.md`). The mail about closing it names the day.
 - An admin cannot close their own account while they are one, except in testing mode, where everybody is.
 
 ## By hand
@@ -104,10 +121,7 @@ Never change a UUID, never ask for a password or a code.
 
 - **An email that belongs to an older account:** note `account_recovery_started` for the original UUID, let the person prove that it is
   theirs with something they cannot edit, give back access to that UUID, then `account_recovery_completed` or `_denied`.
-- **Deleting for good** waits for the gate in `production-decisions.md` and for legal review. Then: `account_purge_started` with the
-  approver, the decision about what is kept and a case number; suspend, and see that no session and no unsent mail is left; files
-  through the Storage API, never with SQL on `storage.objects`; the `User`, then the Auth user through the Admin API;
-  `account_purge_completed`.
+- **Deleting for good** is never done by hand, neither in the tables nor in Supabase: "Delete for good" on the person's page does all of it.
 - Never undo `20260709000016_harden_auth_identity_ownership`, whatever the emergency.
 
 ## Easy to get wrong

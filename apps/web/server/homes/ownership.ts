@@ -22,9 +22,9 @@ type Target = { homeId: string; version: number };
 /** Which words the seller agreed to. Change it together with them (components/homes/ownership.tsx). */
 const STATEMENT = "2026-12: I own this home, or I may sell it for its owner";
 
-/** The papers that still have to be sent: the ones that are missing, and the ones that were refused. An ID that Stripe has checked needs no photo. */
+/** The papers that still have to be sent: the ones that are missing or were deleted since, and the ones that were refused. An ID that Stripe has checked needs no photo. */
 export function papersToSend({ address, photoId }: HomePapers, isIdChecked: boolean) {
-  const needed = (paper: { reviewStatus: string } | null) => !paper || paper.reviewStatus === "REJECTED";
+  const needed = (paper: { fileRemovedAt: Date | null; reviewStatus: string } | null) => !paper || paper.reviewStatus === "REJECTED" || paper.fileRemovedAt !== null;
   return { address: needed(address), photoId: !isIdChecked && needed(photoId) };
 }
 
@@ -92,7 +92,7 @@ export async function knownPhotoId(sellerId: string, { homeId, version }: Target
   const paper = await prisma.verificationDocument.findFirst({
     include: { property: { select: { addressLine1: true, addressLine2: true, city: true, propertyType: true } } }, orderBy: [{ uploadedAt: "desc" }, { id: "desc" }],
     where: {
-      documentType: "OWNERSHIP", NOT: { propertyId: homeId, propertyIdentityVersion: version }, ownershipEvidenceKind: "GOVERNMENT_ID",
+      documentType: "OWNERSHIP", fileRemovedAt: null, NOT: { propertyId: homeId, propertyIdentityVersion: version }, ownershipEvidenceKind: "GOVERNMENT_ID",
       property: { ownerUserId: sellerId }, reviewStatus: { in: ["APPROVED", "PENDING"] }, userId: sellerId,
     },
   });

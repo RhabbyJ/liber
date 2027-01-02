@@ -11,9 +11,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { dealsText } from "../../lib/admin-text";
 import { countOf, date, money } from "../../lib/format";
+import { eraseAccount } from "../account/erase";
 import { fullName } from "../account/input";
 import { action } from "../core/action";
 import { conflict } from "../core/errors";
+import { checkByHand } from "../identity/check";
 import * as badges from "../verification/badges";
 import * as homes from "../verification/homes";
 import * as testHomes from "../verification/test-homes";
@@ -154,6 +156,13 @@ export const restorePerson = action({ input: restorePersonInput, limit: moderati
   return { message: `${name}'s account is active again` };
 });
 
+/** For good: nobody can bring it back. */
+export const deletePerson = action({ input: restorePersonInput, limit: moderation, name: "person.delete", role: "ADMIN" }, async ({ input, user }) => {
+  refresh();
+  await eraseAccount(input.userId, user.id, input.seen);
+  return { message: "The account is deleted" };
+});
+
 /** `seen` is the name the page showed. */
 export const changeName = action({
   input: z.object({ name: fullName, seen: z.string().max(200), userId: uuid }), limit: moderation, name: "person.rename", role: "ADMIN",
@@ -179,6 +188,18 @@ export const makeAdmin = action({ input: personInput, limit: moderation, name: "
 export const removeAdmin = action({ input: personInput, limit: moderation, name: "admin.remove", role: "ADMIN" }, async ({ input, user }) => {
   refresh();
   return { message: `${(await accounts.removeAdmin(user.id, input.userId)).name} is no longer an admin` };
+});
+
+/** After a look at the ID itself: for whoever doesn't want Stripe to compare their face. */
+export const markIdChecked = action({ input: z.object({ name: fullName, userId: uuid }), limit: moderation, name: "identity.by-hand", role: "ADMIN" }, async ({ input: { name, userId }, user }) => {
+  refresh();
+  await checkByHand(user.id, userId, name);
+  return { message: `The ID of ${name} is verified` };
+});
+
+export const resetLoginCode = action({ input: personInput, limit: moderation, name: "admin.code-reset", role: "ADMIN" }, async ({ input, user }) => {
+  refresh();
+  return { message: `${(await accounts.resetLoginCode(user.id, input.userId)).name} sets up a new login code next time` };
 });
 
 /** Ends what testing mode left behind: the admin role of everybody nobody has chosen. No fields. */

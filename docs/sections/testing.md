@@ -14,6 +14,9 @@ How to look at a change is in `.claude/skills/verify/SKILL.md`. This note says w
 `check` uses placeholders and reaches nothing of ours; only `npm audit` asks npm. The database tests and the walks use the
 local copy (`npm run dev`) and need Docker.
 
+Outside of testing mode admins need a code from a phone. The test admins have one whose secret is in `scripts/local/login-code.mjs`, and it opens
+nothing else: `npm run dev -- code` prints the code of this moment, and `signIn` of `browser.mjs` enters it by itself.
+
 `npm run dev -- --built` serves the production build at http://localhost:3005 with the same data, beside the development server:
 for measuring speed, and for what only a build shows. Links load ahead only there. It answers like Vercel and not like
 `next start`, which mixes up the query of pages that open over another one (`scripts/local/serve.mjs`).

@@ -21,7 +21,7 @@ export default async function walk({ db, ...tools }) {
 async function checks({ assert, cast, db, fine, id, open, step }) {
   // The second one: every address is typed by hand here.
   fine(/Largest Contentful Paint/, /50\d \(.*property\/addresses/);
-  const [wren, nora, june, admin, otto] = await Promise.all([cast.buyer("Wren Newcomb", { badges: [] }), cast.seller("Nora Ellison"), cast.buyer("June Alder"), cast.admin(), cast.newcomer("SELLER", { name: "Otto Brandt" })]);
+  const [wren, nora, june, admin, otto, ivy] = await Promise.all([cast.buyer("Wren Newcomb", { badges: [] }), cast.seller("Nora Ellison"), cast.buyer("June Alder"), cast.admin(), cast.newcomer("SELLER", { name: "Otto Brandt" }), cast.buyer("Ivy Marlow", { badges: [] })]);
   await db.query(`UPDATE public."BuyerProfile" SET status = 'DRAFT', "publishedAt" = NULL WHERE id = $1`, [wren.profileId]);
   const checkOf = async ({ id }) => (await db.query(`SELECT status, "nameOnId" FROM public."IdentityCheck" WHERE "userId" = $1`, [id])).rows;
   const profileOf = async ({ profileId }) => (await db.query(`SELECT status FROM public."BuyerProfile" WHERE id = $1`, [profileId])).rows[0].status;
@@ -166,6 +166,12 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
       await onPhone(phone);
       await phone.go("/seller/properties/new", { status: 200 });
       await phone.click("Get Plus");
+      await phone.see("After that, your card is charged $19 every month until you cancel.");
+      await onPhone(phone);
+      await phone.click("Continue to payment");
+      await phone.see("Tick the box to go on.");
+      await phone.click("Charge my card $19 every month until I cancel.");
+      await phone.click("Continue to payment");
       await isAt(phone, PAY);
       await phone.click("Pay", HERE);
       await phone.see("Your Plus plan is ready.");
@@ -252,6 +258,31 @@ async function checks({ assert, cast, db, fine, id, open, step }) {
     await step("an admin who decides about a home sees the name on the ID", async () => {
       const office = await open(admin, `/admin/homes/${nora.homeIds[0]}`);
       await office.see("Nora Ellison");
+    });
+    await step("a photo ID that is deleted by now is not shown as sent, and nobody asks for another one", async () => {
+      const [home] = nora.homeIds;
+      await db.query(`INSERT INTO public."VerificationDocument" (id, "userId", "uploadedByUserId", "propertyId", "propertyIdentityVersion", "documentType", "ownershipEvidenceKind", "reviewStatus", "storagePath", "uploadedAt", "fileRemovedAt", "updatedAt")
+        SELECT gen_random_uuid()::text, "ownerUserId", "ownerUserId", id, "identityVersion", 'OWNERSHIP', 'GOVERNMENT_ID', 'PENDING', 'gone/' || id, now() - interval '90 days', now(), now() FROM public."SellerProperty" WHERE id = $1`, [home]);
+      await db.query(`UPDATE public."SellerProperty" SET "ownershipVerificationStatus" = 'NOT_SUBMITTED', "authorityAttestedIdentityVersion" = "identityVersion", "authorityAttestedAt" = now(), "authorityAttestedByUserId" = "ownerUserId", "attestationVersion" = 'test' WHERE id = $1`, [home]);
+      await desk.go(`/seller/properties/${home}/edit`);
+      await desk.see("Tax bill or deed");
+      assert(!(await desk.text()).includes("Photo ID"), "A deleted photo ID is still on the page.");
+    });
+    await step("somebody who doesn't want to take a selfie shows the ID to an admin instead", async () => {
+      const office = await open(admin, `/admin/people/${ivy.id}`);
+      await office.click("Verify ID yourself");
+      await office.fill("Name on the ID", "Johanna Whitlock");
+      await office.click("Mark as verified");
+      await office.see("The account says Ivy Marlow");
+      await office.fill("Name on the ID", "Ivy Rose Marlow");
+      await office.click("Mark as verified");
+      await office.gone("Verify ID yourself");
+      assert.deepEqual(await checkOf(ivy), [{ nameOnId: "Ivy Rose Marlow", status: "VERIFIED" }]);
+      const phone = await open(ivy, "/buyer/badges", { width: 375 });
+      await phone.see("ID verified");
+      await phone.go("/privacy#id-check", { status: 200 });
+      await phone.see("Your ID check");
+      await onPhone(phone);
     });
   }
 }

@@ -17,6 +17,7 @@ const nextConfig = {
   // `useOffline`: a link or a refresh waits for a lost connection. Without it the browser's own error page would take the
   // place of the page, also when a phone wakes up and is not connected yet.
   experimental: { agentUpgrade: false, useOffline: true },
+  poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@liber/db", "@liber/validators"],
   // It finds its WebAssembly file next to itself, which it could not in a bundle.

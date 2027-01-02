@@ -32,8 +32,8 @@ export function shownText(name: string, status: "ACTIVE" | "DRAFT" | "PAUSED", c
 export const suspendText = (name: string, count: DealCount) => `${name} is logged out everywhere and can't log in.${withDeals(count, "ends for good.", "end for good.")}`;
 
 /** "Suspended before, 2 reports, 1 not decided", or nothing about most people. */
-export const knownText = ({ open, reports, suspendedBefore }: { open: number; reports: number; suspendedBefore: boolean }) =>
-  [...(suspendedBefore ? ["Suspended before"] : []), ...(reports ? [countOf(reports, "report")] : []), ...(open ? [reports > 1 ? `${open} not decided` : "not decided"] : [])].join(", ");
+export const knownText = ({ open, reports, sameName = false, suspendedBefore }: { open: number; reports: number; sameName?: boolean; suspendedBefore: boolean }) =>
+  [...(suspendedBefore ? ["Suspended before"] : []), ...(sameName ? ["Same name as an account we shut or refused"] : []), ...(reports ? [countOf(reports, "report")] : []), ...(open ? [reports > 1 ? `${open} not decided` : "not decided"] : [])].join(", ");
 
 /** "Robin Reed and Alex Kim", "Robin Reed, Alex Kim, Jo Lee and 8 others" */
 export const some = (names: string[]) => listOf(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} others`] : names);

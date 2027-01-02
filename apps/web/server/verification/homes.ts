@@ -26,7 +26,8 @@ export async function homePapers(client: Reader, { id, identityVersion }: { id: 
 export type HomePapers = Awaited<ReturnType<typeof homePapers>>;
 
 /** What still has to be there before anybody can decide. An ID that Stripe has checked takes the place of the photo ID. */
-export const missingPapers = ({ address, photoId }: HomePapers, isIdChecked: boolean) => ({ address: !address, photoId: !photoId && !isIdChecked });
+export const missingPapers = ({ address, photoId }: HomePapers, isIdChecked: boolean) => ({ address: isMissing(address), photoId: isMissing(photoId) && !isIdChecked });
+const isMissing = (paper: HomePapers["address"]) => !paper || paper.fileRemovedAt !== null;
 
 type Decidable = { identityVersion: number; ownershipVerificationStatus: string };
 /** Everything the decision depends on. When the seller sends another paper or somebody decides, it is another state. */

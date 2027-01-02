@@ -20,6 +20,8 @@ type AddressHit = {
 const MOST = 6;
 /** Every lookup costs money, so there is a ceiling for one day, whoever asks. */
 const DAILY = { max: 3_000, name: "address-lookup", per: 86_400 };
+/** Guests only get a part of it, so that they can never keep sellers from adding their homes. */
+const GUESTS = { max: 1_000, name: "address-lookup-guests", per: 86_400 };
 const FRESH_MS = 10 * 60_000;
 const MOST_KEPT = 500;
 const kept = new Map<string, { at: number; hits: Promise<AddressHit[]> }>();
@@ -27,9 +29,9 @@ const kept = new Map<string, { at: number; hits: Promise<AddressHit[]> }>();
 /**
  * Street addresses in Los Angeles County that begin like this text, the best first. Empty when there is none; refuses
  * with UNAVAILABLE when the lookup is down or not set up. `keep`: the position will be stored, which the provider
- * has to know. Whoever calls this counts how often one person asks.
+ * has to know. `guest`: nobody is logged in. Whoever calls this counts how often one person asks.
  */
-export async function findAddresses(text: string, { keep = false }: { keep?: boolean } = {}): Promise<AddressHit[]> {
+export async function findAddresses(text: string, { guest = false, keep = false }: { guest?: boolean; keep?: boolean } = {}): Promise<AddressHit[]> {
   const typed = withWholeNumber(text).normalize("NFKC").replace(/[;\s]+/g, " ").trim().slice(0, 160);
   if (!looksLikeAddress(typed)) return [];
   const { city, zip } = readAddress(typed);
@@ -38,7 +40,7 @@ export async function findAddresses(text: string, { keep = false }: { keep?: boo
   const known = kept.get(key);
   if (known && Date.now() - known.at < FRESH_MS) return known.hits;
   // Two people, or one who types quickly, ask once. What failed is asked again.
-  const hits = lookUp(typed, keep).then(insideCounty).then((found) => (zip ? found : inPlace(found, city)));
+  const hits = lookUp(typed, { guest, keep }).then(insideCounty).then((found) => (zip ? found : inPlace(found, city)));
   if (kept.size >= MOST_KEPT) kept.delete(kept.keys().next().value!);
   kept.set(key, { at: Date.now(), hits });
   hits.catch(() => kept.delete(key));
@@ -49,10 +51,11 @@ export async function isCountyZip(zip: string) {
   return (await areaCatalogue()).areas.some(({ name, type }) => type === "zip" && name === zip);
 }
 
-async function lookUp(text: string, keep: boolean): Promise<AddressHit[]> {
+async function lookUp(text: string, { guest, keep }: { guest: boolean; keep: boolean }): Promise<AddressHit[]> {
   // A key of its own allows tying the map's public one to the site's address, which a server cannot show.
   const token = (process.env.MAPBOX_LOOKUP_TOKEN || process.env.NEXT_PUBLIC_MAPBOX_TOKEN)?.trim();
-  if (!token || !(await count(DAILY, "everybody")).allowed) throw notNow();
+  if (!token) throw notNow();
+  for (const rule of guest ? [GUESTS, DAILY] : [DAILY]) if (!(await count(rule, "everybody")).allowed) throw notNow();
   const { areas } = await areaCatalogue();
   const edge = (side: 0 | 1 | 2 | 3, pick: (...values: number[]) => number) => pick(...areas.map(({ box }) => box[side]));
   const parameters = new URLSearchParams({

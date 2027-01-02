@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publish } from "../buyer/actions";
 import type { Tx } from "../core/db";
 import { sendInvite } from "../invites/send";
-import { as, buyer, form, home, refusal, seller, undone } from "../test/database";
+import { as, buyer, form, home, person, refusal, seller, undone } from "../test/database";
 import { takeName } from "./actions";
-import { anotherId, canBeginAnew, continueCheck, currentCheck, heardFromStripe, remindPaid, requireIdentity } from "./check";
+import { anotherId, canBeginAnew, checkByHand, continueCheck, currentCheck, endTestBadges, heardFromStripe, remindPaid, requireIdentity } from "./check";
 
 vi.mock("../core/report", () => ({ reportError: vi.fn() }));
 
@@ -12,17 +12,27 @@ vi.mock("../core/report", () => ({ reportError: vi.fn() }));
 let checkout: Record<string, unknown>;
 let verification: Record<string, unknown>;
 let made: string[];
+let expired: string[];
+let redacted: string[];
+/** What a payment was for, when it was for a plan. */
+let bill: { created: number; subscription: string } | null;
 beforeEach(() => {
+  bill = null;
   vi.stubEnv("STRIPE_SECRET_KEY", "placeholder");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "placeholder");
   vi.stubEnv("SITE_URL", "https://liber.example");
   checkout = { amount_total: 1_900, payment_intent: null, payment_status: "unpaid", status: "open", url: "https://checkout.stripe.com/pay" };
   verification = { last_error: null, status: "requires_input", url: "https://verify.stripe.com/start", verified_outputs: null };
-  made = [];
+  [expired, made, redacted] = [[], [], []];
   vi.stubGlobal("fetch", async (address: string, { method }: RequestInit) => {
-    const { pathname } = new URL(address);
+    const { pathname, searchParams } = new URL(address);
+    if (pathname.endsWith("/prices")) return Response.json(method === "GET" ? { data: [] } : { id: "price_check" });
+    if (pathname.includes("/payment_intents/")) return Response.json({ invoice: bill });
+    if (searchParams.has("payment_intent")) return Response.json({ data: checkout.payment_intent === searchParams.get("payment_intent") ? [checkout] : [] });
     const isCheckout = pathname.includes("/checkout/");
-    if (method === "POST" && !pathname.endsWith("/expire")) {
+    if (pathname.endsWith("/expire")) expired.push(pathname.split("/").at(-2)!);
+    if (pathname.endsWith("/redact")) redacted.push(pathname.split("/").at(-2)!);
+    if (method === "POST" && !/\/(expire|redact)$/.test(pathname)) {
       const id = `${isCheckout ? "cs" : "vs"}_${crypto.randomUUID()}`;
       made.push(isCheckout ? "checkout" : "verification");
       Object.assign(isCheckout ? checkout : verification, { id });
@@ -156,6 +166,52 @@ describe("an ID check", () => {
     expect(await refusal(tx, () => requireIdentity(tx, userId, "First your ID."))).toMatchObject({ code: "ID_CHECK" });
   }));
 
+  it("counts no longer once a bank takes the money back, also when it came with a plan that was paid that way", () => undone(async (tx) => {
+    const disputed = (payment_intent: unknown) => heardFromStripe({ data: { object: { payment_intent } }, type: "charge.dispute.created" });
+    const maya = await draft(tx);
+    await verified(maya.userId);
+    await disputed(checkout.payment_intent);
+    expect(await stateOf(maya.userId)).toBe("REFUNDED");
+
+    const ben = await draft(tx, "Ben Okafor");
+    await tx.sellerSubscription.create({
+      data: { createdAt: new Date(), customerId: "cus_ben", id: "sub_ben", isLive: false, plan: "PLUS", readAt: new Date(), renews: true, status: "ACTIVE", until: new Date(Date.now() + 1e9), userId: ben.userId },
+    });
+    bill = { created: 1, subscription: "sub_ben" };
+    verification = { last_error: null, status: "requires_input", url: "https://verify.stripe.com/start", verified_outputs: null };
+    await go(ben.userId);
+    accept("BEN", "OKAFOR");
+    expect(await stateOf(ben.userId)).toBe("VERIFIED");
+    // A refund that we give for the plan leaves the check alone.
+    await heardFromStripe({ data: { object: { payment_intent: "pi_plan", refunded: true } }, type: "charge.refunded" });
+    expect(await stateOf(ben.userId)).toBe("VERIFIED");
+    await disputed("pi_plan");
+    expect(await stateOf(ben.userId)).toBe("REFUNDED");
+    expect((await badges(tx, ben.profileId)).map(({ status }) => status)).toEqual(["REVOKED"]);
+  }));
+
+  it("is given back also when we hear of the refund before the payment", () => undone(async (tx) => {
+    const { userId } = await draft(tx);
+    await go(userId);
+    pay();
+    const { id } = await tx.identityCheck.findFirstOrThrow({ where: { userId } });
+    Object.assign(checkout, { metadata: { check: id } });
+    await heardFromStripe({ data: { object: { payment_intent: checkout.payment_intent, refunded: true } }, type: "charge.refunded" });
+    expect(await stateOf(userId)).toBe("REFUNDED");
+  }));
+
+  it("asks Stripe anew when it keeps repeating a fault of its own", () => undone(async (tx) => {
+    const { userId } = await draft(tx);
+    const keys: (string | undefined)[] = [];
+    vi.stubGlobal("fetch", async (address: string, { headers, method }: { headers: Record<string, string>; method: string }) => {
+      if (address.includes("/prices")) return Response.json({ data: [{ id: "price_check" }] });
+      if (method === "POST") keys.push(headers["Idempotency-Key"]);
+      return keys.length < 2 ? Response.json({ error: { type: "api_error" } }, { headers: { "Idempotent-Replayed": "true" }, status: 500 }) : Response.json({ ...checkout, id: "cs_new" });
+    });
+    expect(await go(userId)).toBe("https://checkout.stripe.com/pay");
+    expect(new Set(keys).size).toBe(2);
+  }));
+
   it("leaves the badge of a newer check when an older one is refunded", () => undone(async (tx) => {
     const { profileId, userId } = await draft(tx);
     await verified(userId);
@@ -175,6 +231,49 @@ describe("an ID check", () => {
     vi.stubGlobal("fetch", async () => { throw new Error("down"); });
     expect(await currentCheck(userId)).toMatchObject({ check: { status: "UNPAID" }, isStale: true });
     expect(await refusal(tx, () => go(userId))).toMatchObject({ code: "UNAVAILABLE" });
+  }));
+});
+
+describe("an ID that an admin looks at instead", () => {
+  it("counts like Stripe's answer, costs nothing, and what Stripe had of it is deleted", () => undone(async (tx) => {
+    const { profileId, userId } = await draft(tx);
+    const boss = await person(tx, ["ADMIN"], "Avery Quinn");
+    await go(userId);
+    pay();
+    await go(userId); // showed something at Stripe, and then did not want to take the selfie
+    expect(await refusal(tx, () => checkByHand(boss, userId, "Johanna Whitlock"))).toMatchObject({ code: "INVALID", errors: { name: expect.stringContaining("Maya Rivera") } });
+    expect(await refusal(tx, () => checkByHand(userId, userId, "Maya Rivera"))).toMatchObject({ code: "INVALID" });
+    await checkByHand(boss, userId, "Maya Elena Rivera");
+    expect(redacted).toEqual([verification.id]);
+    expect((await currentCheck(userId)).check).toMatchObject({ nameOnId: "Maya Elena Rivera", status: "VERIFIED", verificationSessionId: null });
+    expect(await badges(tx, profileId)).toEqual([{ badgeType: "VERIFIED_IDENTITY", source: "LiberDoor", status: "ACTIVE" }]);
+    expect(await tx.notification.count({ where: { type: "ID_VERIFIED", userId } })).toBe(1);
+    expect(await tx.adminAuditLog.count({ where: { action: "identity.checked", actorUserId: boss, targetId: userId } })).toBe(1);
+    expect(await refusal(tx, () => checkByHand(boss, userId, "Maya Rivera"))).toMatchObject({ code: "CONFLICT" });
+  }));
+
+  it("doesn't count any more once the real keys are there, if it was given before", () => undone(async (tx) => {
+    const boss = await person(tx, ["ADMIN"], "Avery Quinn");
+    const [before, after] = [await draft(tx), await draft(tx, "Theo Park")];
+    await checkByHand(boss, before.userId, "Maya Rivera");
+    vi.stubEnv("STRIPE_SECRET_KEY", ["sk", "live", "x"].join("_"));
+    await checkByHand(boss, after.userId, "Theo Park");
+    await endTestBadges();
+    expect((await badges(tx, before.profileId)).map(({ status }) => status)).toEqual(["REVOKED"]);
+    expect((await badges(tx, after.profileId)).map(({ status }) => status)).toEqual(["ACTIVE"]);
+  }));
+
+  it("needs no payment before, and closes a page that was open for one", () => undone(async (tx) => {
+    const boss = await person(tx, ["ADMIN"], "Avery Quinn");
+    const nora = await seller(tx, "Nora Ellison");
+    await checkByHand(boss, nora, "Nora Ellison");
+    expect(made).toEqual([]);
+    await requireIdentity(tx, nora, "First your ID.");
+    const { userId } = await draft(tx);
+    await go(userId);
+    await checkByHand(boss, userId, "Maya Rivera");
+    expect(expired).toEqual([checkout.id]);
+    expect(await tx.identityCheck.findMany({ select: { amountCents: true, status: true }, where: { userId } })).toEqual([{ amountCents: 0, status: "VERIFIED" }]);
   }));
 });
 

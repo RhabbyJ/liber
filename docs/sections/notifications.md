@@ -27,7 +27,7 @@ is in `email-maintenance.md`. Unread messages are not in here: they have their o
   What was read in the app is no longer sent by email.
 - In the app everything is always shown. The switches are for emails, and emails about the account itself have none.
 - In the app a line names the person, the home and the time, already in its title. An email says that something happened, and until
-  when there is an answer to give or when a tour is: no names, addresses, amounts or words of others.
+  when there is an answer to give or when a tour is: no names, addresses, amounts or words of others. What a plan costs is the one exception.
 - Both name the end ("Reply by Sat, Dec 26, 11:00 AM PT") and never how long there is: nobody knows when they are read. Whoever calls
   `notify()` gives it in words, `endTime()` of `lib/format.ts`.
 - A line holds for everybody who can get it: a home can be verified before its seller is approved, a badge be there before the profile

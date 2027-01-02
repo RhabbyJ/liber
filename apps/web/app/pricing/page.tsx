@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon } from "../../components/icon";
+import { GetPlan } from "../../components/plans/get-plan";
 import { Alert } from "../../components/ui/feedback";
 import { ActionForm, SubmitButton } from "../../components/ui/form";
 import { Page } from "../../components/ui/page";
@@ -134,7 +135,7 @@ function PlanCard({ check, homes, mine, next, plan, user }: { check: string; hom
               {mine.until ? <p className="meta">{mine.isUnpaid ? `Kept until ${date(mine.until)}` : `${mine.renews ? "Renews" : "Ends"} on ${date(mine.until)}`}</p> : null}
               {mine.until ? goTo(mine.isUnpaid ? "Update card" : mine.renews ? "Manage plan" : `Keep ${name}`, Boolean(keeps)) : <button className={look(false)} disabled type="button">Your plan</button>}
             </>
-          ) : mine && plan !== "FREE" && !keeps ? goTo(mine.until ? `Change to ${name}` : `Get ${name}`, isNext, plan) : null}
+          ) : mine && plan !== "FREE" && !keeps ? (mine.until ? goTo(`Change to ${name}`, isNext, plan) : <GetPlan className={look(isNext)} next={next} plan={plan} />) : null}
       </div>
     </li>
   );

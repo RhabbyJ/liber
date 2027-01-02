@@ -50,7 +50,7 @@ export default async function PersonDetailPage({ params, searchParams }: Route) 
   const [frame, waiting, latest] = await Promise.all([
     openedFrom((await searchParams).show, href, me.id), waitingTotal(me.id), history({ before: "", kind: "", person: userId }, me.id, LATEST),
   ]);
-  const { admin, buyer, deals, email, idCheck, known, mine, person, reports, seller, signIn, suspended } = found;
+  const { admin, buyer, deals, email, idCheck, isDeleted, known, mine, person, reports, seller, signIn, suspended } = found;
   const name = firstName(person);
   const here = { href, label: person.name };
   /** What can be changed at the moment: nothing about oneself, and nothing of a suspended account but the account itself. */
@@ -63,13 +63,13 @@ export default async function PersonDetailPage({ params, searchParams }: Route) 
         {frame ? <CaseBar frame={frame} here={here} /> : <PeopleBar here={here} keys={waits} />}
         <KeepFresh waiting={waiting} />
         <CaseHead picture={<Avatar person={person} size={64} />} title={person.name}>
-          {email === person.name ? null : <p className="soft">{email}</p>}
+          {email === person.name || isDeleted ? null : <p className="soft">{email}</p>}
           <p className="fine">{person.code}</p>
           {known.suspendedBefore ? <Status tone="wait">Suspended before</Status> : null}
         </CaseHead>
         {suspended || signIn ? (
           <div className={`stack tight ${styles.notices}`}>
-            {suspended ? (
+            {isDeleted ? <Alert title="This account was deleted." tone="info">Only what others still need is left: chats, letters and payments.</Alert> : suspended ? (
               <Alert action={<PressButton action={restorePerson} className="button secondary sm" fields={{ seen: found.seen, userId }}>Restore</PressButton>} title={suspended.reason === CLOSED ? `${name} closed this account.` : "This account is suspended."} tone={suspended.reason === CLOSED ? "info" : "bad"}>
                 {suspended.reason === CLOSED ? null : <>{suspended.reason}{suspended.by && suspended.at ? <> By {suspended.by}, <Ago at={suspended.at} sentence />.</> : null}</>}
                 {" "}Restoring lets {name} log in again{admin ? ", as an admin" : ""}. What has ended stays ended.

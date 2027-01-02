@@ -20,6 +20,11 @@ additional_redirect_urls = ["http://localhost:3004/**", "http://localhost:3005/*
 [auth.email]
 otp_length = 8
 
+# Admins enter a code from their phone after the password. On the live site this is on without doing anything.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 # As on the live site: whoever asks Supabase directly is refused. Nobody passes with this published test key, and our server
 # does not need to. See docs/sections/auth-access.md.
 [auth.captcha]

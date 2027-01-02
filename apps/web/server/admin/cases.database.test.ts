@@ -179,18 +179,18 @@ it("tells whoever decides that somebody was suspended before, and how often they
   const reports = [await reportedMessage(tx, deal), await reportedMessage(tx, deal, { body: "Now" })];
   await dismissReport(avery, { reason: "WITHIN_RULES", reportId: reports[0]!.reportId, seen: (await openReport(reports[0]!.reportId, avery)).seen });
   const known = async () => (await homeCase(homeId, avery))!.owner.known;
-  expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: false });
+  expect(await known()).toEqual({ open: 1, reports: 1, sameName: false, suspendedBefore: false });
   await suspendPerson(avery, { reason: "MESSAGES", userId: deal.sellerId });
   // That it is so now stands on the page already.
-  expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: false });
+  expect(await known()).toEqual({ open: 1, reports: 1, sameName: false, suspendedBefore: false });
   await tx.user.update({ data: { status: "ACTIVE", suspendedAt: null }, where: { id: deal.sellerId } });
-  expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: true });
+  expect(await known()).toEqual({ open: 1, reports: 1, sameName: false, suspendedBefore: true });
   // Leaving afterwards does not hide it.
   await closeAccount(deal.sellerId);
-  expect(await known()).toEqual({ open: 1, reports: 1, suspendedBefore: true });
+  expect(await known()).toEqual({ open: 1, reports: 1, sameName: false, suspendedBefore: true });
   // An admin does not learn from a case of their own that somebody reported them.
-  expect((await homeCase(homeId, deal.sellerId))!.owner.known).toEqual({ open: 0, reports: 0, suspendedBefore: false });
-  expect((await personPage(deal.sellerId, deal.sellerId))!.known).toEqual({ open: 0, reports: 0, suspendedBefore: false });
+  expect((await homeCase(homeId, deal.sellerId))!.owner.known).toEqual({ open: 0, reports: 0, sameName: false, suspendedBefore: false });
+  expect((await personPage(deal.sellerId, deal.sellerId))!.known).toEqual({ open: 0, reports: 0, sameName: false, suspendedBefore: false });
 }));
 
 it("finds nothing for ids that are not there", () => undone(async (tx) => {

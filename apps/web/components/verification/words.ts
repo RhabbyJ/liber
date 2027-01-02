@@ -20,12 +20,12 @@ type Words = {
 
 const OWN: Record<Badge, Omit<Words, "kind" | "sentence" | "title">> = {
   PRE_APPROVED: {
-    accepts: "From your lender, with your name, the amount and a current date.",
+    accepts: "From your lender, with your name, the amount and a current date. Black out your Social Security number.",
     add: "Add your letter", again: "Add a new letter", anchor: "pre-approval",
     loses: "Your badge ends at once, and you can't submit a letter of intent with a loan until you add another letter.", yours: "Your letter",
   },
   VERIFIED_FUNDS: {
-    accepts: "A current statement from your bank or investment account, with your name and the amount.",
+    accepts: "A current statement from your bank or investment account, with your name and the amount. Black out account numbers.",
     add: "Add your statement", again: "Add a new statement", anchor: "funds", loses: "Your badge ends at once.", yours: "Your statement",
   },
   VERIFIED_IDENTITY: {

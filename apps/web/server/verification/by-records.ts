@@ -1,12 +1,13 @@
 import { prisma, type Prisma } from "@liber/db";
 import { audit } from "../audit";
-import { inTransaction } from "../core/db";
+import { inTransaction, type Tx } from "../core/db";
 import { reportError } from "../core/report";
 import { homeName } from "../homes/facts";
 import { isSameAddress } from "../homes/place";
 import { lookUpRecords } from "../homes/records";
 import { isOwnerOnRecord } from "../homes/records-answer";
 import { checkedId } from "../identity/checked";
+import { mayBeBack } from "../identity/same-name";
 import { notify } from "../notify/notify";
 import { isProof, readVerification } from "../payments/stripe";
 import { fittingBuyers } from "../search/matches";
@@ -26,8 +27,9 @@ const isOpen = ({ archivedAt, authorityAttestedIdentityVersion, identityVersion,
  * Verifies a home without papers and without anybody looking. The ID that Stripe has checked carries this address, and the
  * county has the person on it as the owner. Both are needed: names repeat, and a tenant lives there too. True when it is
  * verified now. In every doubt nothing happens, and the seller sends a paper for an admin to decide: a home they do not live
- * in, another name, a trust or a company, somebody else who claims the same address, or a "no" that an admin has said to
- * this seller before, about any home: another address and back again would otherwise be the way around it.
+ * in, another name, a trust or a company, somebody else who claims the same address, a home they have sold here, or a "no"
+ * that an admin has said before: to this seller about any home, to anybody about this address, or to somebody of the same
+ * name. Another address and back again, or a new account, would otherwise be the way around it.
  */
 export async function verifyByRecords(homeId: string): Promise<boolean> {
   const before = await prisma.sellerProperty.findUnique({ select: homeRow, where: { id: homeId } });
@@ -49,10 +51,7 @@ export async function verifyByRecords(homeId: string): Promise<boolean> {
     // The address on the ID was compared with this one.
     if (home.identityVersion !== before.identityVersion) return false;
     if (!home.recordOwner || home.recordOwnerVersion !== home.identityVersion || !isOwnerOnRecord(home.recordOwner, id.name)) return false;
-    const decided = await tx.propertyVerificationDecision.count({
-      take: 1, where: { OR: [{ propertyId: homeId, propertyIdentityVersion: home.identityVersion }, { decision: "REJECTED", property: { ownerUserId: home.ownerUserId } }] },
-    });
-    if (decided) return false;
+    if (await isForAPerson(tx, home) || await mayBeBack(tx, home.ownerUserId)) return false;
     await lockAddress(tx, home.addressFingerprint);
     if (await verifiedTwin(tx, home) || await waitingTwin(tx, home)) return false;
 
@@ -60,6 +59,19 @@ export async function verifyByRecords(homeId: string): Promise<boolean> {
     await audit(tx, { action: "home.matched", actorId: null, details: { address: homeName(home), decision, version: home.identityVersion }, target: { id: homeId, type: "home" } });
     return true;
   });
+}
+
+/** Decided already, refused before, or sold by this very seller: the county can take months to write down the new owner. */
+async function isForAPerson(tx: Tx, { addressFingerprint, id, identityVersion, ownerUserId }: Home) {
+  const [{ found }] = await tx.$queryRaw<[{ found: boolean }]>`
+    SELECT EXISTS (
+      SELECT 1 FROM public."PropertyVerificationDecision" said JOIN public."SellerProperty" home ON home.id = said."propertyId"
+      WHERE home.id = ${id} AND said."propertyIdentityVersion" = ${identityVersion}::integer
+        OR said.decision = 'REJECTED' AND (home."ownerUserId" = ${ownerUserId}::uuid OR home."addressFingerprint" = ${addressFingerprint} AND home."identityVersion" = said."propertyIdentityVersion")
+    ) OR EXISTS (
+      SELECT 1 FROM public."LoiNegotiation" letter JOIN public."SellerProperty" home ON home.id = letter."propertyId"
+      WHERE letter."sellerUserId" = ${ownerUserId}::uuid AND letter."saleClosedAt" IS NOT NULL AND home."addressFingerprint" = ${addressFingerprint}) AS found`;
+  return found;
 }
 
 /** Asked for each time and never kept: where somebody lives is nobody's business here. */

@@ -18,7 +18,7 @@ import { knownPhotoId, papersToSend } from "./ownership";
 import { homeStatuses, type HomeStatus } from "./status";
 import { homeTalks, inviteResults, type HomeTalks, type InviteResults } from "./talks";
 
-export type Paper = { id: string; name: string; /** No decision names it, so it can be taken back. */ removable: boolean; sentAt: string; state: "APPROVED" | "PENDING" | "REJECTED" };
+export type Paper = { id: string; /** Its file was deleted since. */ isGone: boolean; name: string; /** No decision names it, so it can be taken back. */ removable: boolean; sentAt: string; state: "APPROVED" | "PENDING" | "REJECTED" };
 export type HomePage = {
   /** Only an approved seller sees whole profiles and invites. */
   access: SellerStatus | null;
@@ -84,7 +84,7 @@ export async function homePage(user: SessionUser, homeId: string): Promise<HomeP
   const facts = homeFacts(home);
   const review = home.ownershipVerificationStatus;
   const paper = (one: typeof papers.address): Paper | null =>
-    one && { id: one.id, name: one.originalFilename ?? "Document", removable: undecided.some(({ id }) => id === one.id), sentAt: one.uploadedAt.toISOString(), state: one.reviewStatus as Paper["state"] };
+    one && { id: one.id, isGone: one.fileRemovedAt !== null, name: one.originalFilename ?? "Document", removable: undecided.some(({ id }) => id === one.id), sentAt: one.uploadedAt.toISOString(), state: one.reviewStatus as Paper["state"] };
   return {
     access: user.sellerStatus,
     address: { city: home.city ?? "", street: home.addressLine1 ?? "", unit: home.addressLine2 ?? "", zip: home.zip ?? "" },

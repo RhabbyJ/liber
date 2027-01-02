@@ -4,6 +4,10 @@ export type Side = Exclude<AppRole, "ADMIN">;
 export type SellerStatus = "APPROVED" | "PENDING" | "REJECTED" | "SUSPENDED";
 
 export type SessionUser = {
+  /** They agreed to older terms than today's, or nobody knows to which. */
+  hasOldTerms?: true;
+  /** An admin whose login still lacks the code from their phone, or who has to set that up. Until then `roles` leaves ADMIN out. */
+  adminStep?: "ENTER" | "SET_UP";
   avatarVariant: string | null;
   /** Their own buyer profile, once they have started one. */
   buyerProfile: { hidden: boolean; id: string; status: "ACTIVE" | "DRAFT" | "PAUSED" } | null;

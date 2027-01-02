@@ -30,7 +30,8 @@ type Options = {
 
 /**
  * The one search. Approved sellers and admins get whole cards; everybody else gets previews, searched by the same rounded
- * figures they show, and guests only the first few.
+ * figures they show, and guests only the first few. Nobody but an admin sees more buyers in a day than SHOWN_A_DAY, or an account
+ * that costs nothing could copy the whole list.
  */
 export async function searchDemand(viewer: SessionUser | null, asked: SearchQuery, { at, withPins = true }: Options = {}): Promise<SearchAnswer> {
   const full = viewer !== null && seesBuyers(viewer);
@@ -51,7 +52,7 @@ export async function searchDemand(viewer: SessionUser | null, asked: SearchQuer
 
   const fitting = row.ids.slice(0, Math.max(0, row.total - (row.page - 1) * SEARCH_PAGE));
   const found = [...row.ids, ...row.others ?? []];
-  const open = full && !hasRole(viewer, "ADMIN") ? await showBuyers(viewer.id, found) : null;
+  const open = viewer && !hasRole(viewer, "ADMIN") ? await showBuyers(viewer.id, found) : null;
   const ids = open ? found.filter((id) => open.has(id)) : found;
   // Of all the places a buyer names, a card says the one first that was asked for, then a larger one around it, then those the home lies in.
   const here = new Set(row.here);
@@ -69,7 +70,7 @@ export async function searchDemand(viewer: SessionUser | null, asked: SearchQuer
     cards, close: row.close,
     crowd: at || row.budget === null || row.total < CROWD ? null : { budget: row.budget, fresh: row.fresh, soon: full ? row.soon : null },
     curve: at ? null : row.curve ?? [],
-    fits: cards ? cards.filter(({ id }) => fitting.includes(id)).length : Math.min(fitting.length, previews!.length),
+    fits: cards ? cards.filter(({ id }) => fitting.includes(id)).length : Math.min(fitting.filter((id) => ids.includes(id)).length, previews!.length),
     gone: [...(asked.area && !catalogue.bySlug.has(asked.area) ? ["area" as const] : []), ...(chosen && !home ? ["home" as const] : [])],
     homeIn: [...home?.areas ?? []].flatMap((id) => catalogue.byId.get(id)?.slug ?? []),
     invited: row.invited, others: ids.filter((id) => row.others?.includes(id)).length,

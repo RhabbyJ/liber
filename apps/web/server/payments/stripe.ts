@@ -40,13 +40,25 @@ export type Price = { id: string; lookup_key: string | null; metadata: Record<st
 export type Verification = {
   id: string;
   last_error: { code: string | null } | null;
+  /** Set once we have asked for everything about it to be deleted. */
+  redaction?: { status: string } | null;
   status: "canceled" | "processing" | "requires_input" | "verified";
   url: string | null;
   verified_outputs?: { address?: { city: string | null; line1: string | null; line2: string | null; postal_code: string | null } | null; first_name: string | null; last_name: string | null } | null;
 };
 
+/** Stripe said no. Their sentence can repeat what was sent, so only the code is kept. */
+class StripeError extends Error {
+  constructor(status: number, readonly code: string) {
+    super(`Stripe answered ${status} ${code}`.trim());
+    this.name = "StripeError";
+  }
+}
+/** Stripe knows nothing by that number: it was deleted there. */
+export const isMissing = (error: unknown) => error instanceof StripeError && error.code === "resource_missing";
+
 /** `once`: the same words never make a second one, also when an answer got lost and we ask again. */
-async function ask<T>(path: string, { ends = false, fields, once }: { ends?: boolean; fields?: Fields; once?: string } = {}): Promise<T> {
+async function ask<T>(path: string, { ends = false, fields, isAgain = false, once }: { ends?: boolean; fields?: Fields; isAgain?: boolean; once?: string } = {}): Promise<T> {
   const response = await fetch(`${origin()}/v1/${path}`, {
     body: fields && new URLSearchParams(fields),
     cache: "no-store",
@@ -55,18 +67,26 @@ async function ask<T>(path: string, { ends = false, fields, once }: { ends?: boo
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = await response.json().catch(() => null) as { error?: { code?: string; type?: string } } | null;
-  // Their sentence can repeat what was sent. The code says enough.
-  if (!response.ok || !body) throw new Error(`Stripe answered ${response.status} ${body?.error?.code ?? body?.error?.type ?? ""}`.trim());
-  return body as T;
+  if (response.ok && body) return body as T;
+  // Stripe repeats a fault of its own for a whole day when it is asked with the same words. Ten minutes later it is another question.
+  if (once && !isAgain && response.headers.get("Idempotent-Replayed") === "true") return ask<T>(path, { ends, fields, isAgain: true, once: `${once}:${Math.floor(Date.now() / 600_000)}` });
+  throw new StripeError(response.status, body?.error?.code ?? body?.error?.type ?? "");
 }
 
 export const openCheckout = (fields: Fields, once: string) => ask<Checkout>("checkout/sessions", { fields, once });
 export const readCheckout = (id: string) => ask<Checkout>(`checkout/sessions/${encodeURIComponent(id)}`);
 /** Also when a code took the whole price off: then nothing was paid, and nothing is owed. */
 export const isPaid = ({ payment_status, status }: Pick<Checkout, "payment_status" | "status">) => payment_status === "paid" || (payment_status === "no_payment_required" && status === "complete");
+/** The page that somebody paid on. Null when none of ours took this payment. */
+export const findCheckout = async (paymentIntentId: string) => (await list<Checkout>(`checkout/sessions?${new URLSearchParams({ limit: "1", payment_intent: paymentIntentId })}`))[0] ?? null;
 export const closeCheckout = (id: string) => ask<Checkout>(`checkout/sessions/${encodeURIComponent(id)}/expire`, { fields: {} });
 export const openVerification = (fields: Fields, once: string) => ask<Verification>("identity/verification_sessions", { fields, once });
 export const readVerification = (id: string) => ask<Verification>(`identity/verification_sessions/${encodeURIComponent(id)}?expand[]=verified_outputs`);
+
+/** Stripe deletes the pictures, the face and the numbers of an ID. That it was checked, and when, stays. It takes up to four days. */
+export const redactVerification = (id: string) => ask<{ id: string }>(`identity/verification_sessions/${encodeURIComponent(id)}/redact`, { fields: {} });
+/** The address, the card and everything else about somebody who had a plan. Their bills stay. */
+export const deleteCustomer = (id: string) => ask<{ id: string }>(`customers/${encodeURIComponent(id)}`, { ends: true });
 
 export const readSubscription = (id: string) => ask<Subscription>(`subscriptions/${encodeURIComponent(id)}`);
 /** It runs until the end of what is paid for. Somebody can take that back until then. */

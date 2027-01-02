@@ -1,6 +1,6 @@
 import { BADGES, DEAL_ENDINGS, labelOf, PROFILE_HIDINGS, saysOurMistake, SELLER_HOLDS, SELLER_REJECTIONS } from "@liber/validators";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { DecideButton } from "../../../../components/admin/decide-button";
 import { PressButton } from "../../../../components/admin/press-button";
 import { ProfileWords } from "../../../../components/admin/profile-words";
@@ -61,7 +61,7 @@ function accessText({ access, since }: Seller, suspended: boolean): Words & { st
 
 /** What somebody sells, and whether they may look for buyers. A request that waits is decided in the bar below the page. */
 export function SellerPart({ active, hasId, person, seller, suspended }: { active: boolean; hasId: boolean; person: PersonPage["person"]; seller: Seller; suspended: boolean }) {
-  const { access, homes, invites, seen, since, twins, unfinished } = seller;
+  const { access, homes, invites, seen, since, unfinished } = seller;
   const [name, fields] = [firstName(person), { seen, userId: person.id }];
   const actions = !active || since ? null : access.status === "PENDING" ? (
     <ConfirmButton action={approveSeller} className="button ghost sm" confirm="Give access" danger={false} fields={fields} label="Give access without a verified home" title={`Give ${person.name} access?`}>
@@ -88,12 +88,6 @@ export function SellerPart({ active, hasId, person, seller, suspended }: { activ
     <Part actions={actions} title="Seller">
       <State means={means} {...accessText(seller, suspended)} />
       {again ? <p className="soft">Rejected before{access.at ? <>, <Ago at={access.at} sentence /></> : null}: {access.reason}</p> : null}
-      {twins.length ? (
-        <p className="soft">
-          {twins.length === 1 ? "Another account has" : "Other accounts have"} the same name:{" "}
-          {twins.map(({ email, href }, index) => <Fragment key={href}>{index ? ", " : ""}<Link className="link" href={href}>{email}</Link></Fragment>)}
-        </p>
-      ) : null}
       {invites.sent ? <Counts className="soft" parts={[`${countOf(invites.sent, "invite")} sent`, `${invites.answered} answered`]} /> : null}
       {homes.list.length ? (
         <ul className="rows">

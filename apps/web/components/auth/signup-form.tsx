@@ -37,7 +37,7 @@ export function SignupForm({ next, role }: { next: string; role?: SignupRole }) 
         <EmailField enterKeyHint="next" />
         <PasswordField fresh />
         <SubmitButton className="button lg block">Create account</SubmitButton>
-        <p className="fine">By creating an account you agree to our <a className="link" href="/terms" target="_blank">terms</a> and <a className="link" href="/privacy" target="_blank">privacy policy</a>.</p>
+        <p className="fine">By creating an account you say that you are 18 or older, and agree to our <a className="link" href="/terms" target="_blank">terms</a> and <a className="link" href="/privacy" target="_blank">privacy policy</a>.</p>
       </ActionForm>
       <div className={styles.foot}><p>Have an account? <AuthLink href={withNext("/login", next)}>Log in</AuthLink></p></div>
     </>

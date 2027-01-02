@@ -66,7 +66,7 @@ export type HomeCase = {
   unfinished: DealCount;
 };
 
-const paperThen = { id: true, reviewStatus: true } as const;
+const paperThen = { fileRemovedAt: true, id: true, reviewStatus: true } as const;
 
 /** A home with everything an admin needs to decide whose it is. The caller has checked that it is an admin who asks. */
 export async function homeCase(id: string, adminId: string): Promise<HomeCase | null> {
@@ -103,7 +103,7 @@ export async function homeCase(id: string, adminId: string): Promise<HomeCase | 
       return {
         at: one.reviewedAt.toISOString(), by: one.reviewer && accountName(one.reviewer), forOldAddress: one.propertyIdentityVersion !== row.identityVersion, id: one.id,
         papers: ([["Photo ID", one.governmentIdDocument, papers.photoId], ["Tax bill or deed", one.addressEvidenceDocument, papers.address]] as const)
-          .flatMap(([label, then, now]) => (!then || then.reviewStatus === "WITHDRAWN" || then.id === now?.id ? [] : [{ id: then.id, label }])),
+          .flatMap(([label, then, now]) => (!then || then.reviewStatus === "WITHDRAWN" || then.fileRemovedAt || then.id === now?.id ? [] : [{ id: then.id, label }])),
         reason: one.notes,
         what: one.decision === "APPROVED" ? "APPROVED" : isOurMistake(reasonIn(one.checklist)) ? "REOPENED" : takenBack ? "TAKEN_BACK" : "REJECTED",
       };

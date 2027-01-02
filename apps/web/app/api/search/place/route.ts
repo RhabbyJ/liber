@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       return privateJson(await placeOfPosition(asked.at));
     }
     await limitAddresses(who);
-    return privateJson(await placeOfAddress(asked.text));
+    return privateJson(await placeOfAddress(asked.text, { guest: !viewer }));
   } catch (error) {
     unstable_rethrow(error);
     return errorResponse("POST /api/search/place", error);

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CLOSED } from "../account/door";
+import { suspendPerson } from "../admin/accounts";
 import { admin, logged, told } from "../admin/fixtures.test-helper";
 import type { Tx } from "../core/db";
 import { sendForReview, verifyOwnHome } from "../homes/ownership";
@@ -93,6 +95,29 @@ describe("a home without papers", () => {
     await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "PENDING" }, where: { id: other.homeId } });
     expect(await verifyOwnHome((await sessionUser(tx, twin.sellerId))!, { homeId: twin.homeId, statement: "yes", version: 1 })).toBe("PAPER");
     expect(await statusOf(tx, twin.homeId)).toBe("NOT_SUBMITTED");
+  }));
+
+  it("is not verified for somebody who was refused or shut out with another account, nor where anybody was refused", () => undone(async (tx) => {
+    const avery = await admin(tx);
+    const first = await setting(tx);
+    await tx.sellerProperty.update({ data: { ownershipVerificationStatus: "PENDING" }, where: { id: first.homeId } });
+    await verifyOwnHome((await sessionUser(tx, first.sellerId))!, { homeId: first.homeId, statement: "yes", version: 1 });
+    await suspendPerson(avery, { reason: "FALSE_INFORMATION", userId: first.sellerId });
+    await tx.sellerProperty.update({ data: { archivedAt: new Date(), ownershipVerificationStatus: "NOT_SUBMITTED" }, where: { id: first.homeId } });
+    const tries = async ({ homeId, sellerId }: { homeId: string; sellerId: string }) => verifyOwnHome((await sessionUser(tx, sellerId))!, { homeId, statement: "yes", version: 1 });
+    // The same person with a new account, also when the account goes by another name.
+    const again = await setting(tx);
+    await tx.user.update({ data: { name: "Lena Ellis" }, where: { id: again.sellerId } });
+    expect(await tries(again)).toBe("PAPER");
+    // Closing an account is no reason to doubt anybody.
+    await tx.user.update({ data: { suspendedByUserId: null, suspendedReason: CLOSED }, where: { id: first.sellerId } });
+    await tx.propertyVerificationDecision.deleteMany({ where: { propertyId: first.homeId } });
+    expect(await tries(again)).toBe("VERIFIED");
+
+    await rejectHome(avery, { propertyId: again.homeId, reason: "NEW_OWNER", seen: (await homeCase(again.homeId, avery))!.seen });
+    const stranger = await setting(tx, { id: "OMAR HADDAD", owner: "HADDAD OMAR" });
+    await tx.user.update({ data: { name: "Omar Haddad" }, where: { id: stranger.sellerId } });
+    expect(await tries(stranger)).toBe("PAPER");
   }));
 
   it("still needs its paper when it is sent for a review", () => undone(async (tx) => {

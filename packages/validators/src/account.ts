@@ -24,12 +24,14 @@ export function passwordProblem(password: string) {
 
 /** Eight, because Supabase itself takes guesses, too, from people who go past this site and its limits. */
 export const CODE_LENGTH = 8;
+/** What every authenticator app shows. */
+export const LOGIN_CODE_LENGTH = 6;
 
 /** The digits of a code, also out of "Your code is 1234 5678" or a whole pasted mail. */
-export function codeFrom(text: string) {
+export function codeFrom(text: string, length = CODE_LENGTH) {
   const plain = text.normalize("NFKC");
   const [whole] = plain.match(/(?<!\d)\d{4}[\s-]?\d{4}(?!\d)/) ?? [];
-  return (whole ?? plain).replace(/\D/g, "").slice(0, CODE_LENGTH);
+  return (whole ?? plain).replace(/\D/g, "").slice(0, length);
 }
 
 const MAIL_DOMAINS = [

@@ -28,6 +28,7 @@ and badges have rules of their own in `verification-documents-badges.md`.
 
 ## How a decision works
 
+- Outside of testing mode nobody is an admin before they have entered the code from their phone (`auth-access.md`).
 - Every page asks `requireSessionRole("ADMIN")` itself and every action has `role: "ADMIN"`. Everybody else gets the answer of an
   unknown address.
 - One transaction locks the row, changes it, writes `audit()` and tells the people it concerns with `notify()`. An entry has to
@@ -80,7 +81,9 @@ and badges have rules of their own in `verification-documents-badges.md`.
 - "Invites and chats" on a person's page names the furthest step of each: a tour, whose turn a letter is, terms aligned, under contract, sold.
   Never what a letter says.
 - A rejected seller can ask again, three times in seven days. A suspended one cannot.
-- Somebody who closed their own account reads as "closed this account" on their page, and "Restore" brings it back.
+- Somebody who closed their own account reads as "closed this account" on their page, and "Restore" brings it back for 30 days. Then, or after
+  "Delete for good", nothing personal is left of it and the page says so (`personal-data.md`).
+- "Verify ID yourself" and "Reset login code" are on the person's page too. Nobody does either for themselves.
 - A person's page says which plan a seller has and where the ID check stands, with the payment in Stripe behind it. Money itself is
   handled there: a full refund ends the ID check and the badge it gave, and one of a bill of this month ends the plan. A home that was
   verified with that check, and a published profile, stay until an admin takes them back.

@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { loginCode } from "./login-code.mjs";
 import { PASSWORD } from "./people.mjs";
 import { BUILT, SITE_URL } from "./stack.mjs";
 
@@ -27,8 +28,15 @@ export async function signIn(keys, email, password = PASSWORD) {
   const client = createServerClient(keys.API_URL, keys.SERVICE_ROLE_KEY, {
     cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: (cookies) => { for (const { name, value } of cookies) jar.set(name, value); } },
   });
-  const { error } = await client.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(`${email} could not sign in: ${error.message}`);
+  // An admin's code ends the logins that have not shown one yet, so two at the same moment can push each other out.
+  for (let left = 3; ; left -= 1) {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(`${email} could not sign in: ${error.message}`);
+    const factor = data.user.factors?.find(({ status }) => status === "verified");
+    const { error: refused } = factor ? await client.auth.mfa.challengeAndVerify({ code: loginCode(), factorId: factor.id }) : {};
+    if (!refused) break;
+    if (left === 1) throw new Error(`${email} could not enter the login code: ${refused.message}`);
+  }
   return [...jar].filter(([, value]) => value).map(([name, value]) => ({ name, value }));
 }
 

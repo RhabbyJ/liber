@@ -133,7 +133,7 @@ export function SearchPage({ area: chosen, buying, first, fitting, footer, homes
               {missing?.length ? <Alert live>{missing.includes("home") ? "We can't find this home among yours." : "We don't know this place, so you see the whole county."}</Alert> : null}
               {unread.length ? <Alert>We didn&apos;t understand part of this link.</Alert> : null}
               {failed && answer && listed(answer) ? <Alert action={<button className="button secondary sm" onClick={retry} type="button">Try again</button>} live tone="bad">{failed} These are the buyers from before.</Alert> : null}
-              {answer?.spent ? <Alert live tone="wait" title={`You've seen ${SHOWN_A_DAY} buyers today.`}>More tomorrow. You can still open everybody from today.</Alert> : null}
+              {answer?.spent ? <Alert live tone="wait" title={`You've seen ${SHOWN_A_DAY} buyers today.`}>{answer.cards ? "More tomorrow. You can still open everybody from today." : "More tomorrow."}</Alert> : null}
             </>}
             saved={saved}
             selling={homes.length > 0}

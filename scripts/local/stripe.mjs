@@ -1,6 +1,6 @@
 // A stand-in for Stripe on this computer: the few answers server/payments/stripe.ts asks for, a page to "pay" on, one to
 // "show an ID" on and one to manage a plan on, and the signed messages to the site. What happens by itself at the real one is
-// a POST here: /pay/<id>/refund, and /plan/<subscription>/renew, /decline, /end or /refund. No money, no ID and no real Stripe
+// a POST here: /pay/<id>/refund, and /plan/<subscription>/renew, /decline, /end, /refund or /dispute. No money, no ID and no real Stripe
 // account is near it.
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -43,6 +43,8 @@ export function startStripe(siteUrl) {
 
   /** Prices, subscriptions and the page to manage them. */
   function plans(method, path, query, fields) {
+    const [, customer] = /^\/v1\/customers\/([^/]+)$/.exec(path) ?? [];
+    if (customer) return method === "DELETE" && [...subscriptions.values()].some((one) => one.customer === customer) ? { deleted: true, id: customer } : undefined;
     const [, kind, id] = /^\/v1\/(prices|subscriptions|payment_intents|billing_portal\/configurations|billing_portal\/sessions)(?:\/([^/]+))?$/.exec(path) ?? [];
     if (kind === "prices" && method === "GET") return { data: [...prices.values()].filter(({ lookup_key }) => query.getAll("lookup_keys[]").includes(lookup_key)) };
     if (kind === "prices") {
@@ -78,7 +80,13 @@ export function startStripe(siteUrl) {
     if (plan) return plan;
     const [, kind, id, action] = /^\/v1\/(checkout\/sessions|identity\/verification_sessions)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path) ?? [];
     const all = kind === "checkout/sessions" ? checkouts : verifications;
+    if (method === "GET" && kind === "checkout/sessions" && !id) return { data: [...checkouts.values()].filter(({ payment_intent: paidWith }) => paidWith && paidWith === query.get("payment_intent")) };
     if (method === "GET") return all.get(id);
+    if (action === "redact") {
+      const session = all.get(id);
+      if (!session || session.redaction) return undefined;
+      return Object.assign(session, { redaction: { status: "processing" }, status: session.status === "verified" ? "verified" : "canceled", url: null, verified_outputs: null });
+    }
     if (action === "expire") return Object.assign(all.get(id), { status: "expired", url: null });
     if (kind === "checkout/sessions" && !id) {
       const session = {
@@ -116,7 +124,7 @@ export function startStripe(siteUrl) {
       goTo(back);
       return;
     }
-    const others = [...prices.values()].filter(({ id }) => id !== item.price.id);
+    const others = [...prices.values()].filter(({ id, metadata }) => metadata.plan && id !== item.price.id);
     html(page(to ? `Change to ${to.name}` : item.price.name, `<form method="post">${to ? button(to.id, "Confirm") : [
       subscription.status === "past_due" ? button("card", "Pay with another card") : "",
       subscription.cancel_at_period_end ? button("keep", "Don't cancel") : button("cancel", "Cancel plan"),
@@ -148,6 +156,7 @@ export function startStripe(siteUrl) {
       if (then === "decline") await change(charge(subscription), { status: "past_due" });
       if (then === "end") await endNow(subscription);
       if (then === "refund") await tell("charge.refunded", { payment_intent: `pi_${subscription.id}`, refunded: true });
+      if (then === "dispute") await tell("charge.dispute.created", { payment_intent: `pi_${subscription.id}` });
       response.writeHead(204).end();
       return;
     }

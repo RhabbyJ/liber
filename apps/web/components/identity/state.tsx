@@ -85,7 +85,9 @@ export function IdentityState(props: Props) {
           {price ? <p>You never need another check. Others see &quot;ID verified&quot; for a year, and renewing it is up to you.</p> : <p>It comes with your plan.</p>}
           {go(price ? `Pay ${price} and start` : "Start ID check")}
           {price && isSelling ? <p className="soft">Plus comes with this check: {homes} homes and {invites} invites in {PLAN_DAYS} days, for {money(monthly)} a month. <PlansLink /></p> : null}
-          <p className="soft">Stripe checks your ID and keeps it. Nobody you meet on LiberDoor sees it. {price ? "If a photo doesn't work out, you try again without paying again." : ""}</p>
+          <p className="soft">Stripe compares your face with the photo on your ID, and keeps the pictures. We keep the name on it, and compare its address when you verify a home. Nobody you meet on LiberDoor sees your ID. <a className="link" href="/privacy#id-check" target="_blank">What happens to your data</a></p>
+          {price ? <p className="soft">If a photo doesn&apos;t work out, you try again without paying again.</p> : null}
+          {writeToUs() ? <p className="soft">You don&apos;t want to take a selfie? We can look at your ID with you another way.<Words text={writeToUs()} /></p> : null}
         </Part>
       );
   }

@@ -18,7 +18,7 @@ const target = { homeId: rowId, version: z.coerce.number().int().min(1) };
 const homeType = z.enum(valuesOf(HOME_TYPES), { error: "Choose the type of home." });
 
 const address = {
-  city: optionalText(60).refine((city) => !city || /\p{L}{2}/u.test(city), "Enter the city."),
+  city: optionalText(60).refine((city) => !city || /^(?=.*\p{L}{2})[^\d,;]+$/u.test(city), "Enter the city."),
   street: plainText(120, { empty: "Enter the street address." })
     .refine((street) => /^\d.*\s\S*\p{L}/u.test(street), "Start with the house number, like 1200 Oak St."),
   unit: optionalText(20),

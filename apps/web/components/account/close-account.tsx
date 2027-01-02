@@ -22,8 +22,8 @@ export function CloseAccount({ ends: { hasDeals, hasProfile, homes, plan }, supp
           <li>You&apos;re logged out on every device.</li>
         </ul>
         <p>
-          We keep your data, and the people you talked with keep those chats.{" "}
-          <Words text={support ? `If you want to come back, or want your data deleted, write to ${support}.` : "Only we can open the account again."} />
+          In 30 days we delete your profile, homes, photos and papers for good. The people you talked with keep those chats and letters.{" "}
+          <Words text={support ? `If you want to come back before that, or want it deleted sooner, write to ${support}.` : "Until then only we can open the account again."} />
         </p>
       </ConfirmButton>
       <form action="/logout" hidden method="post" ref={out}><input name="closed" type="hidden" value="yes" /></form>

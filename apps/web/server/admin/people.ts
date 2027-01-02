@@ -48,6 +48,7 @@ const states = (): Record<string, Prisma.Sql> => ({
 /** Newest first. */
 export async function people({ page, q, role, state }: PeopleQuery): Promise<{ rows: PersonRow[]; total: number }> {
   const found = Prisma.join([
+    Prisma.sql`account."erasedAt" IS NULL`,
     meantBy(q),
     role ? Prisma.sql`${role.toUpperCase()} = ANY (account.roles::text[])` : Prisma.sql`true`,
     states()[state] ?? Prisma.sql`true`,

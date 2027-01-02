@@ -1,4 +1,4 @@
 import type { Job } from "../jobs/job";
-import { settleDue } from "./plans";
+import { remindYearly, settleDue } from "./plans";
 
-export const jobs: Job[] = [{ every: 30, name: "Plans", run: async ({ deadline }) => ({ settled: await settleDue(deadline) }) }];
+export const jobs: Job[] = [{ every: 30, name: "Plans", run: async ({ deadline }) => ({ reminded: await remindYearly(), settled: await settleDue(deadline) }) }];

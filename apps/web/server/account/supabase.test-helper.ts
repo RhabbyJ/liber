@@ -171,6 +171,9 @@ async function mailSignup(tx: Tx, { email, id }: Pick<Row, "email" | "id">) {
   return refusal;
 }
 
+/** What the app on every phone shows in these tests. */
+export const LOGIN_CODE = "123456";
+
 /** One client. `keeps` is false for the one that checks something in passing and leaves no cookies. */
 function client(keeps: boolean) {
   let passing: string | null = null;
@@ -187,6 +190,23 @@ function client(keeps: boolean) {
   }
 
   return {
+    mfa: {
+      async challengeAndVerify({ code, factorId }: { code: string; factorId: string }) {
+        const [id, session = null] = current()?.split(" ") ?? [];
+        const tx = database();
+        if (!id || code !== LOGIN_CODE) return refuse("mfa_verification_failed", 422);
+        await tx.$executeRaw`UPDATE auth.mfa_factors SET status = 'verified' WHERE id = ${factorId}::uuid AND user_id = ${id}::uuid`;
+        await tx.$executeRaw`UPDATE auth.sessions SET aal = 'aal2' WHERE id = ${session}::uuid`;
+        await tx.$executeRaw`DELETE FROM auth.sessions WHERE user_id = ${id}::uuid AND coalesce(aal::text, 'aal1') <> 'aal2'`;
+        return { data: {}, error: null };
+      },
+      async enroll({ friendlyName }: { friendlyName: string }) {
+        const [id] = current()?.split(" ") ?? [];
+        const factorId = randomUUID();
+        await database().$executeRaw`INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret) VALUES (${factorId}::uuid, ${id}::uuid, ${friendlyName}, 'totp', 'unverified', now(), now(), 'SECRET')`;
+        return { data: { id: factorId, totp: { qr_code: "data:image/svg+xml;utf-8,<svg/>", secret: "SECRET" } }, error: null };
+      },
+    },
     async exchangeCodeForSession(code: string) {
       const returned = supabase.returned.get(code);
       if (!returned || jar().get(VERIFIER) !== code) return refuse("bad_code_verifier", 400);
@@ -274,10 +294,11 @@ function client(keeps: boolean) {
       if (supabase.isDown) return down();
       const [id, session = null] = current()?.split(" ") ?? [];
       const tx = database();
-      const [me] = await tx.$queryRaw<{ byCode: boolean; has: boolean; isOld: boolean }[]>`
-        SELECT session.tag = 'code' AS "byCode", encrypted_password IS NOT NULL AS has, session.created_at < now() - interval '1 day' AS "isOld"
+      const [me] = await tx.$queryRaw<{ byCode: boolean; has: boolean; isOld: boolean; lacksCode: boolean }[]>`
+        SELECT coalesce(session.aal::text, 'aal1') <> 'aal2' AND EXISTS (SELECT 1 FROM auth.mfa_factors WHERE user_id = person.id AND status = 'verified') AS "lacksCode", session.tag = 'code' AS "byCode", encrypted_password IS NOT NULL AS has, session.created_at < now() - interval '1 day' AS "isOld"
         FROM auth.users person JOIN auth.sessions session ON session.user_id = person.id WHERE session.id = ${session}::uuid`;
       if (!id || !me) return refuse("session_not_found", 403);
+      if (me.lacksCode) return refuse("insufficient_aal", 401);
       if (password) {
         if (supabase.wantsNewLogin && me.isOld) return refuse("reauthentication_needed", 400);
         if (supabase.wantsPassword && me.has && !me.byCode) {
@@ -329,6 +350,12 @@ function client(keeps: boolean) {
 }
 
 const admin = {
+  mfa: {
+    async deleteFactor({ id, userId }: { id: string; userId: string }) {
+      await database().$executeRaw`DELETE FROM auth.mfa_factors WHERE id = ${id}::uuid AND user_id = ${userId}::uuid`;
+      return { data: { id }, error: null };
+    },
+  },
   async generateLink({ email }: { email: string; type: "magiclink" }) {
     await meanwhile("generateLink");
     const tx = database();

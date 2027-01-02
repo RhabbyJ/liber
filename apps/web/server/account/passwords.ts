@@ -95,7 +95,11 @@ export async function chooseNewPassword(password: string, { address, link }: { a
     return page;
   }
 
-  const { error } = await auth.updateUser({ password });
+  const { error: answer } = await auth.updateUser({ password });
+  // An admin without their phone. The mailbox has proved who they are, and the admin pages ask for the code all the same.
+  const isAdmin = answer?.code === "insufficient_aal";
+  if (isAdmin) await putPassword(auth, { email: account.email, password, userId: account.id });
+  const error = isAdmin ? null : answer;
   // Their old one after all: it works, which is what they came for.
   if (error && error.code !== "same_password") throw await refused(error, { doing: "set a new password" });
   if (error) await auth.signOut({ scope: "others" });
@@ -130,8 +134,13 @@ export async function changePassword({ current, email, password, userId }: { cur
   const { error } = await auth.updateUser({ current_password: current, password });
   if (!error) return;
   if (error.code === "same_password") throw invalid("That's the password you have now.", { password: "That's the password you have now." });
-  if (error.code !== "reauthentication_needed") throw await refused(error, { doing: "change a password" });
   // Supabase can be set to ask people to log in again first. They just gave their password, which is the same.
+  if (error.code !== "insufficient_aal" && error.code !== "reauthentication_needed") throw await refused(error, { doing: "change a password" });
+  await putPassword(auth, { email, password, userId });
+}
+
+/** In our own name, for somebody who has proved already that the account is theirs. It ends every login, so this one begins anew. */
+async function putPassword(auth: BrowserAuth, { email, password, userId }: { email: string; password: string; userId: string }) {
   const { error: failed } = await adminAuth().updateUserById(userId, { password });
   if (failed) throw await refused(failed, { doing: "change a password" });
   const { error: lost } = await auth.signInWithPassword({ email, password });

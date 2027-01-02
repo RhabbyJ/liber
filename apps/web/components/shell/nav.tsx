@@ -9,7 +9,7 @@ import { Icon } from "../icon";
 import { navItems } from "./nav-items";
 
 /** The links in the top bar of a desktop and the tabs at the bottom of a phone: the same ones, placed by shell.css. */
-export function ShellNav({ messagingEnabled, roles }: { messagingEnabled: boolean; roles: AppRole[] }) {
+export function ShellNav({ adminStep, messagingEnabled, roles }: { adminStep: boolean; messagingEnabled: boolean; roles: AppRole[] }) {
   // The page underneath, not the address: a buyer opened over Saved leaves Saved highlighted.
   const pathname = `/${useSelectedLayoutSegments().filter((part) => !part.startsWith("(")).join("/")}`;
   // The map as it was left. Pressed on the map itself it begins anew.
@@ -24,7 +24,7 @@ export function ShellNav({ messagingEnabled, roles }: { messagingEnabled: boolea
 
   return (
     <nav aria-label="Main" className="shell-nav">
-      {navItems(roles, messagingEnabled).map((item) => {
+      {navItems(roles, messagingEnabled, adminStep).map((item) => {
         const count = counts[item.href];
         return (
           <Link

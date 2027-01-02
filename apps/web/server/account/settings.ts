@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { avatarColorNames, avatarVariant } from "../../lib/avatar-variant";
+import { TERMS_VERSION } from "../../lib/terms";
 import { defaultPathForSessionUser } from "../auth-intent";
 import { action } from "../core/action";
 import { conflict, invalid } from "../core/errors";
@@ -17,6 +18,7 @@ import { browserAuth, refused } from "./door";
 import * as input from "./input";
 import { changeMyName } from "./me";
 import { changePassword } from "./passwords";
+import { beginSecondStep, takeLoginCode } from "./second-step";
 import { addSide } from "./sides";
 
 const HOUR = 60 * 60;
@@ -42,7 +44,7 @@ export const saveColor = action({
 export const chooseRole = action({
   input: z.object({ name: input.fullName, role: input.role }), limit: { max: 20, name: "account-role", per: HOUR }, name: "account.role",
 }, async ({ input: introduction, user }) => {
-  if (!user.roles.length) await introduce(user.id, introduction);
+  if (!user.roles.length && !user.adminStep) await introduce(user.id, introduction);
   const me = await getSessionUser();
   if (!me?.roles.length) throw conflict("This didn't work. Load the page again.");
   if (me.roles.includes("SELLER")) await askForSellerAccess(me.id);
@@ -63,6 +65,21 @@ export const savePassword = action({ input: z.object({ current: input.password, 
   await changePassword({ current, email: user.email, password, userId: user.id }, await visitor());
   refresh();
   return { message: "Password changed. Other devices are logged out." };
+});
+
+/** The terms have changed since they signed up. */
+export const acceptTerms = action({ input: z.object({}), limit: { max: 20, name: "account-terms", per: HOUR }, name: "account.terms" }, async ({ user }) => {
+  await prisma.user.update({ data: { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION }, select: { id: true }, where: { id: user.id } });
+  refresh();
+});
+
+export const setUpLoginCode = action({ input: z.object({}), limit: { max: 20, name: "account-login-code", per: HOUR }, name: "account.login-code-set-up" }, async ({ user }) => ({ data: await beginSecondStep(user) }));
+
+/** Whoever gets here knows the password already, so the tries are few. */
+export const enterLoginCode = action({ input: z.object({ code: input.loginCode, next: input.next }), limit: { max: 20, name: "login-code", per: HOUR }, name: "account.login-code" }, async ({ input: { code, next }, user }) => {
+  await takeLoginCode(user, code);
+  refresh(); // the navigation around the next page depends on the role
+  return { next: next ?? "/admin" };
 });
 
 /** The browser logs out afterwards, see components/account/close-account.tsx. */

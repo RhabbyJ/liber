@@ -32,6 +32,9 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   takes the place of a malware scanner. The original is deleted before the paper counts.
 - A file that cannot be drawn is refused with the reason: a password, more than 25 pages, broken, or not a PDF or photo at all.
 - `isRendered` says that a file was made this way. One from before is drawn the first time somebody opens it, and the original goes then.
+- Its pictures are deleted 30 days after it stopped counting: the badge has ended, a newer one took its place, it was refused or the
+  home is gone (`old-papers.ts`). So is one that nobody was asked to look at for that long, and the photo ID beside a refused bill. What was decided stays, and the page of the case says that the paper was deleted.
+- Each place to send one asks to black out account and Social Security numbers: nobody here needs them.
 - PDFium runs as WebAssembly inside of the request, one instance for each file, with limits for pages, pixels and time.
 
 ## Homes
@@ -39,6 +42,8 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
 - **By itself** (`verifyByRecords`), when all of this is true: the seller gave their word for this address, Stripe has checked their
   ID, the county's owner is the name on it, and the address on it is this home. Both are needed: names repeat, and a tenant
   lives there too. It is asked when the seller presses "Verify with my ID", when they send papers, and when their check passes.
+- Records count only for this very address. Melissa answers with the nearest one it knows when it doesn't know the one asked for
+  (`records-answer.ts`).
 - It does nothing when an admin has said anything about this home at this address before or no to any home of this seller, when another account claims the address
   or has it, when the seller was refused or is on hold, and with Stripe's real test keys, where anybody passes (`isProof`). The home
   then goes the way of the papers.
@@ -65,14 +70,20 @@ buyer's side in `buyer-profile.md`, the seller's in `seller-properties.md`, the 
   `heardFromStripe`). The page asks as well, so nobody waits for a message that got lost.
 - Paid once is paid: an open payment page is used again, and a failed check goes on without another payment. So does one whose ID has
   another name: they take that name over, or show another ID (`anotherId`).
+- **By hand** (`checkByHand`): an admin looks at ID and face together, for somebody who doesn't want to take a selfie for Stripe. It is free, takes
+  the place of a check that was begun, and what Stripe had of that is deleted. Nobody does it for themselves, no picture of the ID is kept,
+  and the badge says "LiberDoor" as its source. Where a face is measured, the law in some states wants another way to be there.
+- Another account with the same name, its own or the one on its ID, is shown to the admin beside the case (`same-name.ts`). When an admin has
+  shut that one out, nothing is verified by itself: it may be the same person again, or only the same name.
 - A check gives its badge once (`badgeGivenAt`). When an admin ends that badge, publishing again does not bring it back.
-- A full refund ends a check, also a passed one, and the badge it gave, and the person hears of it. A part of the money changes nothing.
+- A full refund or a dispute ends a check, also a passed one, and the badge it gave, and the person hears of it. A part of the money changes nothing.
   Homes verified with it stay verified: an admin who wants that otherwise takes the approval back.
 - Whatever changes a name holds the account's row first, as the check does. Otherwise somebody could be verified and carry another name.
 - `requireIdentity()` stands in front of the first publishing and of every invite, on the server. Without Stripe's keys it lets everybody by.
   `checkAhead()` says the same to the pages before, with the price or that it is paid, so that nobody meets it at the last button.
 - Every paid plan includes the check (`includesCheck`), so nobody pays for it twice. A check made with a test key counts only while the site
   has one: `isLive`.
+- What Stripe keeps for us goes when the check has run out, was refunded or never finished (`forget.ts`, `personal-data.md`).
 - After a change of the name `compareAgain()` looks whether the checked ID still fits.
 - `verifyHomesOf()` goes through the seller's homes as soon as the ID is checked. A home that it does not settle needs one paper, and
   the seller hears so (`HOME_NEEDS_PAPER`).

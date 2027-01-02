@@ -171,7 +171,7 @@ const UNPROVEN = {
 
 /**
  * Brings an archived home back as it was. Only one account can have an address verified: when another one has got there in the
- * meantime, this home has to be verified again (`again`), and nobody hears why.
+ * meantime, this home has to be verified again (`again`), and nobody hears why. So does one that was sold here.
  */
 export async function returnHome(user: SessionUser, { homeId }: { homeId: string }): Promise<{ again: boolean }> {
   requireSellerWrites(user);
@@ -186,7 +186,7 @@ export async function returnHome(user: SessionUser, { homeId }: { homeId: string
     await refuseWhenListFull(tx, user.id);
     const verified = home.ownershipVerificationStatus === "APPROVED";
     if (verified) await lockAddress(tx, home.addressFingerprint);
-    const again = verified && await verifiedTwin(tx, home) !== null;
+    const again = verified && (await verifiedTwin(tx, home) !== null || await tx.loiNegotiation.count({ take: 1, where: { propertyId: homeId, saleClosedAt: { not: null } } }) > 0);
     await tx.sellerProperty.update({ data: { archivedAt: null, ...(again ? UNPROVEN : {}) }, select: { id: true }, where: { id: homeId } });
     return { again };
   });

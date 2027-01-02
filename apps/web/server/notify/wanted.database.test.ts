@@ -184,6 +184,7 @@ const CASES: Record<keyof typeof STILL_TRUE, Case> = {
   PLAN_CHANGED: plan({}, { renews: false }),
   PLAN_ENDING: plan({ renews: false }, { renews: true }),
   PLAN_UNPAID: plan({ status: "UNPAID" }, { status: "ACTIVE" }),
+  PLAN_YEARLY: plan({}, { renews: false }),
   PRICE_CHANGED: async (tx) => {
     const deal = await waitingDeal(tx);
     return { over: () => end(tx, deal, "WITHDRAWN"), subjectId: `${deal.inviteId}:2`, userId: deal.buyerId };

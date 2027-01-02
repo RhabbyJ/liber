@@ -5,11 +5,13 @@
 //   seller@liber.test      an approved seller with two invite-ready homes, a draft and saved buyers
 //   seller2@liber.test     another approved seller, for the other side of the buyer's inbox
 //   newseller@liber.test   a seller still waiting for approval
-//   admin@liber.test       an admin with documents, a seller and a report to review
+//   admin@liber.test       an admin with documents, a seller and a report to review. After the password: npm run dev -- code
 //   buyer2 … buyer60       the other buyers on the map
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { giveLoginCodes } from "./login-code.mjs";
+import { TERMS_VERSION } from "../../apps/web/lib/terms.ts";
 import { photoVariants } from "../../apps/web/server/photos/variants.ts";
 
 // The Supabase library is installed for the web app only.
@@ -53,6 +55,9 @@ export async function seedPeople(client, keys) {
   const { rows: [seller] } = await client.query(`SELECT id FROM public."User" WHERE email = 'seller@liber.test'
     AND EXISTS (SELECT 1 FROM public."Invite" WHERE "sellerId" = "User".id)`);
   if (seller) {
+    const { rows } = await client.query(`SELECT id FROM public."User" WHERE email = 'admin@liber.test'`);
+    await giveLoginCodes(client, rows.map(({ id }) => id));
+    await client.query(`UPDATE public."User" SET "termsVersion" = $1, "termsAcceptedAt" = now() WHERE email LIKE '%@liber.test' AND "termsVersion" IS DISTINCT FROM $1`, [TERMS_VERSION]);
     // Real invites close after 48 hours. Keep the unanswered test invites open: new ones for long, seen ones for a little while.
     await client.query(`UPDATE public."Invite" SET "sentAt" = timezone('utc', now()) - left_open.since, "expiresAt" = timezone('utc', now()) - left_open.since + interval '48 hours'
       FROM (VALUES (true, interval '1 hour'), (false, interval '43 hours')) AS left_open(fresh, since)
@@ -113,8 +118,9 @@ export async function createAccounts(client, supabase, people) {
     })));
   }
   for (const [index, { name, role }] of people.entries()) {
-    await client.query(`UPDATE public."User" SET name = $2, roles = ARRAY[$3]::public."UserRole"[] WHERE id = $1`, [ids[index], name, role]);
+    await client.query(`UPDATE public."User" SET name = $2, roles = ARRAY[$3]::public."UserRole"[], "termsVersion" = $4, "termsAcceptedAt" = now() WHERE id = $1`, [ids[index], name, role, TERMS_VERSION]);
   }
+  await giveLoginCodes(client, ids.filter((_, index) => people[index].role === "ADMIN"));
   return ids;
 }
 

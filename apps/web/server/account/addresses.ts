@@ -1,5 +1,5 @@
 import { prisma } from "@liber/db";
-import { AppError, invalid, waitText } from "../core/errors";
+import { AppError, conflict, invalid, waitText } from "../core/errors";
 import { limit } from "../core/limit";
 import { refusedCode } from "./codes";
 import { browserAuth, linkTarget, passingAuth, refused } from "./door";
@@ -54,6 +54,7 @@ async function sendAddressCodes(email: string) {
   const { error } = await (await browserAuth()).updateUser({ email }, { emailRedirectTo: linkTarget() });
   if (!error) return;
   if (error.code === "email_exists") throw cannotBeUsed();
+  if (error.code === "insufficient_aal") throw conflict("Open the admin pages and enter your login code first. Then change your email.");
   const refusal = await refused(error, { doing: "change an address", email });
   throw refusal.code === "NEEDS_CHECK" ? cannotBeUsed() : refusal;
 }

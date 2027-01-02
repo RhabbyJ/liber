@@ -42,7 +42,9 @@ everything that hangs on them. In the code, `server/deals/deals.ts` is the one p
   end with the old address. Other spelling changes nothing.
 - **An invite** needs an approved seller, a ready home and a buyer who can be found; only one at a time for the same three.
   It opens the conversation in the same step.
-- **A conversation** numbers its lines without gaps, only its two people write, and nothing sent can be changed or removed.
+- **A conversation** numbers its lines without gaps, only its two people write, and nothing sent can be changed or removed. The one
+  exception is `forget_deals`, for chats whose two people have both been deleted (`personal-data.md`).
+- **A deleted account** keeps its empty row, suspended for good (`erasedAt`).
 - **A letter of intent** needs an open deal. One is open at a time, the two sides take turns, and versions and events
   cannot be changed. What became of agreed terms stands in dates of their own (`contractAt`, `saleClosedAt`, `fellThroughAt`).
 - **A report** is about one message or about one buyer's page, and keeps what was said there at that moment.

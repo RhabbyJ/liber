@@ -102,6 +102,7 @@ export const STILL_TRUE = {
   PLAN_CHANGED: found(({ id }) => Prisma.sql`SELECT 1 FROM public."SellerSubscription" WHERE id = ${id} AND status = 'ACTIVE' AND renews`),
   PLAN_ENDING: found(({ id }) => Prisma.sql`SELECT 1 FROM public."SellerSubscription" WHERE id = ${id} AND status = 'ACTIVE' AND NOT renews`),
   PLAN_UNPAID: found(({ id }) => Prisma.sql`SELECT 1 FROM public."SellerSubscription" WHERE id = ${id} AND status = 'UNPAID'`),
+  PLAN_YEARLY: found(({ id }) => Prisma.sql`SELECT 1 FROM public."SellerSubscription" WHERE id = ${id} AND status = 'ACTIVE' AND renews`),
   PRICE_CHANGED: deal("OPEN", "WAITING"),
   PROFILE_AWAY: profileIs("ACTIVE", true),
   PROFILE_HIDDEN: profileIsHidden(true),

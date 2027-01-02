@@ -33,6 +33,7 @@ it("says what is known about somebody, and nothing about most people", () => {
   expect(knownText({ open: 0, reports: 0, suspendedBefore: false })).toBe("");
   expect(knownText({ open: 0, reports: 1, suspendedBefore: false })).toBe("1 report");
   expect(knownText({ open: 1, reports: 1, suspendedBefore: false })).toBe("1 report, not decided");
+  expect(knownText({ open: 0, reports: 1, sameName: true, suspendedBefore: false })).toBe("Same name as an account we shut or refused, 1 report");
   expect(knownText({ open: 1, reports: 2, suspendedBefore: true })).toBe("Suspended before, 2 reports, 1 not decided");
 });
 

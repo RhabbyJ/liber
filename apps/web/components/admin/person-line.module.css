@@ -16,6 +16,16 @@
   overflow-wrap: anywhere;
 }
 
+/* What speaks against them can be several things, too long for one line of a phone. */
+.line :global(.status) {
+  align-items: start;
+  white-space: normal;
+}
+
+.line :global(.status)::before {
+  margin-top: 6px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .name:hover {
     text-decoration: underline;

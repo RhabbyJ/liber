@@ -33,14 +33,15 @@ const UNPROVEN = { attestationVersion: null, authorityAttestedAt: null, authorit
 const OAK = { street: "1200 Oak St", zip: "91104" };
 
 /** Lookups that know exactly this address. */
-function lookups(street: string, { records }: { records?: object } = {}) {
+function lookups(street: string, { records }: { records?: { Records: object[] } } = {}) {
   vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "pk.test");
   if (records) vi.stubEnv("MELISSA_LICENSE_KEY", "key");
   const place = { features: [{ properties: {
     context: { address: { address_number: street.split(" ")[0] }, place: { name: "Pasadena" }, postcode: { name: "91104" }, region: { region_code: "CA" } },
     coordinates: { latitude: 34.1684, longitude: -118.129 }, name: street,
   } }] };
-  vi.stubGlobal("fetch", async (address: string) => { asked.push(new URL(address)); return Response.json(address.includes("mapbox") ? place : records); });
+  const of = (at: URL) => records && { Records: records.Records.map((one) => ({ ...one, PropertyAddress: { Address: at.searchParams.get("ff")!.split(",")[0], Zip: "91104" } })) };
+  vi.stubGlobal("fetch", async (address: string) => { const at = new URL(address); asked.push(at); return Response.json(address.includes("mapbox") ? place : of(at)); });
 }
 
 describe("the parts of a home", () => {
@@ -421,6 +422,14 @@ describe("archiving", () => {
     expect(await told(tx, second)).toEqual([]);
   }));
 });
+
+it("a home that was sold here has to be verified again when it comes back", () => undone(async (tx) => {
+  const { letterId, propertyId, sellerId } = await sentLetter(tx);
+  await tx.loiNegotiation.update({ data: { closedAt: new Date(), contractAt: new Date(), outcomeByUserId: sellerId, saleClosedAt: new Date(), status: "TERMS_ALIGNED" }, where: { id: letterId } });
+  await tx.sellerProperty.update({ data: { archivedAt: new Date() }, where: { id: propertyId } });
+  expect(await as(sellerId, () => returnHome(null, form({ homeId: propertyId })))).toEqual({ message: "Home is back on your list. It has to be verified again.", ok: true });
+  expect(await rowOf(tx, propertyId)).toMatchObject(UNPROVEN);
+}));
 
 describe("deleting", () => {
   const remove = (who: string, homeId: string) => as(who, () => deleteHome(null, form({ homeId })));

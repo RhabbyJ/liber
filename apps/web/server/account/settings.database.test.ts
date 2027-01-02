@@ -5,12 +5,13 @@ vi.mock("../supabase", async () => (await import("./supabase.test-helper")).supa
 vi.mock("@supabase/supabase-js", async () => (await import("./supabase.test-helper")).clientMock);
 vi.mock("./limits", async (original) => ({ ...await original<typeof import("./limits")>(), evenly: async () => undefined }));
 
+import { TERMS_VERSION } from "../../lib/terms";
 import type { Tx } from "../core/db";
 import { as, form, undone } from "../test/database";
 import { submitAddressLink, submitLogIn } from "./actions";
 import { newAddressOf } from "./addresses";
 import { isNameChecked, isOpenElsewhere } from "./me";
-import { chooseRole, confirmEmailChange, logOutOthers, resendEmailCodes, saveColor, saveName, savePassword, startEmailChange } from "./settings";
+import { acceptTerms, chooseRole, confirmEmailChange, logOutOthers, resendEmailCodes, saveColor, saveName, savePassword, startEmailChange } from "./settings";
 import { account, browser, freshSupabase, goes, later, mailTo, supabase } from "./supabase.test-helper";
 import { linkBehind, sealLink } from "./tokens";
 
@@ -29,6 +30,16 @@ const me = (tx: Tx, id: string) => tx.user.findUnique({ select: { avatarVariant:
 const olderBy = (tx: Tx, id: string, seconds: number) => tx.$executeRaw`UPDATE auth.users SET email_change_sent_at = now() - make_interval(secs => ${seconds}) WHERE id = ${id}::uuid`;
 
 beforeEach(freshSupabase);
+
+it("whoever signed up under older terms is asked about the new ones, once", () => undone(async (tx) => {
+  const { act, here, id } = await signedIn(tx);
+  const ask = async () => (await here(async () => (await vi.importActual<typeof import("../session")>("../session")).getSessionUser()))?.hasOldTerms;
+  await tx.user.update({ data: { termsVersion: "2026-01-01" }, where: { id } });
+  expect(await ask()).toBe(true);
+  expect(await act(acceptTerms)).toMatchObject({ ok: true });
+  expect(await ask()).toBeUndefined();
+  expect(await tx.user.findUniqueOrThrow({ select: { termsAcceptedAt: true, termsVersion: true }, where: { id } })).toEqual({ termsAcceptedAt: expect.any(Date), termsVersion: TERMS_VERSION });
+}));
 
 describe("name and color", () => {
   it("are theirs to change until papers with the name are checked", () => undone(async (tx) => {

@@ -43,7 +43,8 @@ describe("the mails", () => {
     if (text) expect(text).toMatch(/[.?]$/);
     expect(`${subject} ${text}|`).not.toMatch(ODD);
     // Others may read a mail. It says until when and never how long, because nobody knows when it is opened.
-    expect(`${subject} ${text}`).not.toMatch(/Maya|Nora|Grove|Pasadena|\$|1,?195|first page|funds|\b\d+ (hours?|days?)\b|conversation/i);
+    // What a plan costs is on the price list, and the law wants it in there.
+    expect(`${subject} ${kind.startsWith("PLAN_") ? text.replace("$19", "") : text}`).not.toMatch(/Maya|Nora|Grove|Pasadena|\$|1,?195|first page|funds|\b\d+ (hours?|days?)\b|conversation/i);
     // Twelve of these a week: the text repeats nothing of the line above it.
     expect(text).not.toContain(subject);
     expect(mailOf(kind)!.preference).toMatch(/^email/);

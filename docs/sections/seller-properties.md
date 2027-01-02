@@ -61,7 +61,8 @@ buyers (`invites.md`). How many homes fit in a plan is in `plans.md`. It is neve
   lookup knows exactly this address. Otherwise it counts for its ZIP code: a guess would show the wrong buyers. `locatedAt` says
   that the lookup has answered; while it is empty, `positions.ts` asks again once a day.
 - Address lookups and public records cost money. An address that is saved is looked up at most 30 times a day for one seller. Both have limits for each person and for everybody together in a day,
-  public records also for 30 days, because Melissa gives 1,000 free credits a month. The owner they name is kept for the admin, and
+  public records also for 30 days, because Melissa gives 1,000 free credits a month. Guests together can use up a third of a day's address
+  lookups at the most, so they never take them from sellers. Records of another address than the one asked for are thrown away. The owner they name is kept for the admin, and
   typing the address by hand always works. What public records said is marked until the seller saves the details.
 - `changedAt` is when something buyers can see was changed last. A save that changes nothing does not count.
 - A seller without a verified home, or who was refused, can do all of this, except find and invite buyers. One on hold sees every

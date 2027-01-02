@@ -44,6 +44,9 @@ const fromTesting = ({ admin = true, seller }: Details) => `got ${listOf([...(ad
  */
 const RULES: Record<string, Rule> = {
   "admin.added": { kind: "people", text: "made {it} an admin" },
+  "admin.code_added": { kind: "people", text: "set up their login code" },
+  "admin.code_reset": { kind: "people", text: "reset the login code of {it}" },
+  "identity.checked": { kind: "people", text: "checked the ID of {it}" },
   "admin.kept": { kind: "people", text: ({ self }) => (self ? "stayed an admin after testing mode" : "kept {it} as an admin") },
   "admin.removed": { kind: "people", text: "took the admin role from {it}" },
   "badge.date_changed": { kind: "documents", text: (details) => (until(details) ? `changed {it}, which counts ${until(details)} now` : "changed until when {it} counts") },
@@ -61,6 +64,7 @@ const RULES: Record<string, Rule> = {
   "home.test_approved": { kind: "homes", text: "opened {it} as a test home" },
   "home.test_ended": { kind: "homes", text: "ended the test approval of {it}" },
   "person.closed": { kind: "people", text: "closed their own account" },
+  "person.erased": { clock: true, kind: "people", text: "deleted a closed account for good, with its profile, homes and papers" },
   "person.renamed": { kind: "people", text: ({ to }) => `changed the name of {it} to ${typeof to === "string" ? to : "another one"}` },
   "person.restored": { kind: "people", text: "restored {it}" },
   "person.side_added": { kind: "people", text: ({ side }) => `started ${side === "SELLER" ? "selling" : "buying"}, too` },

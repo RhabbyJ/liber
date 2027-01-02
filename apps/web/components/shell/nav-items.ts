@@ -14,8 +14,8 @@ const PHONE_TABS = 5;
 const under = (...roots: string[]) => (pathname: string) =>
   roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 
-/** The places a signed-in person can go, in the order of the top bar. Pages opened from the map keep Map highlighted. */
-export function navItems(roles: AppRole[], messagingEnabled: boolean): NavItem[] {
+/** The places a signed-in person can go, in the order of the top bar. `adminStep`: an admin who still has to enter their login code. Pages opened from the map keep Map highlighted. */
+export function navItems(roles: AppRole[], messagingEnabled: boolean, adminStep = false): NavItem[] {
   const buyer = roles.includes("BUYER");
   const seller = roles.includes("SELLER");
   const admin = roles.includes("ADMIN");
@@ -37,7 +37,7 @@ export function navItems(roles: AppRole[], messagingEnabled: boolean): NavItem[]
     items.push({ href: "/messages", icon: "message", isActive: under("/messages", "/negotiations", "/tours"), label: "Messages", phoneOrder: 3 });
   }
   if (buyer) items.push({ href: "/buyer/profile", icon: "user", isActive: under("/buyer/profile", "/buyer/badges"), label: "Profile", phoneOrder: 4 });
-  if (admin) items.push({ href: "/admin", icon: "shield", isActive: under("/admin"), label: "Admin", phoneOrder: 6 });
+  if (admin || adminStep) items.push({ href: "/admin", icon: "shield", isActive: under("/admin"), label: "Admin", phoneOrder: 6 });
 
   const onPhone = new Set([...items].sort((a, b) => a.phoneOrder - b.phoneOrder).slice(0, PHONE_TABS).map((item) => item.href));
   return items.map(({ href, icon, isActive, label }) => ({ href, icon, isActive, label, ...(onPhone.has(href) ? {} : { phoneExtra: true }) }));

@@ -17,11 +17,18 @@ const PLACE = { features: [{ properties: {
 } }] };
 
 let asked: URL[];
+/** The address of the record they answer with, when it is not the one that was asked for. */
+let recorded: { Address: string; Zip: string } | null;
 beforeEach(() => {
+  recorded = null;
   asked = [];
   vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", "");
   vi.stubEnv("MELISSA_LICENSE_KEY", "");
-  vi.stubGlobal("fetch", async (address: string) => { asked.push(new URL(address)); return Response.json(address.includes("mapbox") ? PLACE : RECORD); });
+  vi.stubGlobal("fetch", async (address: string) => {
+    const at = new URL(address);
+    asked.push(at);
+    return Response.json(address.includes("mapbox") ? PLACE : { ...RECORD, Records: [{ ...RECORD.Records[0], PropertyAddress: recorded ?? { Address: at.searchParams.get("ff")!.split(",")[0], Zip: "91104" } }] });
+  });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -56,6 +63,20 @@ describe("adding a home", () => {
     // The same address again costs nothing.
     await addHome(await userOf(tx, await seller(tx)), OAK);
     expect(asked).toHaveLength(2);
+  }));
+
+  it("takes nothing from a record of another address, however the question was put", () => undone(async (tx) => {
+    vi.stubEnv("MELISSA_LICENSE_KEY", "key");
+    const user = await userOf(tx, await seller(tx));
+    for (const [at, street, unit] of [[{ Address: "1310 Oak St", Zip: "91104" }, "1311 Oak St", null], [{ Address: "1312 Oak St", Zip: "91001" }, "1312 Oak St", null], [{ Address: "1313 Oak St", Zip: "91104" }, "1313 Oak St", "Unit 4"]] as const) {
+      recorded = at;
+      const { homeId } = await addHome(user, { ...OAK, street, unit });
+      expect(await rowOf(tx, homeId), street).toMatchObject({ bedrooms: null, providerPropertyId: null, recordOwner: null });
+      await tx.sellerProperty.update({ data: { archivedAt: new Date() }, where: { id: homeId } });
+    }
+    recorded = { Address: "1314 OAK STREET APT 4", Zip: "91104-1234" };
+    const { homeId } = await addHome(user, { ...OAK, street: "1314 Oak St", unit: "Unit 4" });
+    expect(await rowOf(tx, homeId)).toMatchObject({ recordOwner: "ELLISON NORA" });
   }));
 
   it("does not wait for lookups that are down, and keeps no place that is not exactly this address", () => undone(async (tx) => {

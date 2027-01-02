@@ -89,6 +89,7 @@ The CEO's decision of December 2026: buyers and sellers both show who they are, 
 
 - A buyer needs an ID check before the profile is published for the first time, a seller before sending an invite. Whoever was
   published before keeps going, and a photo ID that an admin approved for the badge counts as well. Everything else stays free.
+- Nobody has to take a selfie: whoever writes to us instead shows the ID to an admin on a call, who marks it as verified. That is free.
 - It costs $19 once, a price the owner sets (`LIBER_ID_CHECK_PRICE`). Stripe takes the payment, then compares a driver's license,
   state ID or passport with a selfie. A failed photo is tried again without paying again. After a full refund the check no longer
   counts and its badge ends. Homes verified with it stay verified until an admin takes that back.
@@ -111,7 +112,8 @@ The CEO's wish of December 2026. Buyers never pay for a plan.
 | Plus | 3 | 20 | $19 a month |
 | Pro | 10 | 60 | $39 a month |
 
-- A plan renews every month until the seller cancels it. Price, renewal and the way to cancel are said before paying.
+- A plan renews every month until the seller cancels it. Price, renewal and the way to cancel are said before paying, and the seller
+  ticks that they agree. The first mail says it again, and one a year reminds them.
 - Cancelling and changing take a click on `/pricing` and one on Stripe's page. A cancelled plan stays until the end of the month
   that was paid for. After a change the days that were paid for already count toward the new price.
 - After a declined card the plan is kept for 14 days, and the seller is asked for another card. A full refund of this month ends it.
@@ -390,7 +392,7 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - A seller hears when a buyer they have saved looks for something else or is back, at most once a day for each. When a chat with
   open or agreed terms ends, whoever did not end it gets a mail, unless the one about their tour says it already.
 - A mail says that something happened, and until when there is an answer to give or when a tour is, and nothing more: no names,
-  addresses, amounts or messages. What comes within five minutes about one topic is one mail. Every kind can be switched off, in
+  addresses, amounts or messages. Only the mails about a plan say what it costs. What comes within five minutes about one topic is one mail. Every kind can be switched off, in
   the account or with one press in the mail, except what concerns signing in, the account itself and whether sellers can find
   somebody.
 
@@ -409,9 +411,13 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - `/account` has the name and how others see it, the address, the password, the other devices, which mails to get, blocked
   people and, for sellers, where their approval stands. Changing the address or the password needs the current password.
 - Closing an account takes one press and a yes, after reading what of theirs ends with it. The person is logged out everywhere, nobody
-  finds or can write to them, and what was open ends. Whoever talked with them can still read the chat. An admin brings it back when
-  they ask. Erasing everything is a request to LiberDoor for now: how long papers and chats are kept is still to be decided.
-- Signing up means agreeing to the terms of use and the privacy policy, which stand below the button and at `/terms` and `/privacy`.
+  finds or can write to them, and what was open ends. Whoever talked with them can still read the chat. For 30 days an admin brings it
+  back when they ask. Then everything personal is deleted for good, also at Stripe. What they wrote to others stays there under "Deleted
+  account" until the others have left, too.
+- Everybody can download what LiberDoor knows about them.
+- Signing up means being 18 or older and agreeing to the terms of use and the privacy policy, which stand at the button and at `/terms`
+  and `/privacy`. When these change in a way that matters, everybody is asked once to agree to the new ones.
+- Admins log in with a code from their phone as well.
 - A name that a review relied on is changed by LiberDoor, not by its owner.
 
 ## Reviews
@@ -447,7 +453,7 @@ preparation", "Terms aligned". Never sign, execute, accept an offer or open escr
 - Nothing filters, sorts or describes people by race, color, religion, sex, gender, orientation, family, origin, disability,
   age, source of income or anything that stands for one of these. Fit is about the home and the ability to buy it.
 - Papers are private: their owner and an admin with a reason. They never appear in a link, a mail or a log. LiberDoor keeps and shows
-  only pictures it has made of them, never the file that was sent.
+  only pictures it has made of them, never the file that was sent, and deletes those 30 days after they stop counting.
 - LiberDoor is not a lender, broker, escrow holder, adviser or closing agent and never sounds like one. A badge promises no loan and
   no deal.
 

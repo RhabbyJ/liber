@@ -1,6 +1,7 @@
 import { prisma } from "@liber/db";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SettingGroup, Setting } from "../../components/account/setting";
 import { AddSide } from "../../components/account/add-side";
 import { ChangeEmail } from "../../components/account/email-setting";
@@ -27,6 +28,7 @@ import { newAddressOf } from "../../server/account/addresses";
 import { whatCloses } from "../../server/account/closing";
 import { mailPauseLeft } from "../../server/account/limits";
 import { isNameChecked, isOpenElsewhere } from "../../server/account/me";
+import { secondStepFor } from "../../server/account/second-step";
 import { logOutOthers } from "../../server/account/settings";
 import { hasRole, missingSide } from "../../server/authz";
 import { supportEmail, writeToUs } from "../../server/account/support";
@@ -43,6 +45,7 @@ export const metadata: Metadata = { title: "Account" };
 
 export default async function AccountPage() {
   const user = await requireUser("/account");
+  if (user.adminStep && !user.roles.length) redirect(secondStepFor("/account"));
   if (!user.roles.length) return <AuthFrame><AuthPage title="One more thing"><RoleForm name={user.name ?? ""} /></AuthPage></AuthFrame>;
 
   const [buys, sells, missing] = [hasRole(user, "BUYER"), hasRole(user, "SELLER"), missingSide(user)];
@@ -131,6 +134,10 @@ export default async function AccountPage() {
                 <span className={`soft ${styles.value}`}>{support}</span>
               </Setting>
             ) : null}
+            {/* No <Link>: it would fetch the file before anybody asks for it. */}
+            <Setting action={<a className={`link ${styles.change}`} download href="/account/data">Download<span className="visually-hidden"> your data</span></a>} label="Your data">
+              <span className="soft">Everything we keep about you, as one file.</span>
+            </Setting>
             <Setting action={<CloseAccount ends={ends} support={support} />} label="Close account"><span className="soft">Nobody can find you here anymore.</span></Setting>
           </ul>
         </SettingGroup>

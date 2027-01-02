@@ -72,6 +72,8 @@ export const heldByAnother = () => new AppError("NEEDS_CHECK", `We have to check
 
 /** What an account that its owner has closed says as its reason. */
 export const CLOSED = "You closed this account.";
+/** So long a closed account can come back. Then its data is deleted, see erase.ts. */
+export const COMES_BACK_DAYS = 30;
 export const suspended = (reason: string | null) => new AppError(
   "SUSPENDED", reason === CLOSED ? `${CLOSED}${writeToUs().replace(/\.$/, " if you want it back.")}` : `This account is suspended.${reason ? ` Reason: ${reason.trim().replace(/[.\s]*$/, ".")}` : ""}${writeToUs()}`,
 );

@@ -168,6 +168,7 @@ export default async function walk({ assert, cast, clock, db, fine, id, open, re
       await phone.go(`/admin/homes/${second}`, { early: async () => {
         for (let tries = 0; tries < 50 && !drawn.length; tries += 1) { await sleep(100); drawn = await heights(); }
       } });
+      assert(await phone.evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth === 375"), "The page is wider than the phone.");
       await Promise.all([desk, phone].map(read));
       if (drawn.length) assert.deepEqual(await heights(), drawn, "The page jumps when it is clear that this device can't show PDFs.");
       await Promise.all([desk.click("Approve"), phone.click("Approve")]);

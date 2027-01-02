@@ -4,6 +4,7 @@ import { date } from "../../lib/format";
 import { eachDue, type Job } from "../jobs/job";
 import { notify } from "../notify/notify";
 import { badgeHref } from "./badges";
+import { removeOldPapers } from "./old-papers";
 import { clearTestApprovals } from "./test-homes";
 
 /** How many days before the end a buyer is reminded. */
@@ -62,5 +63,6 @@ export const jobs: Job[] = [
   { every: 5, name: "End badges", run: async ({ deadline }) => ({ ended: await endExpiredBadges(deadline) }) },
   { every: 60, name: "Remind buyers of badges", run: async ({ deadline }) => ({ reminded: await remindOfBadges(deadline) }) },
   { every: 5, name: "Add missing seller requests", run: async () => ({ added: await addRequests() }) },
+  { every: 60, name: "Delete old papers", run: async ({ deadline }) => ({ deleted: await removeOldPapers(deadline) }) },
   { every: 1, name: "Clear test approvals", run: () => clearTestApprovals() },
 ];

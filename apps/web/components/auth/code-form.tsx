@@ -56,8 +56,9 @@ export function CodeForm({ email, expired, kind, next = "", secondsLeft, support
 }
 
 /** Takes a typed or pasted code, also out of a whole line of the mail. */
-export function CodeField({ label, name, sendsItself = false, starts = false }: {
+export function CodeField({ label, length = CODE_LENGTH, name, sendsItself = false, starts = false }: {
   label: ReactNode;
+  length?: number;
   name: string;
   /** Sends the form with the last digit. */
   sendsItself?: boolean;
@@ -71,11 +72,11 @@ export function CodeField({ label, name, sendsItself = false, starts = false }: 
   useEffect(() => {
     const { current } = input;
     if (pending || !current) return;
-    if (waits.current && current.value.length === CODE_LENGTH) current.form?.requestSubmit();
+    if (waits.current && current.value.length === length) current.form?.requestSubmit();
     // A wrong code stays to be compared with the one in the email. The next digit typed takes its place.
     else if (current.matches("[aria-invalid]:focus")) current.select();
     waits.current = false;
-  }, [pending]);
+  }, [length, pending]);
 
   return (
     <Field label={label} name={name}>
@@ -85,11 +86,11 @@ export function CodeField({ label, name, sendsItself = false, starts = false }: 
         data-focus={useStart(input, starts)}
         inputMode="numeric"
         onChange={({ currentTarget }) => {
-          const digits = codeFrom(currentTarget.value);
+          const digits = codeFrom(currentTarget.value, length);
           if (currentTarget.value !== digits) currentTarget.value = digits;
           const isNew = digits !== last.current; // one digit too many changes nothing
           last.current = digits;
-          if (!sendsItself || !isNew || digits.length !== CODE_LENGTH) return;
+          if (!sendsItself || !isNew || digits.length !== length) return;
           if (pending) waits.current = true;
           else currentTarget.form?.requestSubmit();
         }}

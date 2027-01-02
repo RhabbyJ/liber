@@ -64,7 +64,7 @@ type Home = { home: string; propertyId: string };
 /** `href`: the badge's own row on the page of badges. */
 type Badge = { badge: string; badgeId: string; href: string };
 /** `at`: when it was so, because the same can happen again. `free`: what there is room for without a plan. */
-type Plan = { at: number; free: string; plan: string; subscriptionId: string; until: string };
+type Plan = { at: number; free: string; monthly: string; plan: string; subscriptionId: string; until: string };
 
 const invite = { preference: "emailInvites", wait: 2 } as const;
 const tour = { preference: "emailTours", wait: 2 } as const;
@@ -346,10 +346,10 @@ export const NOTICES = {
     mail: { ...account, subject: "Your ID check was refunded", text: "It no longer counts. You can begin a new one on LiberDoor anytime." },
     subject: ({ checkId }) => checkId, title: () => "Your ID check was refunded",
   }),
-  // It is charged again every month, so the first word about it says when, and how to stop it. The amount is on Stripe's receipt.
+  // It is charged again every month, so the first word about it says what, when, and how to stop it. People have to get that.
   PLAN_STARTED: notice<Plan>({
     action: "See your plan", body: ({ until }) => `It renews on ${until}. You can cancel it anytime.`, href: plans,
-    mail: { ...account, subject: "Your LiberDoor plan has started", text: ({ until }) => `It renews on ${until}, then every month until you cancel. You can change or cancel it anytime on LiberDoor, under Pricing.` },
+    mail: { ...account, always: true, subject: "Your LiberDoor plan has started", text: ({ monthly, until }) => `You pay ${monthly} again on ${until}, and every month until you cancel. You can cancel anytime: open Pricing and press "Manage plan".` },
     subject: ({ subscriptionId }) => subscriptionId, title: ({ plan }) => `Your ${plan} plan has started`,
   }),
   // It was changed, goes on after all, or is paid again.
@@ -482,6 +482,17 @@ export const NOTICES = {
     mail: { ...account, always: true, subject: "You're an admin on LiberDoor now", text: "You decide about homes, documents, people and reports." },
     subject: ({ decision }) => decision, title: () => "You're an admin now",
   }),
+  // Both are always sent at once: if it was somebody else, this is how they hear of it.
+  ADMIN_CODE_ADDED: notice<{ decision: string }>({
+    action: "Open the list", body: () => "The admin pages ask for it with every login.", href: () => "/admin",
+    mail: { ...account, always: true, subject: "Your login code is set up", text: "From now on the admin pages also ask for a code from your phone. Wasn't that you? Change your password and tell another admin at once.", wait: 0 },
+    subject: ({ decision }) => decision, title: () => "Your login code is set up",
+  }),
+  ADMIN_CODE_RESET: notice<{ decision: string }>({
+    action: "Set it up", body: () => "You set up a new one before you can open the admin pages again.", href: () => "/admin",
+    mail: { ...account, always: true, subject: "Your login code was reset", text: "Another admin has reset it, and you set up a new one with your next login. Wasn't that what you wanted? Change your password and tell another admin.", wait: 0 },
+    subject: ({ decision }) => decision, title: () => "Your login code was reset",
+  }),
   // Never says that somebody reported it.
   MESSAGE_REMOVED: notice<{ conversationId: string; decision: string; home: string; reason: string }>({
     action: "Open chat", body: ({ home, reason }) => `${home}. ${reason}`, href: chat,
@@ -603,7 +614,7 @@ export const REPLACES: Partial<Record<NoticeType, readonly NoticeType[]>> = {
 export const MAIL_ONLY = {
   ACCOUNT_CLOSED: {
     always: true, preference: "emailAccount", replies: "Reply to this email if it wasn't you, or if you want it back.",
-    subject: "Your LiberDoor account is closed", text: "Nobody finds you there anymore, and you can't log in.",
+    subject: "Your LiberDoor account is closed", text: ({ until }: { until: string }) => `Nobody finds you there anymore, and you can't log in. On ${until} we delete your data for good.`,
   },
   ACCOUNT_SUSPENDED: {
     always: true, preference: "emailAccount", replies: "Reply to this email if you think this is a mistake.",
@@ -629,6 +640,10 @@ export const MAIL_ONLY = {
   },
   MESSAGE: {
     action: "Read message", preference: "emailMessages", subject: "You have an unread message on LiberDoor", text: "For your privacy the message itself is only on LiberDoor.", wait: 10,
+  },
+  PLAN_YEARLY: {
+    action: "See your plan", always: true, preference: "emailAccount", subject: "Your LiberDoor plan renews every month",
+    text: ({ monthly, plan }: { monthly: string; plan: string }) => `${plan} costs ${monthly} every month until you cancel. You can cancel anytime: open Pricing and press "Manage plan".`,
   },
   SIGNUP_AGAIN: {
     action: "Log in", always: true, preference: "emailAccount", rank: "first", second: { action: "Set a new password", href: "/forgot-password" },
